@@ -200,3 +200,20 @@ export const CONFIG = {
 // 파생 값
 CONFIG.road.halfRoad = CONFIG.road.laneWidth * CONFIG.road.lanesPerDirection;
 CONFIG.sim.dt = 1 / CONFIG.sim.physicsHz;
+
+// 모바일 기기 감지 시 메모리 한도 축소 (탭 메모리 초과로 인한 강제 새로고침 방지).
+// 터치 지원 또는 화면 폭 768px 이하. 월드·데이터셋 생성 전에 호출해야 적용된다.
+export const MOBILE_LIMITS = { datasetMax: 6000, batchSize: 16, npcCount: 6 };
+export function isMobileDevice() {
+  if (typeof window === 'undefined') return false;
+  const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return iOS || (navigator.maxTouchPoints || 0) > 0 || window.innerWidth <= 768;
+}
+export function applyMobileLimits() {
+  if (!isMobileDevice()) return false;
+  CONFIG.data.datasetMax = MOBILE_LIMITS.datasetMax;
+  CONFIG.data.collectTarget = Math.min(CONFIG.data.collectTarget, MOBILE_LIMITS.datasetMax);
+  CONFIG.train.batchSize = MOBILE_LIMITS.batchSize;
+  CONFIG.npc.count = MOBILE_LIMITS.npcCount;
+  return true;
+}

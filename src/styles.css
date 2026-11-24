@@ -5,6 +5,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
 #app { display: grid; grid-template-rows: auto 1fr auto 240px; height: 100vh; min-height: 760px; }
+html { color-scheme: dark; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+canvas { max-width: 100%; }
 button, select, input { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
 button:hover { border-color: #3a4558; background: #18202c; }
 button.primary { border-color: #1f4fa8; background: #0f2346; }
@@ -108,3 +111,29 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
 .lamp.red { background: #ff3b3b; } .lamp.yellow { background: #ffc21a; } .lamp.green { background: #22e07a; }
 .mini { display: inline-block; width: 44px; height: 6px; background: #0a0d12; border: 1px solid var(--line); border-radius: 3px; vertical-align: 1px; margin-left: 4px; overflow: hidden; }
 .mini i { display: block; height: 100%; background: var(--amber); }
+
+/* 3D 뷰포트 꺼짐 (절전 모드) */
+#viewOff { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #05070a; color: var(--dim); text-align: center; padding: 16px; }
+#viewOff b { color: var(--text); font-size: 15px; font-weight: 600; }
+#viewOff .vstats { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
+#viewToggle.off { color: var(--amber); border-color: #6b4a14; }
+
+/* 좁은 화면(모바일·태블릿): 세로 배치, 가로 스크롤 없음 */
+@media (max-width: 960px) {
+  #app { grid-template-rows: auto auto auto auto; height: auto; min-height: 0; }
+  #app { grid-template-columns: minmax(0, 1fr); }
+  #main { grid-template-columns: minmax(0, 1fr); }
+  #tabs { overflow-x: auto; }
+  #legend { flex-wrap: wrap; right: 10px; }
+  .stat { min-width: 0; flex: 1 1 96px; }
+  .stat.wide { min-width: 0; flex-basis: 100%; }
+  #viewport { height: 58vh; min-height: 320px; }
+  #sensors { border-left: none; border-top: 1px solid var(--line); }
+  #bottom { min-height: 320px; }
+  .grid2, .form { grid-template-columns: 1fr; }
+  .inc { grid-template-columns: 64px 1fr; }
+  .inc canvas { grid-column: 1 / -1; max-width: 100%; }
+  #toolbar, #status, .tab { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .btn-group.right { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #recBadge, #toast div { animation: none; } }

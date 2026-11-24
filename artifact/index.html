@@ -136,6 +136,12 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
 .lamp.red { background: #ff3b3b; } .lamp.yellow { background: #ffc21a; } .lamp.green { background: #22e07a; }
 .mini { display: inline-block; width: 44px; height: 6px; background: #0a0d12; border: 1px solid var(--line); border-radius: 3px; vertical-align: 1px; margin-left: 4px; overflow: hidden; }
 .mini i { display: block; height: 100%; background: var(--amber); }
+
+/* 3D 뷰포트 꺼짐 (절전 모드) */
+#viewOff { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #05070a; color: var(--dim); text-align: center; padding: 16px; }
+#viewOff b { color: var(--text); font-size: 15px; font-weight: 600; }
+#viewOff .vstats { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
+#viewToggle.off { color: var(--amber); border-color: #6b4a14; }
 </style>
 <div id="app">
     <header id="toolbar">
@@ -161,6 +167,7 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
         <select id="camMode" title="카메라 시점">
           <option value="chase">추적 시점</option><option value="top">탑뷰</option><option value="map">전체 지도</option>
         </select>
+        <button id="viewToggle" title="메인 3D 화면 렌더링 켜기/끄기 (AI 카메라·센서·시뮬레이션은 계속 동작)">3D 뷰포트: ON</button>
       </div>
     </header>
 
@@ -180,6 +187,10 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
           <span><i style="background:#31d0ff"></i>LiDAR 실측 빔</span>
           <span><i style="background:#ffb347"></i>Radar 실측 객체</span>
           <span><i style="background:#37e08a"></i>내비 경로 (회전 포함)</span>
+        </div>
+        <div id="viewOff" class="hidden">
+          <b>3D 뷰포트 꺼짐 (절전 모드) — 시뮬레이션 및 AI 카메라는 정상 작동 중</b>
+          <div class="vstats" id="viewOffStats"></div>
         </div>
         <div id="toast"></div>
       </section>

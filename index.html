@@ -31,6 +31,7 @@
         <select id="camMode" title="카메라 시점">
           <option value="chase">추적 시점</option><option value="top">탑뷰</option><option value="map">전체 지도</option>
         </select>
+        <button id="viewToggle" title="메인 3D 화면 렌더링 켜기/끄기 (AI 카메라·센서·시뮬레이션은 계속 동작)">3D 뷰포트: ON</button>
       </div>
     </header>
 
@@ -50,6 +51,10 @@
           <span><i style="background:#31d0ff"></i>LiDAR 실측 빔</span>
           <span><i style="background:#ffb347"></i>Radar 실측 객체</span>
           <span><i style="background:#37e08a"></i>내비 경로 (회전 포함)</span>
+        </div>
+        <div id="viewOff" class="hidden">
+          <b>3D 뷰포트 꺼짐 (절전 모드) — 시뮬레이션 및 AI 카메라는 정상 작동 중</b>
+          <div class="vstats" id="viewOffStats"></div>
         </div>
         <div id="toast"></div>
       </section>

@@ -177,6 +177,8 @@ export class Dataset {
     this.count = Math.min(meta.count, chunks.length * this.chunkSize);
     this.dirty.clear();
     this.version++;
+    // 저장된 데이터가 현재 한도(예: 모바일 6000프레임)보다 많으면 무작위로 줄여 메모리 초과 방지
+    if (this.count > this.cap) { const before = this.count; this.trimTo(this.cap); return { ok: true, count: this.count, trimmed: before }; }
     return { ok: true, count: this.count };
   }
 

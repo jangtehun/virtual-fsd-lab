@@ -520,7 +520,15 @@ export class SceneView {
   }
   snapCamera() { this._snap = true; }
 
+  // 메인 3D 뷰포트 켜기/끄기. 꺼도 같은 렌더러로 센서 카메라 오프스크린 렌더는 계속된다.
+  setEnabled(on) {
+    this.enabled = on;
+    this.renderer.domElement.style.display = on ? '' : 'none';
+    if (on) { this.resize(); this.snapCamera(); }
+  }
+
   render() {
+    if (this.enabled === false) return;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.scene, this.camera);
   }

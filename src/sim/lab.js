@@ -534,6 +534,9 @@ export class Lab {
     if (this.busy) { this.notify('다른 작업이 진행 중입니다.', 'warn'); return; }
     if (this.npcDS.count < 500) { this.notify(`NPC 학습 데이터가 부족합니다 (${this.npcDS.count}/500). 먼저 '데이터 수집'을 실행하세요.`, 'warn'); return; }
     this.busy = 'train-npc';
+    // 학습 동안 시뮬레이션 일시정지 → GPU를 신경망 연산에만 사용, 끝나면 원래 상태로 복구
+    const wasPaused = this.paused;
+    this.paused = true;
     const model = createNPCModel();
     const parent = this.npcVersion;
     this.notify(`NPC 공통 모델 학습 시작 (${this.npcDS.count}샘플, ${epochs}에포크)`);
@@ -558,10 +561,12 @@ export class Lab {
     } catch (e) {
       model.dispose();
       this.notify('NPC 학습 실패: ' + e.message, 'err');
+    } finally {
+      this.paused = wasPaused;
+      this.stopTraining = false;
+      this.trainProgress = null;
+      this.busy = null;
     }
-    this.stopTraining = false;
-    this.trainProgress = null;
-    this.busy = null;
   }
 
   async trainAI(epochs = this.settings.epochs, note = '') {
@@ -569,6 +574,9 @@ export class Lab {
     if (this.aiDS.count < 200) { this.notify(`학습 데이터가 부족합니다 (${this.aiDS.count}/200). 먼저 '데이터 수집'을 실행하세요.`, 'warn'); return null; }
     if (AI_MODES.has(this.mode) || this.mode === 'replay') this.setMode('expert');
     this.busy = 'train-ai';
+    // 학습 동안 시뮬레이션 일시정지 → GPU를 신경망 연산에만 사용, 끝나면 원래 상태로 복구
+    const wasPaused = this.paused;
+    this.paused = true;
     // '처음부터' 옵션이면 새 가중치로, 아니면 현재 모델에서 이어서 학습(warm start)
     if (this.settings.fromScratch) { this.aiModel.dispose(); this.aiModel = createAIModel(); }
     const parent = this.aiVersion;
@@ -599,10 +607,12 @@ export class Lab {
       result = entry;
     } catch (e) {
       this.notify('AI 학습 실패: ' + e.message, 'err');
+    } finally {
+      this.paused = wasPaused;
+      this.stopTraining = false;
+      this.trainProgress = null;
+      this.busy = null;
     }
-    this.stopTraining = false;
-    this.trainProgress = null;
-    this.busy = null;
     return result;
   }
 

@@ -44,6 +44,18 @@ export class UI {
     lab.onIncident = () => { this._renderIncidents(); };
   }
 
+  // 메인 3D 뷰포트 ON/OFF (센서 카메라·센서 패널·시뮬레이션은 그대로)
+  setViewport(on) {
+    const lab = this.lab;
+    lab.view.setEnabled(on);
+    $('viewToggle').textContent = `3D 뷰포트: ${on ? 'ON' : 'OFF'}`;
+    $('viewToggle').classList.toggle('off', !on);
+    $('viewOff').classList.toggle('hidden', on);
+    $('legend').classList.toggle('hidden', !on);
+    if (!on) this.labels.forEach((d) => { d.style.display = 'none'; });
+    try { localStorage.setItem('vfsd-viewport', on ? 'on' : 'off'); } catch { /* 무시 */ }
+  }
+
   toast(msg, kind = 'info') {
     const d = document.createElement('div');
     d.className = kind; d.textContent = msg;
@@ -74,6 +86,10 @@ export class UI {
     });
     $('timeScale').addEventListener('change', (e) => { lab.timeScale = Number(e.target.value); });
     $('camMode').addEventListener('change', (e) => { lab.view.cameraMode = e.target.value; lab.view.snapCamera(); });
+    $('viewToggle').addEventListener('click', () => this.setViewport(lab.view.enabled === false));
+    let saved = null;
+    try { saved = localStorage.getItem('vfsd-viewport'); } catch { /* 저장소 사용 불가 */ }
+    this.setViewport(saved !== 'off');
   }
 
   _bindTabs() {
@@ -157,7 +173,11 @@ export class UI {
         <tr><td>헤딩</td><td>${((obs.imu.heading * 180) / Math.PI).toFixed(0)}°</td><td>경유점 방위</td><td>${((obs.route.b1 * 180) / Math.PI).toFixed(0)}° / ${((obs.route.b2 * 180) / Math.PI).toFixed(0)}°</td></tr>`;
       this._renderPerception(isAI);
       $('camInfo').textContent = `${IMG_W}×${IMG_H} @ ${CONFIG.sensors.sensorHz}Hz`;
-      this._radarLabels(obs);
+      if (lab.view.enabled !== false) this._radarLabels(obs);
+    }
+    if (lab.view.enabled === false && now - (this._lastOff || 0) > 250) {
+      this._lastOff = now;
+      $('viewOffStats').textContent = `${MODE_LABEL[lab.mode]}${lab.paused ? ' (일시정지)' : ''} · 배속 ${lab.timeScale}× (실제 ${lab.perf ? lab.perf.speed.toFixed(1) : '-'}×) · 수집 ${lab.aiDS.count.toLocaleString()}프레임 / NPC ${lab.npcDS.count.toLocaleString()}`;
     }
     // HUD
     $('modeBadge').textContent = MODE_LABEL[lab.mode] + (lab.paused ? ' (일시정지)' : '') + (lab.timeScale > 1 ? ` · ${lab.timeScale}×` : '');
@@ -168,7 +188,7 @@ export class UI {
     db.textContent = ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : '조종: 전문가';
     const busy = lab.busy || (lab.loop ? 'loop' : null);
     $('busyBadge').classList.toggle('hidden', !busy && !lab.loop);
-    $('busyBadge').textContent = lab.loop ? `자동 성장 루프 · ${lab.loop.phase}` : lab.busy === 'finetune' ? '전문가 피드백 반영 학습 중…' : lab.busy === 'train-ai' ? 'AI 학습 중 (시뮬레이션 계속)' : lab.busy === 'train-npc' ? 'NPC 학습 중' : '';
+    $('busyBadge').textContent = lab.loop ? `자동 성장 루프 · ${lab.loop.phase}` : lab.busy === 'finetune' ? '전문가 피드백 반영 학습 중…' : lab.busy === 'train-ai' ? 'AI 학습 중 (시뮬레이션 일시정지)' : lab.busy === 'train-npc' ? 'NPC 학습 중 (시뮬레이션 일시정지)' : '';
 
     if (lab.perf) {
       const g = lab.perf;

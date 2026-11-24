@@ -1,12 +1,17 @@
 // 진입점: TF 백엔드 준비 → 월드/렌더러/연구소/UI 생성 → 애니메이션 루프
 import * as tf from '@tensorflow/tfjs';
-import { CONFIG } from './config.js';
+import { CONFIG, applyMobileLimits, isMobileDevice } from './config.js';
+// iOS/모바일 WebKit에서 packed 텍스처 셰이더 링크 실패('Failed to link vertex and fragment shaders.') 방지.
+// 데스크톱에서는 packing을 끄면 추론 +27%·학습 -11%로 느려지므로(실측) 모바일·iOS에서만 끈다.
+if (isMobileDevice()) tf.env().set('WEBGL_PACK', false);
 import { World } from './world/world.js';
 import { SceneView } from './render/sceneView.js';
 import { Lab } from './sim/lab.js';
 import { UI } from './ui/ui.js';
 
 async function boot() {
+  // 모바일이면 메모리 한도를 낮춰 탭 강제 새로고침(OOM) 방지 — 월드/연구소 생성 전에 적용
+  const mobile = applyMobileLimits();
   try { await tf.setBackend('webgl'); } catch { await tf.setBackend('cpu'); }
   await tf.ready();
   const world = new World(CONFIG.sim.seed);
@@ -16,6 +21,7 @@ async function boot() {
   window.lab = lab; // 디버깅/테스트용
   window.__tf = tf;
   ui.toast(`TensorFlow.js 백엔드: ${tf.getBackend()}`, 'info');
+  if (mobile) ui.toast(`모바일 모드: 데이터셋 최대 ${CONFIG.data.datasetMax}프레임 · 배치 ${CONFIG.train.batchSize} · NPC ${CONFIG.npc.count}대`, 'warn');
   try { await lab.init(); }
   catch (e) { ui.toast('브라우저 저장소를 사용할 수 없어 이번 세션에서만 유지됩니다: ' + e.message, 'warn'); }
 
@@ -55,6 +61,14 @@ async function boot() {
     // 목표 배속에 못 미치면 메인 화면을 viewFPSBehind로 제한해 남는 시간을 시뮬레이션에 배정
     const viewInterval = lab.busy && lab.busy.startsWith('train') ? 1000 / CONFIG.train.viewFPSWhileTraining
       : gov.behind ? 1000 / CONFIG.sim.viewFPSBehind : 0;
+    if (!view.enabled) {          // 3D 뷰포트 꺼짐: 메인 화면 갱신 없이 센서 패널·상태판만 갱신
+      if (now - lastView < 66) return;
+      lastView = now;
+      const tu0 = performance.now();
+      ui.update(now);
+      lab.prof.add('ui', performance.now() - tu0);
+      return;
+    }
     if (now - lastView < viewInterval) return;
     lastView = now;
     const tr0 = performance.now();
