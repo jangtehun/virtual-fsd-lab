@@ -1,0 +1,31 @@
+// 저장 검증: 수집 → (저장 없이 새로고침) → 수집 → 모델 저장 버튼 → 새로고침 → 복원 확인
+const { chromium } = require('playwright');
+const SP = '/tmp/claude-0/-home-user/ff149883-4a25-5094-892c-68981cbbdb3d/scratchpad';
+const URL = process.argv[2] || 'http://localhost:5173/';
+(async () => {
+  require('fs').rmSync(SP + '/pprofile', { recursive: true, force: true });
+  const ctx = await chromium.launchPersistentContext(SP + '/pprofile', { viewport: { width: 1400, height: 900 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = ctx.pages()[0]; const errs = [];
+  page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const ev = (f, a) => page.evaluate(f, a);
+  const load = async () => { await page.goto(URL); await page.waitForFunction(() => window.lab, null, { timeout: 60000 }); await page.waitForTimeout(4000); };
+  const st = () => ev(() => ({ ai: lab.aiLabel, ds: lab.aiDS.count, npcds: lab.npcDS.count, log: lab.log.map(l => l.msg).slice(0, 6) }));
+  await load();
+  await ev(() => { lab.timeScale = 8; lab.setMode('collect'); });
+  await page.waitForFunction(() => lab.aiDS.count >= 300, null, { timeout: 300000, polling: 1000 });
+  console.log('A. 수집 후:', await st());
+  await load();
+  console.log('B. 저장 없이 새로고침 후:', await st());
+  await ev(() => { lab.timeScale = 8; lab.setMode('collect'); });
+  await page.waitForFunction(() => lab.aiDS.count >= 300, null, { timeout: 300000, polling: 1000 });
+  await ev(() => lab.setMode('expert'));
+  await page.click('#toolbar button[data-act="save"]');
+  await page.waitForFunction(() => lab.log.some(l => /저장 성공|저장 실패/.test(l.msg)), null, { timeout: 120000 });
+  console.log('C. 모델 저장 버튼:', await st());
+  await load();
+  console.log('D. 새로고침 후:', await st());
+  await page.click('#tabs button[data-tab="storage"]'); await page.waitForTimeout(1500);
+  console.log('E. 저장소 탭:', await ev(() => document.getElementById('storageInfo').innerText.slice(0, 200) + ' | ' + document.getElementById('versionLists').innerText.slice(0, 300)));
+  console.log('ERR', errs);
+  await ctx.close();
+})();

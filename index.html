@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual FSD Lab</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="toolbar">
+      <div class="brand"><span class="dot"></span>Virtual FSD Lab<small>가상 자율주행 연구소</small></div>
+      <div class="btn-group">
+        <button data-act="expert" title="전문가 정책이 실험용 차량을 운전 (기록 없음)">전문가 시범 주행</button>
+        <button data-act="collect" title="전문가 주행 + 센서/정답 기록 (노이즈·오프셋으로 복구 상황 포함)">데이터 수집</button>
+        <button data-act="trainNPC" title="NPC 공통 행동 모방 모델 학습 → NPC 전환">NPC 학습</button>
+        <button data-act="trainAI" title="실험용 AI 멀티모달 신경망 학습">실험용 AI 학습</button>
+        <button data-act="auto" class="primary" title="신경망 출력만으로 주행 (전문가 개입 없음)">자율주행 시작</button>
+        <button data-act="dagger" class="primary" title="AI 주행 + 전문가 정답 레이블 + 사고 피드백">DAgger 학습</button>
+        <button data-act="bench" title="고정 시드로 현재 모델 평가 → 성장 기록">벤치마크 평가</button>
+        <button data-act="loop" class="accent" title="수집→학습→평가→DAgger→재학습 자동 반복">자동 성장 루프</button>
+      </div>
+      <div class="btn-group right">
+        <button data-act="pause">일시정지</button>
+        <button data-act="restart">재시작</button>
+        <button data-act="save">모델 저장</button>
+        <button data-act="load">모델 불러오기</button>
+        <select id="timeScale" title="시뮬레이션 배속">
+          <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+        </select>
+        <select id="camMode" title="카메라 시점">
+          <option value="chase">추적 시점</option><option value="top">탑뷰</option><option value="map">전체 지도</option>
+        </select>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="viewport">
+        <div id="three"></div>
+        <div id="overlay"></div>
+        <div id="hud">
+          <div id="modeBadge">전문가 시범 주행</div>
+          <div id="recBadge" class="hidden">● REC</div>
+          <div id="driverBadge"></div>
+          <div id="busyBadge" class="hidden"></div>
+          <div id="perfBadge" title="실제 시뮬레이션 배속 / 화면 FPS / 메인 화면 해상도"></div>
+        </div>
+        <div id="legend">
+          <span><i style="background:#2f7bff"></i>예상 주행 경로 (현재 제어 출력)</span>
+          <span><i style="background:#31d0ff"></i>LiDAR 실측 빔</span>
+          <span><i style="background:#ffb347"></i>Radar 실측 객체</span>
+        </div>
+        <div id="toast"></div>
+      </section>
+
+      <aside id="sensors">
+        <div class="panel">
+          <h3>AI 카메라 시야 <small id="camInfo"></small></h3>
+          <canvas id="camCanvas" width="168" height="168"></canvas>
+          <p class="hint">신경망이 실제로 입력받는 64×64 RGB 픽셀</p>
+        </div>
+        <div class="panel two">
+          <div>
+            <h3>LiDAR</h3>
+            <canvas id="lidarCanvas" width="170" height="150"></canvas>
+          </div>
+          <div>
+            <h3>Radar</h3>
+            <canvas id="radarCanvas" width="170" height="150"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>차량 · IMU · GPS</h3>
+          <div class="drive">
+            <canvas id="speedCanvas" width="120" height="96"></canvas>
+            <canvas id="wheelCanvas" width="96" height="96"></canvas>
+            <div class="pedals">
+              <div class="pedal"><label>가속</label><div class="bar"><div id="thrBar"></div><div id="thrLbl" class="ghost"></div></div></div>
+              <div class="pedal"><label>제동</label><div class="bar"><div id="brkBar" class="brk"></div><div id="brkLbl" class="ghost"></div></div></div>
+            </div>
+          </div>
+          <table class="kv" id="ctrlTable"></table>
+          <table class="kv small" id="imuTable"></table>
+        </div>
+      </aside>
+    </main>
+
+    <section id="status">
+      <div class="stat"><label>현재 모드</label><b id="sMode">-</b></div>
+      <div class="stat"><label>수집 프레임</label><b id="sFrames">0</b></div>
+      <div class="stat"><label>학습 에포크</label><b id="sEpoch">-</b></div>
+      <div class="stat"><label>Train Loss</label><b id="sTrain">-</b></div>
+      <div class="stat"><label>Val Loss</label><b id="sVal">-</b></div>
+      <div class="stat"><label>충돌 / 실패</label><b id="sColl">0</b></div>
+      <div class="stat"><label>무사고 주행</label><b id="sRun">0 m</b></div>
+      <div class="stat"><label>최고 기록</label><b id="sBest">0 m</b></div>
+      <div class="stat"><label>AI 모델</label><b id="sModel">v0</b></div>
+      <div class="stat"><label>NPC 모델</label><b id="sNPC">전문가</b></div>
+      <div class="stat wide"><label>진행</label><div class="progress"><div id="sProg"></div></div><small id="sProgLbl"></small></div>
+    </section>
+
+    <section id="bottom">
+      <nav id="tabs">
+        <button data-tab="train" class="on">학습</button>
+        <button data-tab="records">성장 기록</button>
+        <button data-tab="feedback">전문가 피드백</button>
+        <button data-tab="storage">저장소</button>
+        <button data-tab="settings">설정</button>
+        <button data-tab="log">로그</button>
+      </nav>
+      <div class="tab on" id="tab-train">
+        <div class="grid2">
+          <div>
+            <h4>손실 그래프 (실제 학습 기록)</h4>
+            <canvas id="lossCanvas" width="560" height="190"></canvas>
+          </div>
+          <div id="trainInfo"></div>
+        </div>
+      </div>
+      <div class="tab" id="tab-records">
+        <div class="grid2">
+          <div><h4>버전별 벤치마크 (고정 시드 실측)</h4><div id="recordTable" class="scroll"></div></div>
+          <div><h4>무사고 거리 · 성공률 추이</h4><canvas id="growthCanvas" width="520" height="190"></canvas><div id="liveMetrics"></div></div>
+        </div>
+      </div>
+      <div class="tab" id="tab-feedback">
+        <div id="weakness"></div>
+        <div id="incidentList" class="scroll"></div>
+      </div>
+      <div class="tab" id="tab-storage">
+        <div class="grid2">
+          <div id="storageInfo"></div>
+          <div id="versionLists" class="scroll"></div>
+        </div>
+      </div>
+      <div class="tab" id="tab-settings"><div id="settingsForm"></div></div>
+      <div class="tab" id="tab-log"><div id="logList" class="scroll"></div></div>
+    </section>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

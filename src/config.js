@@ -1,0 +1,164 @@
+// ============================================================================
+//  Virtual FSD Lab - 전역 설정 (CONFIG)
+//  브라우저 성능이 부족하면 이 파일의 값만 조정하면 됩니다.
+//  (NPC 수, 데이터셋 크기, 추론 주기, 카메라 해상도를 먼저 줄이세요.)
+// ============================================================================
+
+export const CONFIG = {
+  // ---------------------------------------------------------------- 도로 ----
+  road: {
+    laneWidth: 3.5,          // 차선 너비 (m)
+    lanesPerDirection: 2,    // 방향당 차선 수 (2 → 왕복 4차선)
+    shoulder: 0.6,           // 갓길 폭 (m)
+    sidewalkWidth: 3.0,      // 보도 폭 (m)
+    sampleSpacing: 1.0,      // 도로 중심선 샘플 간격 (m)
+    // 루프 A: 가로로 긴 둥근 사각형, 루프 B: 세로로 긴 둥근 사각형 → 4개의 교차로
+    loopA: { halfW: 150, halfH: 60, radius: 30 },
+    loopB: { halfW: 50, halfH: 130, radius: 30 },
+    wiggleAmplitude: 5,      // 직선 구간에 넣는 S자 커브 크기 (m)
+  },
+
+  // ------------------------------------------------------------- 신호등 ----
+  lights: {
+    green: 12,               // 초록불 시간 (s)
+    yellow: 3,               // 노란불 시간 (s)
+    allRed: 2,               // 전방향 적색 (s)
+  },
+
+  // ------------------------------------------------------------- 보행자 ----
+  pedestrians: {
+    count: 14,               // 보행자 수
+    walkSpeed: 1.3,          // 보행 속도 (m/s)
+    radius: 0.35,            // 충돌 반경 (m)
+  },
+
+  // --------------------------------------------------------------- 차량 ----
+  vehicle: {
+    length: 4.5,             // 차량 길이 (m)
+    width: 1.9,              // 차량 폭 (m)
+    wheelBase: 2.7,          // 축간 거리 (m)
+    maxSpeed: 15,            // 최고 속도 (m/s) ≈ 54 km/h
+    maxAccel: 3.0,           // 최대 가속 (m/s²)
+    maxBrake: 7.0,           // 최대 제동 감속 (m/s²)
+    drag: 0.04,              // 주행 저항 계수
+    maxSteerAngle: 0.55,     // 최대 조향각 (rad)
+    steerRate: 1.6,          // 조향 민감도: 조향각 변화 속도 (rad/s)
+    collisionMargin: 0.0,    // 충돌 판정 여유 (m, +면 더 민감)
+  },
+
+  // -------------------------------------------------------------- NPC ----
+  npc: {
+    count: 12,               // NPC 차량 수 (8~15 권장)
+    styles: {                // 운전 성향별 파라미터
+      safe:   { cruise: 9.5,  headway: 2.0, minGap: 4.0, label: '안전운전형' },
+      normal: { cruise: 11.5, headway: 1.5, minGap: 3.0, label: '일반운전형' },
+      fast:   { cruise: 13.5, headway: 1.1, minGap: 2.5, label: '빠른운전형' },
+    },
+    laneChangeProb: 0.004,   // 틱당 차선 변경 시도 확률
+    inferenceHz: 15,         // NPC 신경망 추론 주기 (Hz, 배치 처리)
+    datasetMax: 30000,       // NPC 학습 데이터 최대 샘플 수
+    epochs: 30,
+    batchSize: 128,
+    learningRate: 0.002,
+    respawnDelay: 2.0,       // 충돌한 NPC 리스폰 지연 (s)
+  },
+
+  // ------------------------------------------------------------- 센서 ----
+  sensors: {
+    camera: {
+      width: 64,             // 가상 카메라 해상도 (가로)
+      height: 64,            // 가상 카메라 해상도 (세로)
+      fov: 70,               // 수직 화각 (deg)
+      mountHeight: 1.45,     // 장착 높이 (m)
+      pitchDeg: -4,          // 아래로 숙인 각도 (deg)
+    },
+    sensorHz: 15,            // 센서 갱신 및 AI 추론 주기 (Hz)
+    lidar: {
+      rays: 28,              // LiDAR 측정 방향 수 (24~32)
+      maxRange: 40,          // 최대 측정 거리 (m)
+      fovDeg: 270,           // 측정 범위 (전방 중심, deg)
+      noise: 0.02,           // 거리 비례 노이즈
+    },
+    radar: {
+      range: 60,             // Radar 최대 거리 (m)
+      fovDeg: 120,           // Radar 시야각 (전방 중심, deg)
+      maxTargets: 5,         // 모델에 전달할 최대 객체 수
+      noise: 0.15,           // 거리 노이즈 (m)
+    },
+    gps: { noise: 0.8, biasWalk: 0.05 },  // GPS 노이즈 (m), 바이어스 랜덤워크
+    imu: { gyroNoise: 0.01, accNoise: 0.08, headingNoise: 0.01 },
+  },
+
+  // ------------------------------------------------- 데이터 수집 / 학습 ----
+  data: {
+    recordHz: 10,            // 카메라 데이터 기록 주기 (Hz)
+    collectTarget: 6000,     // 전문가 데이터 수집 목표량 (프레임)
+    datasetMax: 12000,       // 실험용 AI 데이터셋 최대 크기 (프레임, 메모리 ≈ 12KB/프레임)
+    initialOffsetProb: 0.7,  // 리스폰 시 차선 중심에서 벗어나 출발할 확률
+    initialOffsetMax: 1.3,   // 초기 횡방향 오프셋 최대값 (m)
+    initialHeadingMax: 0.18, // 초기 헤딩 오차 최대값 (rad)
+    noiseProb: 0.35,         // 조향 노이즈(DART) 구간이 시작될 확률(초당)
+    noiseSteer: 0.22,        // 조향 노이즈 크기
+    noiseDuration: 0.7,      // 노이즈 지속 시간 (s)
+    valSplit: 0.15,          // 검증 데이터 비율
+    chunkSize: 400,          // IndexedDB 저장 청크 크기 (프레임)
+  },
+
+  train: {
+    learningRate: 0.001,     // 실험용 AI 학습률
+    batchSize: 32,           // 배치 크기
+    epochs: 6,               // 기본 에포크 수
+    steerLossWeight: 2.0,    // 조향 손실 가중치 (가중 MSE)
+    augmentBrightness: 0.25, // 밝기 증강 범위
+    viewFPSWhileTraining: 20, // 학습 중 메인 3D 화면 갱신 주기 (GPU를 학습에 양보)
+    syncEveryBatches: 8,     // N배치마다 손실을 읽고 브라우저에 제어권 반환 (GPU 동기화 감소, 멈춤 방지)
+    valMaxSamples: 1500,     // 검증 손실 계산에 쓰는 최대 샘플
+  },
+
+  // ---------------------------------------------------------- DAgger ----
+  dagger: {
+    framesPerRound: 1500,    // DAgger 1회당 추가할 교정 데이터 최대량
+    keepRandomProb: 0.35,    // 불일치가 작은 프레임도 보관할 확률
+    disagreeThreshold: 0.15, // AI-전문가 행동 차이 임계값 (이상이면 무조건 보관)
+    roundSeconds: 90,        // 자동 성장 루프의 DAgger 주행 시간 (시뮬 초)
+  },
+
+  // ------------------------------------------- 사고 시 전문가 피드백 ----
+  feedback: {
+    preCrashSeconds: 4,      // 사고 직전 분석/저장 구간 (s)
+    incidentWeight: 3.0,     // 사고 직전 프레임 샘플 가중치
+    instantFineTune: true,   // 사고 직후 즉시 교정 학습
+    fineTuneBatches: 25,     // 즉시 교정 학습 배치 수
+    replayDemo: true,        // 사고 직전 상황 재연 → 전문가 시범 데이터 생성
+    replaySeconds: 8,        // 재연 시범 길이 (s)
+    snapshotEvery: 1.0,      // 월드 스냅샷 주기 (s)
+    maxIncidents: 40,        // 보관할 사고 리포트 수
+  },
+
+  // ------------------------------------------------------------- 평가 ----
+  eval: {
+    seed: 20261124,          // 벤치마크 고정 시드 (버전 간 공정 비교)
+    seconds: 90,             // 벤치마크 주행 시간 (시뮬 초)
+    tripLength: 350,         // 목적지까지 거리 (m)
+    stallSeconds: 15,        // 이유 없이 정지 시 실패 판정 (s)
+    hardBrakeDecel: 5.0,     // 급제동 판정 (m/s²)
+    hardSteerRate: 1.2,      // 급조향 판정 (조향각 rad/s)
+  },
+
+  // ------------------------------------------------------- 시뮬레이션 ----
+  sim: {
+    physicsHz: 30,           // 물리 업데이트 주기
+    targetFPS: 60,           // 화면 업데이트 목표 FPS
+    maxStepsPerFrame: 8,     // (구버전 호환용) 프레임당 최대 물리 스텝
+    frameBudgetMs: 28,       // 프레임당 시뮬레이션 계산 시간 예산 (ms). 넘으면 다음 프레임으로 넘김 → 화면 멈춤 방지
+    frameBudgetBehindMs: 70, // 목표 배속에 못 미칠 때의 프레임당 예산 (화면이 멈추지 않는 범위에서 시뮬레이션 우선)
+    viewFPSBehind: 15,
+    pumpSliceMs: 12,         // 프레임 사이 빈 시간에 실행하는 시뮬레이션 조각 길이 (ms)       // 목표 배속 미달 시 메인 3D 화면 갱신 주기 상한
+    minRenderScale: 0.5,     // 성능 조절기가 낮출 수 있는 메인 화면 해상도 하한 (AI 카메라와 무관)
+    seed: 12345,
+  },
+};
+
+// 파생 값
+CONFIG.road.halfRoad = CONFIG.road.laneWidth * CONFIG.road.lanesPerDirection;
+CONFIG.sim.dt = 1 / CONFIG.sim.physicsHz;

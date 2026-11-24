@@ -1,0 +1,19 @@
+{
+  "name": "virtual-fsd-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "가상 교통 세계에서 성장하는 AI 자율주행 시뮬레이터 (Three.js + TensorFlow.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "4.22.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "6.3.5"
+  }
+}

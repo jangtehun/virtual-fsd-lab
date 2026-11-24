@@ -1,0 +1,149 @@
+// ============================================================================
+//  실험용 차량 센서 묶음
+//  AI 입력은 오직 여기서 생성된다: 카메라 픽셀, LiDAR 거리, Radar 반사, GPS/IMU, 내비 명령.
+//  - NPC의 정확한 위치/도로 중심선/신호 내부 상태를 직접 넣지 않는다.
+//  - LiDAR/Radar는 물리적 측정을 흉내 내기 위해 월드 기하에 대해 레이캐스트/반사 계산을 하지만,
+//    출력은 "거리/방위/상대속도" 측정값뿐이며 노이즈가 섞인다.
+// ============================================================================
+import { CONFIG } from '../config.js';
+import { prof } from '../util/prof.js';
+import { rng, raySegment, rayCircle, rayOBB, wrapAngle, clamp } from '../util/math.js';
+
+const S = CONFIG.sensors;
+export const LIDAR_N = S.lidar.rays;
+export const RADAR_N = S.radar.maxTargets;
+export const RADAR_F = 4;                 // 객체당 특징: 존재, 거리, 방위, 상대속도
+export const STATE_N = 15;                // GPS/IMU/차량/내비 특징 수
+export const RANGING_N = LIDAR_N + RADAR_N * RADAR_F;
+export const VEC_N = RANGING_N + STATE_N;
+export const IMG_W = S.camera.width, IMG_H = S.camera.height, IMG_SIZE = IMG_W * IMG_H * 3;
+
+export const STATE_LABELS = [
+  '속도', '조향각', '요레이트', '종가속도', '횡가속도', 'GPS x', 'GPS z',
+  '경유점1 sin', '경유점1 cos', '경유점2 sin', '경유점2 cos', '목적지 거리',
+  '명령:유지', '명령:좌', '명령:우',
+];
+
+export class SensorSuite {
+  constructor() {
+    this.gpsBias = [0, 0];
+    this.prevRadar = new Map(); // 객체 id → 직전 측정 거리 (상대속도 추정용)
+    const n = LIDAR_N, fov = (S.lidar.fovDeg * Math.PI) / 180;
+    this.lidarAngles = [];
+    for (let i = 0; i < n; i++) this.lidarAngles.push(-fov / 2 + (fov * i) / (n - 1));
+  }
+
+  reset() { this.gpsBias = [0, 0]; this.prevRadar.clear(); }
+
+  // ---------------------------------------------------------------- LiDAR ----
+  lidar(world, ego) {
+    const maxR = S.lidar.maxRange;
+    const ox = ego.x + Math.cos(ego.h) * 0.3, oz = ego.z + Math.sin(ego.h) * 0.3;
+    const segs = world.network.staticSegmentsNear(ox, oz, maxR);
+    const cars = world.cars.filter((c) => c !== ego && c.alive && Math.hypot(c.x - ox, c.z - oz) < maxR + 4);
+    const peds = world.peds.filter((p) => Math.hypot(p.x - ox, p.z - oz) < maxR + 1);
+    const ranges = new Float32Array(LIDAR_N);
+    const dirs = [];
+    for (let i = 0; i < LIDAR_N; i++) {
+      const a = ego.h + this.lidarAngles[i];
+      const dx = Math.cos(a), dz = Math.sin(a);
+      dirs.push([dx, dz]);
+      let t = maxR;
+      for (const s of segs) { const r = raySegment(ox, oz, dx, dz, s[0], s[1], s[2], s[3]); if (r < t) t = r; }
+      for (const c of cars) { const r = rayOBB(ox, oz, dx, dz, c.x, c.z, c.h, c.hl, c.hw); if (r < t) t = r; }
+      for (const p of peds) { const r = rayCircle(ox, oz, dx, dz, p.x, p.z, CONFIG.pedestrians.radius); if (r < t) t = r; }
+      t = clamp(t * (1 + rng.gauss() * S.lidar.noise), 0, maxR);
+      ranges[i] = t;
+    }
+    return { ranges, dirs, ox, oz };
+  }
+
+  // ---------------------------------------------------------------- Radar ----
+  radar(world, ego, dt) {
+    const R = S.radar, half = (R.fovDeg * Math.PI) / 360;
+    const c = Math.cos(ego.h), s = Math.sin(ego.h);
+    const targets = [];
+    const objs = [];
+    for (const o of world.cars) if (o !== ego && o.alive) objs.push({ id: o.id, x: o.x, z: o.z, vx: o.v * Math.cos(o.h), vz: o.v * Math.sin(o.h) });
+    for (const p of world.peds) objs.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+    const evx = ego.v * c, evz = ego.v * s;
+    for (const o of objs) {
+      const dx = o.x - ego.x, dz = o.z - ego.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > R.range) continue;
+      const bearing = wrapAngle(Math.atan2(dz, dx) - ego.h);
+      if (Math.abs(bearing) > half) continue;
+      const ux = dx / dist, uz = dz / dist;
+      const vr = (o.vx - evx) * ux + (o.vz - evz) * uz; // 도플러: 음수 = 접근
+      targets.push({
+        id: o.id,
+        dist: dist + rng.gauss() * R.noise,
+        bearing: bearing + rng.gauss() * 0.01,
+        vr: vr + rng.gauss() * 0.1,
+      });
+    }
+    targets.sort((a, b) => a.dist - b.dist);
+    const out = targets.slice(0, RADAR_N);
+    const feat = new Float32Array(RADAR_N * RADAR_F);
+    out.forEach((t, i) => {
+      feat[i * 4] = 1;
+      feat[i * 4 + 1] = t.dist / R.range;
+      feat[i * 4 + 2] = t.bearing / half;
+      feat[i * 4 + 3] = clamp(t.vr / 15, -1.5, 1.5);
+    });
+    return { targets: out, feat };
+  }
+
+  // ------------------------------------------------------- GPS / IMU / 내비 ----
+  gnssImu(world, ego, nav, dt) {
+    const G = S.gps, I = S.imu;
+    this.gpsBias[0] = clamp(this.gpsBias[0] + rng.gauss() * G.biasWalk * dt, -1.5, 1.5);
+    this.gpsBias[1] = clamp(this.gpsBias[1] + rng.gauss() * G.biasWalk * dt, -1.5, 1.5);
+    const gps = {
+      x: ego.x + this.gpsBias[0] + rng.gauss() * G.noise,
+      z: ego.z + this.gpsBias[1] + rng.gauss() * G.noise,
+    };
+    const imu = {
+      yawRate: ego.yawRate + rng.gauss() * I.gyroNoise,
+      accel: ego.accel + rng.gauss() * I.accNoise,
+      latAccel: ego.latAccel + rng.gauss() * I.accNoise,
+      heading: ego.h + rng.gauss() * I.headingNoise,
+      speed: Math.max(0, ego.v + rng.gauss() * 0.05),       // 휠 오도메트리
+      steer: ego.steerAngle,                                 // 조향각 센서
+    };
+    // 내비게이션: 노이즈 낀 GPS 위치를 지도 경로에 맵매칭 → 전방 경유점 방위
+    const route = nav.routeInfo(world, gps, imu.heading);
+    const st = new Float32Array(STATE_N);
+    st[0] = imu.speed / CONFIG.vehicle.maxSpeed;
+    st[1] = imu.steer / CONFIG.vehicle.maxSteerAngle;
+    st[2] = clamp(imu.yawRate, -1.5, 1.5);
+    st[3] = clamp(imu.accel / 5, -2, 2);
+    st[4] = clamp(imu.latAccel / 5, -2, 2);
+    st[5] = gps.x / 200; st[6] = gps.z / 200;
+    st[7] = Math.sin(route.b1); st[8] = Math.cos(route.b1);
+    st[9] = Math.sin(route.b2); st[10] = Math.cos(route.b2);
+    st[11] = clamp(route.destDist / CONFIG.eval.tripLength, 0, 1.5);
+    st[12] = nav.command === 0 ? 1 : 0;
+    st[13] = nav.command === -1 ? 1 : 0;
+    st[14] = nav.command === 1 ? 1 : 0;
+    return { gps, imu, route, state: st };
+  }
+
+  // 전체 관측 생성. view: SceneView (카메라 렌더 패스)
+  read(world, ego, nav, view, dt, imgOut, withCamera = true) {
+    let t = performance.now();
+    // withCamera=false: 기록/추론에 쓰이지 않는 틱 → 직전 이미지를 미리보기용으로 유지 (GPU 렌더·읽기 생략)
+    const image = withCamera || !imgOut ? view.renderSensorCamera(ego, imgOut) : imgOut;
+    if (withCamera || !imgOut) prof.add('camera', performance.now() - t);
+    t = performance.now();
+    const lidar = this.lidar(world, ego);
+    const radar = this.radar(world, ego, dt);
+    prof.add('lidarRadar', performance.now() - t);
+    const gi = this.gnssImu(world, ego, nav, dt);
+    const vec = new Float32Array(VEC_N);
+    for (let i = 0; i < LIDAR_N; i++) vec[i] = lidar.ranges[i] / S.lidar.maxRange;
+    vec.set(radar.feat, LIDAR_N);
+    vec.set(gi.state, RANGING_N);
+    return { image, vec, lidar, radar, gps: gi.gps, imu: gi.imu, route: gi.route };
+  }
+}
