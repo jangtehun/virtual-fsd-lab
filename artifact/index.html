@@ -142,6 +142,15 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
 #viewOff b { color: var(--text); font-size: 15px; font-weight: 600; }
 #viewOff .vstats { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
 #viewToggle.off { color: var(--amber); border-color: #6b4a14; }
+
+/* AI 시선 히트맵 */
+.salctl { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--dim); flex-wrap: wrap; }
+.salctl select { padding: 2px 6px; font-size: 11px; }
+.salctl input { vertical-align: -2px; }
+#salInfo { color: var(--amber); min-height: 14px; }
+.incimg { margin: 0; }
+.incimg img { width: 72px; height: 72px; image-rendering: auto; }
+.incimg figcaption { font-size: 10px; color: var(--amber); margin-top: 2px; }
 </style>
 <div id="app">
     <header id="toolbar">
@@ -199,7 +208,14 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
         <div class="panel">
           <h3>AI 카메라 시야 <small id="camInfo"></small></h3>
           <canvas id="camCanvas" width="168" height="168"></canvas>
-          <p class="hint">신경망이 실제로 입력받는 64×64 RGB 픽셀</p>
+          <div class="salctl">
+            <label title="Grad-CAM: 선택한 판단(조향·제동·신호 인식)에 가장 크게 기여한 카메라 영역"><input type="checkbox" id="salOn" checked> AI 시선 히트맵</label>
+            <select id="salTarget" title="히트맵으로 설명할 AI 출력">
+              <option value="auto">대상: 자동</option><option value="steer">대상: 조향</option><option value="brake">대상: 제동</option><option value="light">대상: 신호 인식</option>
+            </select>
+          </div>
+          <p class="hint" id="salInfo"></p>
+          <p class="hint">신경망이 실제로 입력받는 64×64 RGB 픽셀 · 빨강일수록 판단 근거가 된 영역</p>
         </div>
         <div class="panel" id="percPanel">
           <h3>AI 내부 인식 <small>멀티태스크 추론 · 정답 비교</small></h3>

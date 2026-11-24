@@ -26,6 +26,7 @@ import { DriveMetrics } from './metrics.js';
 import { IncidentRecorder } from './incidents.js';
 import { rolloutPath } from '../world/vehicle.js';
 import { prof } from '../util/prof.js';
+import { GradCAM } from '../ml/saliency.js';
 
 const AI_MODES = new Set(['auto', 'dagger', 'bench']);
 
@@ -72,6 +73,10 @@ export class Lab {
     this.aiOut = new Array(AI_OUT_N).fill(0);
     this.aiPerc = null;          // AI 보조 헤드 추론 (내부 인식): { lane, curv, ttc, light[4] }
     this.perc = null;            // 같은 순간의 보조 인지 정답 (평가/표시용, AI 입력 아님)
+    this.gradcam = new GradCAM();
+    this.saliency = { on: true, target: 'auto' };   // AI 시선 히트맵 설정
+    this.sal = null;             // 최근 히트맵 { map, h, w, label, target }
+    this._lastSal = 0;
     this.label = null;
     this.noise = new Map();
     this.waiters = [];
@@ -251,7 +256,7 @@ export class Lab {
       const ts = performance.now();
       // 카메라는 실제로 쓰일 때만 렌더: AI 주행(매 센서 틱), 데이터 기록 틱, 화면 미리보기(약 15fps)
       const now = performance.now();
-      const previewMs = this.busy && this.busy.startsWith('train') ? 250 : 66; // 학습 중 미리보기 4fps
+      const previewMs = this.busy && this.busy.startsWith('train') ? 250 : CONFIG.ui.cameraPreviewMs; // 학습 중 미리보기 4fps
       const needCam = isAI || (recordTick && (mode === 'collect' || mode === 'replay')) || now - this._lastCamPreview > previewMs || !this.lastObs;
       if (needCam && !isAI && !(recordTick && (mode === 'collect' || mode === 'replay'))) this._lastCamPreview = now;
       this.view.sync(world);
@@ -260,6 +265,16 @@ export class Lab {
       const o = this.lastObs;
       this.nav.plan(world, ego, o, isAI && this.settings.aiLaneChanges ? 0.002 : 0);
       prof.add('sensors', performance.now() - ts);
+      // AI 시선 히트맵: 실제 카메라 프레임을 새로 찍은 틱에만, 정해진 주기로 (학습 중에는 생략)
+      // AI 주행: 설정 주기 (목표 배속 미달이면 절반). 전문가 주행·수집: 참고용이라 1Hz, 배속 미달이면 생략 (수집 속도 우선)
+      const behind = !!(this.perf && this.perf.behind);
+      const salHz = isAI ? CONFIG.ui.saliencyHz * (behind ? 0.5 : 1) : behind ? 0 : Math.min(1, CONFIG.ui.saliencyHz);
+      if (this.saliency.on && salHz > 0 && needCam && !this.busy && now - this._lastSal > 1000 / salHz) {
+        this._lastSal = now;
+        const t2 = performance.now();
+        this.sal = this.saliencyFor(o.image, o.vec, this.saliency.target, isAI ? this.aiOut : null);
+        prof.add('saliency', performance.now() - t2);
+      }
     }
     const obs = this.lastObs;
 
@@ -419,6 +434,13 @@ export class Lab {
     const learn = this.mode === 'dagger';
     inc.learned = learn;
     // 사고 직전 프레임 → 전문가 정답 레이블과 함께 학습 데이터로
+    // 결정적 순간에 AI가 카메라의 어디를 보고 판단했는지 (Grad-CAM, 약점에 맞는 출력 기준)
+    if (inc.frames && inc.frames.length && inc.analysis.critIndex !== undefined) {
+      const cf = inc.frames[inc.analysis.critIndex];
+      const wk = inc.analysis.weakness;
+      const tgt = wk === 'lane' || wk === 'turn' ? 'steer' : wk === 'light' ? 'light' : 'brake';
+      if (cf) inc.critCam = this.saliencyFor(cf.img, cf.vec, tgt);
+    }
     const added = [];
     if (learn) {
       for (const f of inc.frames) {
@@ -508,11 +530,17 @@ export class Lab {
   }
 
   // (실험) 경량 추론 경로: predict()의 입력 검증/배치 분할 오버헤드 없이 그래프 실행
-  _inputs(obs) {
+  _inputs(obs) { return this._inputsFrom(obs.image, obs.vec); }
+  _inputsFrom(image, vec) {
     if (!this._imgBuf) this._imgBuf = new Float32Array(IMG_H * IMG_W * 3);
-    const f = this._imgBuf, src = obs.image, k = 1 / 255;
-    for (let i = 0; i < f.length; i++) f[i] = src[i] * k;
-    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(obs.vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(obs.vec.subarray(RANGING_IN), [1, STATE_IN])];
+    const f = this._imgBuf, k = 1 / 255;
+    for (let i = 0; i < f.length; i++) f[i] = image[i] * k;
+    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN])];
+  }
+  // Grad-CAM 히트맵 (표시용 분석, 제어에 영향 없음)
+  saliencyFor(image, vec, target = 'auto', hint = null) {
+    try { return tf.tidy(() => this.gradcam.compute(this.aiModel, this._inputsFrom(image, vec), target, hint)); }
+    catch (e) { return null; }
   }
   predictFast(obs) {
     return tf.tidy(() => Array.from(this.aiModel.execute(this._inputs(obs), this.aiModel.outputs[0].name).dataSync()));

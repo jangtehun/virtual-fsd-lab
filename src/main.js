@@ -1,9 +1,11 @@
 // 진입점: TF 백엔드 준비 → 월드/렌더러/연구소/UI 생성 → 애니메이션 루프
 import * as tf from '@tensorflow/tfjs';
-import { CONFIG, applyMobileLimits, isMobileDevice } from './config.js';
-// iOS/모바일 WebKit에서 packed 텍스처 셰이더 링크 실패('Failed to link vertex and fragment shaders.') 방지.
-// 데스크톱에서는 packing을 끄면 추론 +27%·학습 -11%로 느려지므로(실측) 모바일·iOS에서만 끈다.
-if (isMobileDevice()) tf.env().set('WEBGL_PACK', false);
+import { CONFIG, applyMobileLimits, isMobileDevice, isWebKit } from './config.js';
+// iOS/Safari(WebKit)에서 packed 텍스처 셰이더 링크 실패('Failed to link vertex and fragment shaders.') 방지.
+// packing을 끄면 추론 +27%·학습 -11%로 느려지므로(실측) WebKit에서만 끈다 (안드로이드·데스크톱은 유지).
+if (isWebKit()) tf.env().set('WEBGL_PACK', false);
+// 모바일: 쓰지 않는 GPU 텍스처를 쌓아 두지 않고 일정량(64MB) 넘으면 해제 → iOS 탭 메모리 초과 방지
+if (isMobileDevice()) tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD', 64 * 1024 * 1024);
 import { World } from './world/world.js';
 import { SceneView } from './render/sceneView.js';
 import { Lab } from './sim/lab.js';

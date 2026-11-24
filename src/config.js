@@ -183,6 +183,19 @@ export const CONFIG = {
     hardSteerRate: 1.2,      // 급조향 판정 (조향각 rad/s)
   },
 
+  // ------------------------------------------------------- 화면/UI 갱신 ----
+  ui: {
+    sensorPanelMs: 66,       // 센서 패널(카메라·LiDAR·Radar·계기) 갱신 간격 (ms)
+    hudMs: 100,              // 상단 배지·버튼 상태 갱신 간격 (ms)
+    slowMs: 400,             // 상태판·탭 갱신 간격 (ms)
+    cameraPreviewMs: 66,     // 기록/추론이 없을 때 AI 카메라 미리보기 렌더 간격 (ms)
+    saliencyHz: 4,           // AI 시선 히트맵(Grad-CAM) 계산 주기 (Hz)
+  },
+  render: {
+    antialias: true,         // 메인 3D 화면 안티에일리어싱 (AI 카메라와 무관)
+    maxPixelRatio: 1.5,      // 메인 3D 화면 최대 픽셀 비율 (AI 카메라와 무관)
+  },
+
   // ------------------------------------------------------- 시뮬레이션 ----
   sim: {
     physicsHz: 30,           // 물리 업데이트 주기
@@ -201,9 +214,16 @@ export const CONFIG = {
 CONFIG.road.halfRoad = CONFIG.road.laneWidth * CONFIG.road.lanesPerDirection;
 CONFIG.sim.dt = 1 / CONFIG.sim.physicsHz;
 
-// 모바일 기기 감지 시 메모리 한도 축소 (탭 메모리 초과로 인한 강제 새로고침 방지).
-// 터치 지원 또는 화면 폭 768px 이하. 월드·데이터셋 생성 전에 호출해야 적용된다.
+// 모바일 기기 감지 시 메모리 한도 축소 + 가벼운 화면 갱신 (탭 메모리 초과·발열·끊김 방지).
+// 터치 지원·iOS 또는 화면 폭 768px 이하. 월드·데이터셋·렌더러 생성 전에 호출해야 적용된다.
+// AI 입력(카메라 64×64·센서 주기·스태킹)은 바꾸지 않는다 → 학습 품질과 데이터 형식은 데스크톱과 같다.
 export const MOBILE_LIMITS = { datasetMax: 6000, batchSize: 16, npcCount: 6 };
+// iOS/Safari(WebKit) 판별: packed 텍스처 셰이더 링크 오류는 WebKit에서만 발생 (안드로이드 Chrome은 packing 유지 → 빠름)
+export function isWebKit() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|Android|OPR/.test(ua));
+}
 export function isMobileDevice() {
   if (typeof window === 'undefined') return false;
   const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -215,5 +235,16 @@ export function applyMobileLimits() {
   CONFIG.data.collectTarget = Math.min(CONFIG.data.collectTarget, MOBILE_LIMITS.datasetMax);
   CONFIG.train.batchSize = MOBILE_LIMITS.batchSize;
   CONFIG.npc.count = MOBILE_LIMITS.npcCount;
+  // 화면 부하: 메인 3D 30fps·픽셀 비율 1·안티에일리어싱 끔, 패널·배지 갱신 주기 완화
+  CONFIG.sim.targetFPS = 30;
+  CONFIG.sim.minRenderScale = 0.4;
+  CONFIG.render.antialias = false;
+  CONFIG.render.maxPixelRatio = 1;
+  CONFIG.ui.sensorPanelMs = 125;
+  CONFIG.ui.hudMs = 250;
+  CONFIG.ui.slowMs = 1000;
+  CONFIG.ui.cameraPreviewMs = 200;     // 기록하지 않는 틱의 미리보기만 줄임 (기록·추론 프레임은 그대로)
+  CONFIG.ui.saliencyHz = 2;
+  CONFIG.train.valMaxSamples = 600;    // 검증 손실 계산량 축소 (에포크 끝 멈춤 감소)
   return true;
 }

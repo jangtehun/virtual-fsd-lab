@@ -23,8 +23,8 @@ export class SceneView {
   constructor(container, world) {
     this.container = container;
     this.world = world;
-    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }));
-    this.basePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: CONFIG.render.antialias, preserveDrawingBuffer: false, powerPreference: 'high-performance' }));
+    this.basePixelRatio = Math.min(window.devicePixelRatio || 1, CONFIG.render.maxPixelRatio);
     r.setPixelRatio(this.basePixelRatio);
     r.setClearColor(COLORS.bg);
     container.appendChild(r.domElement);

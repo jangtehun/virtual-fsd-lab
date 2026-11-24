@@ -81,7 +81,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW) {
   if (!indices.length) return { total: NaN };
   const max = CONFIG.train.valMaxSamples;
   const idx = indices.length > max ? shuffle(indices.slice()).slice(0, max) : indices;
-  const B = 128, od = dataset.outDim;
+  const B = Math.min(128, Math.max(32, CONFIG.train.batchSize * 4)), od = dataset.outDim;   // 모바일(배치 16)은 64로 메모리 절약
   const buf = makeBuffers(dataset, B);
   const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0 };
   for (let i = 0; i < idx.length; i += B) {

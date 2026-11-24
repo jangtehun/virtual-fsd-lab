@@ -15,7 +15,7 @@ const LIGHT_KO = ['없음', '적색', '황색', '녹색'];
 const LIGHT_CLS = ['', 'red', 'yellow', 'green'];
 const cm = (laneNorm) => `${laneNorm >= 0 ? '+' : ''}${(laneNorm * CONFIG.road.laneWidth * 50).toFixed(0)}cm`;   // 반차선 단위 → cm
 const ttcTxt = (p) => `${p < 0.05 ? '안전' : p < 0.5 ? '주의' : '위험'} <span class="mini"><i style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(0)}%"></i></span>`;
-import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL } from './panels.js';
+import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL, drawSaliency } from './panels.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(0) + ' m');
@@ -87,6 +87,9 @@ export class UI {
     $('timeScale').addEventListener('change', (e) => { lab.timeScale = Number(e.target.value); });
     $('camMode').addEventListener('change', (e) => { lab.view.cameraMode = e.target.value; lab.view.snapCamera(); });
     $('viewToggle').addEventListener('click', () => this.setViewport(lab.view.enabled === false));
+    $('salOn').checked = lab.saliency.on;
+    $('salOn').addEventListener('change', (e) => { lab.saliency.on = e.target.checked; if (!e.target.checked) lab.sal = null; });
+    $('salTarget').addEventListener('change', (e) => { lab.saliency.target = e.target.value; lab._lastSal = 0; });
     let saved = null;
     try { saved = localStorage.getItem('vfsd-viewport'); } catch { /* 저장소 사용 불가 */ }
     this.setViewport(saved !== 'off');
@@ -144,9 +147,13 @@ export class UI {
   update(now) {
     const lab = this.lab, world = lab.world, ego = world.ego, obs = lab.lastObs;
     // 센서 패널 (약 15fps)
-    if (now - this.lastSensor > 66 && obs) {
+    if (now - this.lastSensor > CONFIG.ui.sensorPanelMs && obs) {
       this.lastSensor = now;
       drawCamera(this.ctx.camCanvas, obs.image, IMG_W, IMG_H);
+      const sal = lab.saliency.on ? lab.sal : null;
+      if (sal) drawSaliency(this.ctx.camCanvas, sal);
+      const si = !lab.saliency.on ? '' : sal ? `AI 시선 근거: ${sal.label}${lab.world.ego.driver === 'ai' ? '' : ' (전문가 주행 중 · 참고용)'}` : 'AI 시선 계산 대기 중…';
+      if (si !== this._salTxt) { this._salTxt = si; $('salInfo').textContent = si; }
       drawLidar(this.ctx.lidarCanvas, obs.lidar.ranges, lab.sensors.lidarAngles, CONFIG.sensors.lidar.maxRange);
       drawRadar(this.ctx.radarCanvas, obs.radar.targets, CONFIG.sensors.radar.range, CONFIG.sensors.radar.fovDeg);
       const tgt = lab.label && lab.label.targetSpeed !== undefined && lab.mode !== 'auto' && lab.mode !== 'bench' ? lab.label.targetSpeed * 3.6 : null;
@@ -179,7 +186,9 @@ export class UI {
       this._lastOff = now;
       $('viewOffStats').textContent = `${MODE_LABEL[lab.mode]}${lab.paused ? ' (일시정지)' : ''} · 배속 ${lab.timeScale}× (실제 ${lab.perf ? lab.perf.speed.toFixed(1) : '-'}×) · 수집 ${lab.aiDS.count.toLocaleString()}프레임 / NPC ${lab.npcDS.count.toLocaleString()}`;
     }
-    // HUD
+    // HUD (배지·버튼 상태는 hudMs 간격으로만 갱신 → DOM 작업 절약)
+    if (now - (this._lastHud || 0) < CONFIG.ui.hudMs) return;
+    this._lastHud = now;
     $('modeBadge').textContent = MODE_LABEL[lab.mode] + (lab.paused ? ' (일시정지)' : '') + (lab.timeScale > 1 ? ` · ${lab.timeScale}×` : '');
     $('recBadge').classList.toggle('hidden', !(lab.mode === 'collect' || lab.mode === 'dagger' || lab.mode === 'replay'));
     $('recBadge').textContent = lab.mode === 'collect' ? '● REC 전문가 데이터' : lab.mode === 'dagger' ? `● REC DAgger 교정 ${lab.daggerAdded}` : lab.mode === 'replay' ? '● REC 재연 시범' : '';
@@ -195,7 +204,7 @@ export class UI {
       $('perfBadge').textContent = `실제 ${g.speed.toFixed(1)}× / 목표 ${lab.timeScale}× · ${g.fps.toFixed(0)} FPS · 해상도 ${(g.scale * 100).toFixed(0)}%`;
       $('perfBadge').style.color = g.behind ? 'var(--amber)' : 'var(--dim)';
     }
-    if (now - this.lastSlow > 400) { this.lastSlow = now; this._slowUpdate(); }
+    if (now - this.lastSlow > CONFIG.ui.slowMs) { this.lastSlow = now; this._slowUpdate(); }
   }
 
   // AI 내부 인식: 멀티태스크 보조 헤드 추론값 vs 같은 순간의 정답 (정답은 표시·평가용, AI 입력 아님)
@@ -321,7 +330,7 @@ export class UI {
     for (const inc of lab.incidents) {
       const d = document.createElement('div');
       d.className = 'inc';
-      const img = inc.critImage ? `<img src="${inc._url || (inc._url = cameraDataURL(inc.critImage, IMG_W, IMG_H))}" title="결정적 순간의 AI 카메라 입력">` : '<div></div>';
+      const img = inc.critImage ? `<figure class="incimg"><img src="${inc._url || (inc._url = cameraDataURL(inc.critImage, IMG_W, IMG_H, inc.critCam))}" title="결정적 순간의 AI 카메라 입력${inc.critCam ? ' + AI 시선 히트맵' : ''}">${inc.critCam ? `<figcaption>AI 시선: ${inc.critCam.label}</figcaption>` : ''}</figure>` : '<div></div>';
       d.innerHTML = `${img}<div><h5>#${inc.id} ${inc.typeLabel} ${inc.otherInfo ? '· ' + inc.otherInfo : ''}</h5>
         <div class="meta">${new Date(inc.at).toLocaleTimeString()} · 모델 ${inc.modelLabel} · ${MODE_LABEL[inc.mode]} · ${(inc.speed * 3.6).toFixed(0)} km/h
         ${inc.learned ? ` · 학습 반영: 사고 직전 ${inc.framesAdded}프레임(가중치 ${CONFIG.feedback.incidentWeight})` : ' · (평가/자율주행 모드: 기록만)'}</div>

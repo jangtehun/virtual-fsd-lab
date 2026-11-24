@@ -15,16 +15,43 @@ export function drawCamera(ctx, rgb, w, h) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(camTmp, 0, 0, ctx.canvas.width, ctx.canvas.height);
 }
-export function cameraDataURL(rgb, w, h) {
+export function cameraDataURL(rgb, w, h, cam) {
   const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const t = c.getContext('2d');
-  const id = t.createImageData(w, h);
-  for (let i = 0, j = 0; i < w * h; i++, j += 3) {
-    id.data[i * 4] = rgb[j]; id.data[i * 4 + 1] = rgb[j + 1]; id.data[i * 4 + 2] = rgb[j + 2]; id.data[i * 4 + 3] = 255;
+  c.width = w * 2; c.height = h * 2;
+  const ctx = c.getContext('2d');
+  drawCamera(ctx, rgb, w, h);
+  if (cam) drawSaliency(ctx, cam);
+  return c.toDataURL();
+}
+
+// Grad-CAM 히트맵을 카메라 위에 반투명 열화상으로 겹침 (낮음: 투명 → 파랑 → 노랑 → 빨강: 높음)
+const salTmp = document.createElement('canvas');
+function heatColor(v) {
+  const stops = [[0, 30, 60, 255], [0.5, 40, 200, 255], [0.75, 255, 220, 0], [1, 255, 40, 20]];
+  let i = 0;
+  while (i < stops.length - 2 && v > stops[i + 1][0]) i++;
+  const [a, b] = [stops[i], stops[i + 1]], t = Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0])));
+  return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+}
+export function drawSaliency(ctx, cam) {
+  salTmp.width = cam.w; salTmp.height = cam.h;
+  const t = salTmp.getContext('2d');
+  const id = t.createImageData(cam.w, cam.h);
+  // 표시용 대비 확장 (최솟값~최댓값 → 0~1): 근거가 넓게 퍼진 경우에도 상대적으로 가장 중요한 곳이 드러나게
+  let lo = Infinity, hi = -Infinity;
+  for (const x of cam.map) { if (x < lo) lo = x; if (x > hi) hi = x; }
+  const span = hi - lo > 1e-6 ? hi - lo : 1;
+  for (let i = 0; i < cam.map.length; i++) {
+    const v = (cam.map[i] - lo) / span, [r, g, b] = heatColor(v);
+    id.data[i * 4] = r; id.data[i * 4 + 1] = g; id.data[i * 4 + 2] = b;
+    // 하위 절반은 투명 → 카메라 영상이 가려지지 않고 판단 근거가 된 곳만 강조
+    id.data[i * 4 + 3] = Math.round(255 * 0.6 * Math.min(1, Math.max(0, (v - 0.5) / 0.4)));
   }
   t.putImageData(id, 0, 0);
-  return c.toDataURL();
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;      // 8×8 → 부드럽게 확대
+  ctx.drawImage(salTmp, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
 }
 
 function clear(ctx) { ctx.fillStyle = '#0a0d12'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); }
