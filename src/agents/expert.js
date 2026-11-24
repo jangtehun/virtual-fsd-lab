@@ -7,24 +7,27 @@
 // ============================================================================
 import { CONFIG } from '../config.js';
 import { clamp } from '../util/math.js';
+import { routePath, onConnector, pendingTurn, routePoint, routeCurvature } from './route.js';
 
 const V = CONFIG.vehicle;
 const IDM = { amax: 2.0, b: 2.5, delta: 4 };
 const LAT_ACC = 2.3;   // 커브 허용 횡가속도 (m/s²)
 const COMFORT_DEC = 2.2;
 
-// 경로 진행 방향 heading
-function travelHeading(path, s, dir) {
-  const p = path.pointAt(s);
-  return dir > 0 ? p.heading : p.heading + Math.PI;
-}
-
-// 차량 전방 코리도(목표 차선 진행 구간) 안의 장애물 목록
+// 차량 전방 코리도(목표 차선 진행 구간, 회전 예정이면 회전 경로까지) 안의 장애물 목록
+// kind: car(고장 차량 포함) | ped | light(정지선) | box(교차로 건너편 정체 → 정지선 대기) | yield(비보호 좌회전 양보 지점) | cap(비켜 가는 정지 물체: 속도 상한)
 export function scanObstacles(world, car, range = 70) {
   const net = world.network;
-  const path = net.paths[car.route.path];
-  const dir = car.route.dir;
-  const lo = Math.min(car.d, car.refOffset), hi = Math.max(car.d, car.refOffset);
+  const P = routePath(world, car);
+  const pt = pendingTurn(world, car);
+  const dir = P.isConnector ? 1 : car.route.dir;
+  const ref = P.isConnector ? 0 : car.refOffset;
+  // 탐색 구간: [현재 경로] (+ [회전 경로] — 회전 시작점 이후)
+  const segs = [{ P, s0: car.s, dir, lo: Math.min(car.d, ref), hi: Math.max(car.d, ref), aMin: -2,
+    aMax: pt && pt.toStart > -2 ? Math.min(range, pt.toStart + 1) : range, base: 0, hint: car.idx }];
+  if (pt && pt.toStart > -2 && pt.toStart < range) {
+    segs.push({ P: pt.conn, s0: 0, dir: 1, lo: Math.min(0, car.d - ref), hi: Math.max(0, car.d - ref), aMin: 1, aMax: range - pt.toStart, base: pt.toStart, hint: -1 });
+  }
   const out = [];
   const range2 = (range + 5) * (range + 5);
 
@@ -32,32 +35,51 @@ export function scanObstacles(world, car, range = 70) {
     if (o === car || !o.alive) continue;
     const dx = o.x - car.x, dz = o.z - car.z;
     if (dx * dx + dz * dz > range2) continue;
-    const pr = path.project(o.x, o.z, car.idx, Math.ceil(range / path.spacing) + 5, false);
-    const a = path.ds(car.s, pr.s, dir);
-    if (a < -2 || a > range) continue;
-    const th = travelHeading(path, pr.s, dir);
-    const rel = o.h - th;
-    const ext = Math.abs(Math.cos(rel)) * o.hl + Math.abs(Math.sin(rel)) * o.hw; // 진행방향 투영 반길이
-    const latExt = Math.abs(Math.sin(rel)) * o.hl + Math.abs(Math.cos(rel)) * o.hw;
-    if (pr.d + latExt < lo - car.hw - 0.35 || pr.d - latExt > hi + car.hw + 0.35) continue;
-    const gap = a - car.hl - ext;
-    out.push({ kind: 'car', gap, v: o.v * Math.cos(rel), s0: car.minGap, ref: o });
+    for (const g of segs) {
+      const pr = g.P.project(o.x, o.z, g.hint, Math.ceil(range / g.P.spacing) + 5, false);
+      const a = g.P.ds(g.s0, pr.s, g.dir);
+      if (a < g.aMin || a > g.aMax) continue;
+      const pp = g.P.pointAt(pr.s);
+      const th = g.dir > 0 ? pp.heading : pp.heading + Math.PI;
+      const rel = o.h - th;
+      const ext = Math.abs(Math.cos(rel)) * o.hl + Math.abs(Math.sin(rel)) * o.hw; // 진행방향 투영 반길이
+      const latExt = Math.abs(Math.sin(rel)) * o.hl + Math.abs(Math.cos(rel)) * o.hw;
+      if (pr.d + latExt < g.lo - car.hw - 0.35 || pr.d - latExt > g.hi + car.hw + 0.35) continue;
+      const gap = g.base + a - car.hl - ext;
+      // 정지 물체(고장 차량 등)를 차선 변경으로 비켜 가는 중이고 목표 차로와 겹치지 않으면:
+      // 정지 대상이 아니라 '속도 상한'으로 처리 — 남은 횡이동을 마칠 시간 안에 도달하지 않을 속도로 접근
+      if (o.v < 0.3 && g === segs[0] && !P.isConnector && gap > 1.0) {   // 같은 도로 좌표계(현재 루프 경로)에서만 비교
+        const tgt = net.laneOffset(car.route.dir, car.route.lane);
+        const overlapTarget = !(pr.d + latExt < tgt - car.hw - 0.35 || pr.d - latExt > tgt + car.hw + 0.35);
+        if (!overlapTarget) {
+          const needLat = car.hw + latExt + 0.3 - Math.abs(car.d - pr.d);   // 더 벌려야 하는 횡거리
+          if (needLat > 0) out.push({ kind: 'cap', vcap: Math.max(0.8, (gap - 1.0) / (needLat / 0.9 + 0.8)), gap, ref: o });
+          break;
+        }
+      }
+      // 정지(고장) 차량 뒤에서는 차로를 바꿔 빠져나갈 공간을 충분히 두고 멈춘다
+      out.push({ kind: 'car', gap, v: o.v * Math.cos(rel), s0: o.broken ? 12 : car.minGap, ref: o });
+      break;
+    }
   }
 
   for (const p of world.peds) {
     const dx = p.x - car.x, dz = p.z - car.z;
     if (dx * dx + dz * dz > 50 * 50) continue;
     if (p.state !== 'cross' && Math.abs(p.d) > net.edge + 0.3) continue;
-    const pr = path.project(p.x, p.z, car.idx, 60, false);
-    const a = path.ds(car.s, pr.s, dir);
-    if (a < -1 || a > 50) continue;
-    // 1.5초 후 예측 위치까지의 횡방향 구간이 코리도와 겹치면 장애물
-    const pt = path.pointAt(pr.s);
-    const vn = -p.vx * pt.tz + p.vz * pt.tx;
-    const d1 = pr.d, d2 = pr.d + vn * 2.0;
-    const pmin = Math.min(d1, d2) - 0.6, pmax = Math.max(d1, d2) + 0.6;
-    if (pmax < lo - car.hw - 0.3 || pmin > hi + car.hw + 0.3) continue;
-    out.push({ kind: 'ped', gap: a - car.hl - 0.6, v: 0, s0: 2.5, ref: p });
+    for (const g of segs) {
+      const pr = g.P.project(p.x, p.z, g.hint, 60, false);
+      const a = g.P.ds(g.s0, pr.s, g.dir);
+      if (a < Math.max(-1, g.aMin) || a > Math.min(50, g.aMax)) continue;
+      // 2초 후 예측 위치까지의 횡방향 구간이 코리도와 겹치면 장애물
+      const pp = g.P.pointAt(pr.s);
+      const vn = -p.vx * pp.tz + p.vz * pp.tx;
+      const d1 = pr.d, d2 = pr.d + vn * 2.0;
+      const pmin = Math.min(d1, d2) - 0.6, pmax = Math.max(d1, d2) + 0.6;
+      if (pmax < g.lo - car.hw - 0.3 || pmin > g.hi + car.hw + 0.3) continue;
+      out.push({ kind: 'ped', gap: g.base + a - car.hl - 0.6, v: 0, s0: 2.5, ref: p });
+      break;
+    }
   }
 
   // 신호등 정지선
@@ -68,13 +90,51 @@ export function scanObstacles(world, car, range = 70) {
       out.push({ kind: 'light', gap: sig.stopDist, v: 0, s0: 1.5, ref: sig });
     }
   }
+  // 꼬리 물기 방지: 교차로 건너편에 자리가 없으면(정체 차량) 정지선에서 기다린다 (회전 예정이면 회전 경로 쪽 기준)
+  if (sig && sig.stopDist > -0.5 && sig.stopDist < 40) {
+    const exitEnd = sig.stopDist + 2 * (net.boxHalf + 4.2) + car.hl * 2 + 3;
+    for (const o of out) {
+      if (o.kind === 'car' && o.gap > sig.stopDist + 1 && o.gap < exitEnd && o.v < 1.5) {
+        out.push({ kind: 'box', gap: sig.stopDist, v: 0, s0: 1.5, ref: sig });
+        break;
+      }
+    }
+  }
+  // 비보호 좌회전: 교차로 진입 지점(앞범퍼가 교차 도로에 들어가기 직전)에서 맞은편 직진 차량에 양보
+  if (pt && car.plan.turn === 'left') {
+    const path = net.paths[car.route.path];
+    const inter = net.intersections[car.plan.inter];
+    const sY = path.wrapS(inter.s[path.id] - car.route.dir * (net.halfRoad + 0.6));
+    const gapY = path.ds(car.s, sY, car.route.dir) - car.hl;
+    if (gapY > -0.8 && gapY < range && oncomingConflict(world, car, inter)) {
+      out.push({ kind: 'yield', gap: Math.max(0.05, gapY), v: 0, s0: 0.5, ref: inter });
+    }
+  }
   return out;
+}
+
+// 맞은편 직진 차량이 비보호 좌회전 경로와 충돌할 수 있는지 (도착 예상 시간 기준 간격 수용 판단)
+export function oncomingConflict(world, car, inter) {
+  const net = world.network;
+  const path = net.paths[car.route.path];
+  const interS = inter.s[path.id];
+  const odir = -car.route.dir;
+  for (const o of world.cars) {
+    if (!o.alive || o === car || o.route.path !== car.route.path || o.route.dir !== odir) continue;
+    const a = path.ds(o.s, interS, odir);          // 맞은편 차량 → 교차로 중심까지 (진행 방향 기준)
+    if (a < -5.5 || a > 90) continue;               // 이미 지나갔거나 아주 멂
+    if (o.plan && o.plan.inter === inter.id && o.plan.turn === 'right' && o.plan.conn >= 0) continue; // 맞은편 우회전은 평행 진출
+    if (a < net.boxHalf + 1) return true;           // 교차로 안/진입 중
+    const tta = (a - net.boxHalf) / Math.max(o.v, 0.3);
+    if (tta < CONFIG.turns.yieldGap) return true;
+  }
+  return false;
 }
 
 // 경로상 다음 신호 교차로 (정지선까지 거리: 차량 앞범퍼 기준)
 export function nextSignal(world, car) {
   const net = world.network;
-  const path = net.paths[car.route.path];
+  const path = net.path(car.route.path);   // 회전 경로에는 신호가 없음 (intersections = [])
   const dir = car.route.dir;
   let best = null;
   for (const { s, inter } of path.intersections) {
@@ -89,11 +149,11 @@ export function nextSignal(world, car) {
   return best;
 }
 
-// 커브를 고려한 목표 속도
-function curveSpeed(path, car, vCruise) {
+// 커브(회전 경로 포함)를 고려한 목표 속도
+function curveSpeed(world, car, vCruise) {
   let v = vCruise;
-  for (let x = 0; x <= 60; x += 3) {
-    const k = Math.abs(path.curvatureAt(car.s + car.route.dir * x)) + 1e-4;
+  for (let x = 0; x <= 60; x += 2) {
+    const k = Math.abs(routeCurvature(world, car, x)) + 1e-4;
     const vc = Math.sqrt(LAT_ACC / k);
     v = Math.min(v, Math.sqrt(vc * vc + 2 * COMFORT_DEC * x));
   }
@@ -108,11 +168,12 @@ export function accelToPedals(a, v) {
   return { throttle: 0, brake: clamp(-need / V.maxBrake, 0, 1) };
 }
 
-// 순수 추종(Pure Pursuit) 조향
+// 순수 추종(Pure Pursuit) 조향 — 회전 경로 근처에서는 전방 주시 거리를 줄여 코너 안쪽 절삭을 막는다
 export function purePursuitSteer(world, car, offset) {
-  const path = world.network.paths[car.route.path];
-  const Ld = clamp(4 + 0.45 * car.v, 5, 12);
-  const tp = path.pointAt(car.s + car.route.dir * Ld, offset);
+  const pt = pendingTurn(world, car);
+  const turning = onConnector(world, car) || (pt && pt.toStart < 8);
+  const Ld = turning ? clamp(2.2 + 0.3 * car.v, 3, 8) : clamp(4 + 0.45 * car.v, 5, 12);
+  const tp = routePoint(world, car, Ld, offset);
   const dx = tp.x - car.x, dz = tp.z - car.z;
   const c = Math.cos(car.h), s = Math.sin(car.h);
   const lx = dx * c + dz * s;      // 전방
@@ -127,39 +188,102 @@ export function purePursuitSteer(world, car, offset) {
 // 전문가 행동 (정답 레이블). 차량 상태와 월드 상태만으로 결정되는 순수 함수.
 // ----------------------------------------------------------------------------
 export function expertAction(world, car) {
-  const path = world.network.paths[car.route.path];
   const steer = purePursuitSteer(world, car, car.refOffset);
-
   const vCruise = Math.min(car.cruise, V.maxSpeed);
-  const v0 = Math.max(0.5, curveSpeed(path, car, vCruise));
+  const v0 = Math.max(0.5, curveSpeed(world, car, vCruise));
   const v = car.v;
   let a = IDM.amax * (1 - Math.pow(v / v0, IDM.delta));
-  let reason = v0 < vCruise - 0.5 ? 'curve' : 'cruise';
+  const pt = pendingTurn(world, car);
+  const turnNear = onConnector(world, car) || (pt && pt.toStart < 60);
+  let reason = v0 < vCruise - 0.5 ? (turnNear ? 'turn' : 'curve') : 'cruise';
   let lead = null;
 
   const obs = scanObstacles(world, car);
   for (const o of obs) {
+    if (o.kind === 'cap') {
+      const ai = IDM.amax * (1 - Math.pow(v / Math.max(0.5, o.vcap), IDM.delta));
+      if (ai < a) { a = ai; reason = 'hazard'; }
+      continue;
+    }
     const gap = Math.max(0.05, o.gap);
     const dv = v - o.v;
     const T = o.kind === 'car' ? car.headway : 0.6;
     const sStar = o.s0 + Math.max(0, v * T + (v * dv) / (2 * Math.sqrt(IDM.amax * IDM.b)));
     const ai = IDM.amax * (1 - Math.pow(v / v0, IDM.delta) - (sStar / gap) ** 2);
-    if (ai < a) { a = ai; reason = o.kind === 'car' ? 'follow' : o.kind === 'ped' ? 'pedestrian' : 'red light'; }
+    if (ai < a) {
+      a = ai;
+      reason = o.kind === 'car' || o.kind === 'box' ? (o.ref.broken ? 'hazard' : 'follow') : o.kind === 'ped' ? (o.ref.dart ? 'hazard' : 'pedestrian') : o.kind === 'yield' ? 'yield' : 'red light';
+    }
     if (o.kind === 'car' && (!lead || o.gap < lead.gap)) lead = o;
-    if (o.gap < 1.0 && o.kind !== 'light') { a = -V.maxBrake; reason = 'emergency'; }
+    if (o.gap < 1.0 && o.kind !== 'light' && o.kind !== 'yield' && o.kind !== 'box') { a = -V.maxBrake; reason = (o.ref.broken || o.ref.dart) ? 'hazard' : 'emergency'; }
   }
   a = clamp(a, -V.maxBrake, V.maxAccel);
-  // 정지 상태에서 장애물 앞이면 제동 유지
   const ped = accelToPedals(a, v);
-  return { steer, throttle: ped.throttle, brake: ped.brake, targetSpeed: v0, reason, lead };
+  return { steer, throttle: ped.throttle, brake: ped.brake, targetSpeed: v0, reason, lead, obstacles: obs };
 }
 
-// 차선 변경 플래너 (NPC 및 전문가 시범 주행용). 안전 확인 후 목표 차선만 바꾼다.
-export function planLaneChange(world, car, prob) {
-  if (car.lcDir !== 0 || car.v < 4) return;
-  if (!world.rng.chance(prob)) return;
+// ----------------------------------------------------------------------------
+// 보조 인지 정답 레이블 (멀티태스크 학습용) — 특권 정보로 계산, 학습 정답(y)에만 사용
+//  [laneOffset, curvature, ttc, light(none, red, yellow, green)]  (총 7)
+//  laneOffset: 차선 중심(플래너 기준선) 대비 우측 + 횡오차 / (차선폭/2), [-1.5,1.5] → tanh 범위에 맞춰 1.5로 나눠 저장
+// ----------------------------------------------------------------------------
+export const PERC_N = 7;
+export const LIGHT_CLASSES = ['none', 'red', 'yellow', 'green'];
+export function extractPerceptionLabels(world, car, obstacles) {
+  const P = routePath(world, car);
+  const dir = P.isConnector ? 1 : car.route.dir;
+  const ref = P.isConnector ? 0 : car.refOffset;
+  const lane = clamp((dir * (car.d - ref)) / (CONFIG.road.laneWidth * 0.5), -1.5, 1.5) / 1.5;
+  let k = 0;
+  for (const x of [5, 10, 15, 20]) k += routeCurvature(world, car, x);
+  const curv = clamp((k / 4) * 20, -1, 1);
+  // TTC: 코리도 안 장애물(차량/보행자)과의 최단 충돌 여유시간 → 근접도 (4초 이상 0, 1초 이내 1)
+  let ttc = Infinity;
+  for (const o of obstacles || scanObstacles(world, car)) {
+    if (o.kind !== 'car' && o.kind !== 'ped') continue;
+    if (o.gap <= 0.05) { ttc = 0; break; }
+    const closing = car.v - o.v;
+    if (closing > 0.1) ttc = Math.min(ttc, o.gap / closing);
+  }
+  const ttcProx = clamp((4 - ttc) / 3, 0, 1);
+  const light = [1, 0, 0, 0];
+  const sig = nextSignal(world, car);
+  if (sig && sig.stopDist > -0.5 && sig.stopDist < 50) {
+    light[0] = 0; light[sig.state === 'red' ? 1 : sig.state === 'yellow' ? 2 : 3] = 1;
+  }
+  return [lane, curv, ttcProx, ...light];
+}
+
+// 목표 차선의 간격이 안전한지 (특권 정보: NPC/전문가 플래너용)
+export function laneGapSafe(world, car, newLane) {
+  if (onConnector(world, car)) return false;
   const net = world.network;
   const path = net.paths[car.route.path];
+  const newOff = net.laneOffset(car.route.dir, newLane);
+  for (const o of world.cars) {
+    if (o === car || !o.alive) continue;
+    const dx = o.x - car.x, dz = o.z - car.z;
+    if (dx * dx + dz * dz > 40 * 40) continue;
+    const pr = path.project(o.x, o.z, car.idx, 45, false);
+    const a = path.ds(car.s, pr.s, car.route.dir);
+    if (Math.abs(pr.d - newOff) < 2.6 && a > -15 && a < 22) return false;
+  }
+  return true;
+}
+
+// 차선 변경 요청: 방향지시등을 blinkerLead초 켠 뒤 실제 차선 변경 (world.step에서 실행)
+export function requestLaneChange(car, newLane) {
+  if (car.lcPending || car.lcDir !== 0 || newLane === car.route.lane) return false;
+  car.lcPending = { lane: newLane, dir: newLane > car.route.lane ? 1 : -1, t: CONFIG.turns.blinkerLead };
+  return true;
+}
+
+// 무작위 차선 변경 플래너 (NPC 및 전문가 시범 주행용). 회전 예정/교차로 부근에서는 하지 않음.
+export function planLaneChange(world, car, prob) {
+  if (car.lcDir !== 0 || car.lcPending || car.v < 4 || car.broken) return;
+  if (onConnector(world, car) || (car.plan && car.plan.conn >= 0)) return;
+  if (!world.rng.chance(prob)) return;
+  const net = world.network;
   const sig = nextSignal(world, car);
   if (sig && sig.toCenter < 45 && sig.toCenter > -net.boxHalf) return;
   const nLanes = CONFIG.road.lanesPerDirection;
@@ -167,16 +291,6 @@ export function planLaneChange(world, car, prob) {
   if (car.route.lane > 0) cand.push(car.route.lane - 1);
   if (car.route.lane < nLanes - 1) cand.push(car.route.lane + 1);
   const newLane = world.rng.pick(cand);
-  const newOff = net.laneOffset(car.route.dir, newLane);
-  // 목표 차선 간격 확인
-  for (const o of world.cars) {
-    if (o === car || !o.alive) continue;
-    const dx = o.x - car.x, dz = o.z - car.z;
-    if (dx * dx + dz * dz > 40 * 40) continue;
-    const pr = path.project(o.x, o.z, car.idx, 45, false);
-    const a = path.ds(car.s, pr.s, car.route.dir);
-    if (Math.abs(pr.d - newOff) < 2.6 && a > -15 && a < 22) return;
-  }
-  car.lcDir = newLane > car.route.lane ? 1 : -1;
-  car.route.lane = newLane;
+  if (!laneGapSafe(world, car, newLane)) return;
+  requestLaneChange(car, newLane);
 }

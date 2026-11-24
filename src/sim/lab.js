@@ -13,11 +13,11 @@ import * as tf from '@tensorflow/tfjs';
 import { CONFIG } from '../config.js';
 import { rng } from '../util/math.js';
 import { World } from '../world/world.js';
-import { expertAction, planLaneChange } from '../agents/expert.js';
+import { expertAction, planLaneChange, extractPerceptionLabels } from '../agents/expert.js';
 import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
-import { SensorSuite, IMG_SIZE, VEC_N, RANGING_N, STATE_N, IMG_W, IMG_H } from '../sensors/sensorSuite.js';
-import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N } from '../ml/models.js';
+import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H } from '../sensors/sensorSuite.js';
+import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
 import { Dataset, SOURCE } from '../ml/dataset.js';
 import { train } from '../ml/trainer.js';
 import { saveModelVersion, loadModelVersion, listVersions, deleteModelVersion } from '../ml/modelStore.js';
@@ -28,6 +28,15 @@ import { rolloutPath } from '../world/vehicle.js';
 import { prof } from '../util/prof.js';
 
 const AI_MODES = new Set(['auto', 'dagger', 'bench']);
+
+// 멀티태스크 출력 [3..9] → AI 내부 인식 상태
+export function decodePerception(out) {
+  if (!out || out.length < AI_OUT_N) return null;
+  const light = out.slice(6, 10);
+  let k = 0;
+  for (let i = 1; i < 4; i++) if (light[i] > light[k]) k = i;
+  return { lane: out[3] * 1.5, curv: out[4], ttc: out[5], light, lightClass: k, lightConf: light[k] };
+}
 export const MODE_LABEL = {
   idle: '대기', expert: '전문가 시범 주행', collect: '전문가 데이터 수집', auto: '자율주행 (AI 단독)',
   dagger: 'DAgger 반복 학습 주행', replay: '사고 재연 · 전문가 시범', bench: '벤치마크 평가',
@@ -41,8 +50,8 @@ export class Lab {
     this.nav = new Navigator();
     this.npcCtl = new NPCController();
     this.world.npcController = this.npcCtl;
-    this.aiDS = new Dataset('ai-data', { imgSize: IMG_SIZE, vecDim: VEC_N, cap: CONFIG.data.datasetMax });
-    this.npcDS = new Dataset('npc-data', { vecDim: NPC_FEAT_N, cap: CONFIG.npc.datasetMax });
+    this.aiDS = new Dataset('ai-data', { imgSize: IMG_SIZE, vecDim: VEC_N, outDim: AI_OUT_N, cap: CONFIG.data.datasetMax });
+    this.npcDS = new Dataset('npc-data', { vecDim: NPC_FEAT_N, outDim: 3, cap: CONFIG.npc.datasetMax });
     this.aiModel = createAIModel();
     this.aiVersion = 0;          // 0 = 무학습 초기 모델
     this.aiFineTunes = 0;        // 저장 후 즉시 교정 학습 횟수
@@ -60,7 +69,9 @@ export class Lab {
     this.tick = 0;
     this.acc = 0;
     this.lastObs = null;
-    this.aiOut = [0, 0, 0];
+    this.aiOut = new Array(AI_OUT_N).fill(0);
+    this.aiPerc = null;          // AI 보조 헤드 추론 (내부 인식): { lane, curv, ttc, light[4] }
+    this.perc = null;            // 같은 순간의 보조 인지 정답 (평가/표시용, AI 입력 아님)
     this.label = null;
     this.noise = new Map();
     this.waiters = [];
@@ -114,8 +125,14 @@ export class Lab {
     if (this.state.currentAI) {
       try {
         const m = await loadModelVersion('ai', this.state.currentAI);
-        this.aiModel.dispose(); this.aiModel = m; this.aiVersion = this.state.currentAI;
-        this.notify(`실험용 AI 모델 v${this.aiVersion} 불러옴 (새로고침 후에도 성장 유지)`, 'ok');
+        if (!aiModelCompatible(m)) {
+          m.dispose();
+          this.notify(`저장된 AI 모델 v${this.state.currentAI}은(는) 구형식(센서 스태킹·보조 헤드 이전)이라 사용할 수 없습니다. 새 데이터로 다시 학습하세요.`, 'warn');
+          this.state.currentAI = 0; await this.saveState();
+        } else {
+          this.aiModel.dispose(); this.aiModel = m; this.aiVersion = this.state.currentAI;
+          this.notify(`실험용 AI 모델 v${this.aiVersion} 불러옴 (새로고침 후에도 성장 유지)`, 'ok');
+        }
       } catch (e) { this.notify('AI 모델 불러오기 실패: ' + e.message, 'warn'); }
     }
     if (this.state.currentNPC) {
@@ -163,11 +180,12 @@ export class Lab {
     }
     if (withNoise && rng.next() < 0.3) opts.speed = 0; // 정지 상태 출발 데이터 확보
     this.world.spawnCar(this.world.ego, opts);
+    this.nav.reset();
     this.nav.newTrip(this.world, this.world.ego);
     this.sensors.reset();
     this.aiDS.newSegment();
     this.recorder.clear();
-    this.aiOut = [0, 0, 0];
+    this.aiOut = new Array(AI_OUT_N).fill(0); this.aiPerc = null;
     this.view.snapCamera && this.view.snapCamera();
   }
 
@@ -238,6 +256,9 @@ export class Lab {
       if (needCam && !isAI && !(recordTick && (mode === 'collect' || mode === 'replay'))) this._lastCamPreview = now;
       this.view.sync(world);
       this.lastObs = this.sensors.read(world, ego, this.nav, this.view, dt * this.sensorEvery, this.lastObs && this.lastObs.image, needCam);
+      // 내비 차선 계획 (회전 차선 준비·정지 물체 회피·AI 모드 무작위 차선 변경) — 실험용 차량의 Radar만 사용
+      const o = this.lastObs;
+      this.nav.plan(world, ego, o, isAI && this.settings.aiLaneChanges ? 0.002 : 0);
       prof.add('sensors', performance.now() - ts);
     }
     const obs = this.lastObs;
@@ -248,6 +269,7 @@ export class Lab {
       if (mode !== 'replay') planLaneChange(world, ego, CONFIG.npc.laneChangeProb * 0.6);
       const a = expertAction(world, ego);
       this.label = a;
+      if (sensorTick) this.perc = extractPerceptionLabels(world, ego, a.obstacles);
       let steer = a.steer;
       if (mode === 'collect') steer += this._dartNoise(ego.id, dt);
       ego.controls = { steer, throttle: a.throttle, brake: a.brake };
@@ -257,23 +279,25 @@ export class Lab {
       if (recordTick && !idle && (mode === 'collect' || mode === 'replay') && obs) {
         const src = mode === 'replay' ? SOURCE.REPLAY : SOURCE.EXPERT;
         const w = mode === 'replay' ? 2.0 : (a.brake > 0.05 ? 1.5 : 1.0);
-        this.aiDS.add(obs.image, obs.vec, [a.steer, a.throttle, a.brake], w, src);
+        this.aiDS.add(obs.image, obs.vec, [a.steer, a.throttle, a.brake, ...this.perc], w, src);
         if (mode === 'replay') this.replayAdded.push(this.aiDS.count - 1);
       }
     } else {
       // AI가 운전: 오직 신경망 출력만 사용 (전문가 개입 없음)
       if (sensorTick && obs) {
-        if (this.settings.aiLaneChanges) this.nav.maybeRequestLaneChange(world, ego, obs.radar.targets, 0.002);
         const tp = performance.now();
         this.aiOut = this.predict(obs);
+        this.aiPerc = decodePerception(this.aiOut);
         prof.add('infer', performance.now() - tp);
         // 전문가 정답 레이블 (평가/피드백/DAgger용으로만 계산, 제어에는 사용하지 않음)
         this.label = expertAction(world, ego);
         const L = this.label;
+        this.perc = extractPerceptionLabels(world, ego, L.obstacles);
         if (L.lead) this.metrics.addGap(L.lead.gap);
         this.recorder.push({
           t: world.time, img: obs.image.slice(), vec: obs.vec.slice(),
-          ai: this.aiOut.slice(), label: [L.steer, L.throttle, L.brake], reason: L.reason,
+          ai: this.aiOut.slice(), label: [L.steer, L.throttle, L.brake, ...this.perc], reason: L.reason,
+          turning: world.network.isConnector(ego.route.path) || L.reason === 'yield' || L.reason === 'turn',
           targetSpeed: L.targetSpeed, v: ego.v,
           radarNearest: obs.radar.targets[0] ? { dist: obs.radar.targets[0].dist, vr: obs.radar.targets[0].vr } : null,
         });
@@ -281,7 +305,7 @@ export class Lab {
       }
       ego.controls = { steer: this.aiOut[0], throttle: this.aiOut[1], brake: this.aiOut[2] };
       ego.driver = 'ai';
-      this.recorder.maybeSnapshot(world);
+      this.recorder.maybeSnapshot(world, this.nav);
     }
 
     // NPC 데이터 수집: 전문가가 NPC를 운전할 때(공통 모델 비활성) DART 노이즈와 함께 기록
@@ -343,7 +367,7 @@ export class Lab {
     const a = this.aiOut;
     const dis = Math.abs(a[0] - L.steer) + Math.abs(a[1] - L.throttle) * 0.5 + Math.abs(a[2] - L.brake);
     if (dis > CONFIG.dagger.disagreeThreshold || rng.next() < CONFIG.dagger.keepRandomProb) {
-      this.aiDS.add(obs.image, obs.vec, [L.steer, L.throttle, L.brake], Math.min(3, 1 + 2 * dis), SOURCE.DAGGER);
+      this.aiDS.add(obs.image, obs.vec, [L.steer, L.throttle, L.brake, ...this.perc], Math.min(3, 1 + 2 * dis), SOURCE.DAGGER);
       this.daggerAdded++;
     }
   }
@@ -353,7 +377,10 @@ export class Lab {
     if (this._restoreNpcCtl) { world.npcController = this.npcCtl; this._restoreNpcCtl = false; }
     let terminal = null, other = null;
     for (const e of world.events) {
+      if (e.type === 'hazard') { if (AI_MODES.has(this.mode)) this.metrics.hazards++; continue; }
       if (e.car !== ego) continue;
+      if (e.type === 'turnDone') { this.metrics.turnsOk++; continue; }
+      if (e.type === 'turnAbort') { this.nav.newTrip(world, ego); continue; }
       if (e.type === 'collision') { terminal = e.kind; other = e.other; }
       else if (e.type === 'centerline' && !terminal) terminal = 'centerline';
       else if (e.type === 'redlight') {
@@ -383,7 +410,12 @@ export class Lab {
       const lx = dx * Math.cos(ego.h) + dz * Math.sin(ego.h);
       otherInfo = lx > 1.5 ? '전방 차량과 충돌' : lx < -1.5 ? '후방 차량이 추돌' : '측면 충돌';
     }
-    const inc = this.recorder.build(type, { time: world.time, modelLabel: this.aiLabel, mode: this.mode, speed: ego.v, otherInfo });
+    const hazard = !!(other && (other.broken || other.dart)) || (this.label && this.label.reason === 'hazard');
+    const turning = world.network.isConnector(ego.route.path) || (this.label && (this.label.reason === 'yield' || this.label.reason === 'turn'));
+    if (other && other.broken) otherInfo = '고장 정차 차량과 충돌';
+    if (other && other.dart) otherInfo = '돌발 횡단 보행자와 충돌';
+    const inc = this.recorder.build(type, { time: world.time, modelLabel: this.aiLabel, mode: this.mode, speed: ego.v, otherInfo, hazard, turning });
+    if (inc.analysis.weakness === 'hazard') this.metrics.hazardFails++;
     const learn = this.mode === 'dagger';
     inc.learned = learn;
     // 사고 직전 프레임 → 전문가 정답 레이블과 함께 학습 데이터로
@@ -407,17 +439,18 @@ export class Lab {
 
     if (learn && this.settings.replayDemo) {
       const snap = this.recorder.snapshotBefore(world.time, CONFIG.feedback.preCrashSeconds);
-      if (snap) { this._startReplay(snap.snap, added); return; }
+      if (snap) { this._startReplay(snap, added); return; }
     }
     if (learn && this.settings.instantFineTune) { this._instantFineTune(added); return; }
     this.respawnEgo(false);
   }
 
   _startReplay(snap, incidentIdx) {
-    this.world.restore(snap);
+    this.world.restore(snap.snap);
     // 리스폰된 NPC 객체 참조 갱신
     this.world.npcController = this.npcCtl;
-    this.nav.pathId = this.world.ego.route.path; this.nav.dir = this.world.ego.route.dir; this.nav.hint = -1;
+    this.nav.setState(snap.nav);          // 회전 경로·구간 진행 상태까지 복원
+    this.sensors.reset();                 // 스태킹 이력은 재연 시점부터 새로 쌓음
     this.replayReturn = this.mode;
     this.replayIncidentIdx = incidentIdx;
     this.replayAdded = [];
@@ -467,8 +500,8 @@ export class Lab {
   predictLegacy(obs) {
     return tf.tidy(() => {
       const img = tf.tensor4d(Float32Array.from(obs.image), [1, IMG_H, IMG_W, 3]).div(255);
-      const r = tf.tensor2d(obs.vec.subarray(0, RANGING_N), [1, RANGING_N]);
-      const s = tf.tensor2d(obs.vec.subarray(RANGING_N), [1, STATE_N]);
+      const r = tf.tensor2d(obs.vec.subarray(0, RANGING_IN), [1, RANGING_IN]);
+      const s = tf.tensor2d(obs.vec.subarray(RANGING_IN), [1, STATE_IN]);
       const out = this.aiModel.predict([img, r, s]);
       return Array.from(out.dataSync());
     });
@@ -479,7 +512,7 @@ export class Lab {
     if (!this._imgBuf) this._imgBuf = new Float32Array(IMG_H * IMG_W * 3);
     const f = this._imgBuf, src = obs.image, k = 1 / 255;
     for (let i = 0; i < f.length; i++) f[i] = src[i] * k;
-    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(obs.vec.subarray(0, RANGING_N), [1, RANGING_N]), tf.tensor2d(obs.vec.subarray(RANGING_N), [1, STATE_N])];
+    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(obs.vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(obs.vec.subarray(RANGING_IN), [1, STATE_IN])];
   }
   predictFast(obs) {
     return tf.tidy(() => Array.from(this.aiModel.execute(this._inputs(obs), this.aiModel.outputs[0].name).dataSync()));
@@ -554,7 +587,8 @@ export class Lab {
       this.state.round++;
       const entry = await saveModelVersion('ai', this.aiModel, {
         samples: this.aiDS.count, sources: this.aiDS.sourceCounts(), epochs: res.history.length,
-        train: last.train, val: last.val, parent, round: this.state.round, feedbackTunes: this.aiFineTunes, note,
+        train: last.train, val: last.val, valCtrl: last.valCtrl, lightAcc: last.lightAcc, laneMAE: last.laneMAE,
+        parent, round: this.state.round, feedbackTunes: this.aiFineTunes, note, format: AI_MODEL_FORMAT,
       });
       for (const h of this.state.lossHistory) if (h.model === 'ai' && h.version === tag) h.version = entry.version;
       this.aiVersion = entry.version; this.aiFineTunes = 0;
@@ -578,11 +612,12 @@ export class Lab {
     this.world.reset(CONFIG.eval.seed);
     rng.setState(CONFIG.eval.seed);
     this.tick = 0; this.sensorTicks = 0; this.acc = 0; this._stallT = 0;
-    this.npcCtl.timer = 0; this.noise.clear(); this.aiOut = [0, 0, 0]; this.label = null; // 결정론 보장
+    this.npcCtl.timer = 0; this.noise.clear(); this.aiOut = new Array(AI_OUT_N).fill(0); this.aiPerc = null; this.label = null; // 결정론 보장
     this.mode = 'bench';
     this.metrics.reset();
     this.recorder.clear();
     this.sensors.reset();
+    this.nav.reset();
     this.nav.newTrip(this.world, this.world.ego);
     this.benchTimer = CONFIG.eval.seconds;
     this.benchModel = this.aiLabel;
@@ -659,7 +694,7 @@ export class Lab {
     try {
       const entry = await saveModelVersion('ai', this.aiModel, {
         samples: this.aiDS.count, sources: this.aiDS.sourceCounts(), parent: this.aiVersion,
-        feedbackTunes: this.aiFineTunes, round: this.state.round, note: '수동 저장',
+        feedbackTunes: this.aiFineTunes, round: this.state.round, note: '수동 저장', format: AI_MODEL_FORMAT,
       });
       this.aiVersion = entry.version; this.aiFineTunes = 0; this.state.currentAI = entry.version;
       const r = await this.aiDS.save();
@@ -672,6 +707,7 @@ export class Lab {
     if (this.busy) { this.notify('작업 진행 중', 'warn'); return; }
     try {
       const m = await loadModelVersion('ai', v);
+      if (!aiModelCompatible(m)) { m.dispose(); throw new Error('구형식 모델 (현재 센서 스태킹/보조 헤드 형식과 다름)'); }
       this.aiModel.dispose(); this.aiModel = m; this.aiVersion = v; this.aiFineTunes = 0;
       this.state.currentAI = v; await this.saveState();
       this.notify(`AI 모델 v${v} 불러오기 성공`, 'ok');

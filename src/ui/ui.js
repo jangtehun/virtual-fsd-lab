@@ -4,7 +4,17 @@ import { MODE_LABEL } from '../sim/lab.js';
 import { SOURCE_LABEL } from '../ml/dataset.js';
 import { WEAKNESS_LABEL } from '../sim/incidents.js';
 import { storageEstimate } from '../storage/db.js';
-import { IMG_W, IMG_H, STATE_LABELS } from '../sensors/sensorSuite.js';
+import { IMG_W, IMG_H } from '../sensors/sensorSuite.js';
+import { AI_MODEL_FORMAT } from '../ml/models.js';
+
+const REASON_KO = {
+  cruise: '순항', curve: '커브 감속', follow: '앞차 추종', 'red light': '신호 정지', pedestrian: '보행자 양보', emergency: '긴급 제동',
+  turn: '교차로 회전', yield: '비보호 좌회전 양보', hazard: '돌발 장애물 대응',
+};
+const LIGHT_KO = ['없음', '적색', '황색', '녹색'];
+const LIGHT_CLS = ['', 'red', 'yellow', 'green'];
+const cm = (laneNorm) => `${laneNorm >= 0 ? '+' : ''}${(laneNorm * CONFIG.road.laneWidth * 50).toFixed(0)}cm`;   // 반차선 단위 → cm
+const ttcTxt = (p) => `${p < 0.05 ? '안전' : p < 0.5 ? '주의' : '위험'} <span class="mini"><i style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(0)}%"></i></span>`;
 import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL } from './panels.js';
 
 const $ = (id) => document.getElementById(id);
@@ -91,6 +101,8 @@ export class UI {
         <label>사고 재연 → 전문가 시범 <input type="checkbox" id="setReplay" ${s.replayDemo ? 'checked' : ''}></label>
         <label>AI 주행 중 차선 변경 명령 <input type="checkbox" id="setLC" ${s.aiLaneChanges ? 'checked' : ''}></label>
         <label>다음 학습은 처음부터 (가중치 초기화) <input type="checkbox" id="setScratch" ${s.fromScratch ? 'checked' : ''}></label>
+        <label>교차로 좌·우회전 (내비·NPC) <input type="checkbox" id="setTurns" ${CONFIG.turns.egoTurnProb > 0 ? 'checked' : ''}></label>
+        <label>돌발 상황 (고장 차량·돌발 보행자) <input type="checkbox" id="setHazards" ${CONFIG.hazards.enabled ? 'checked' : ''}></label>
         <label>LiDAR 빔 시각화 <input type="checkbox" id="setLidarViz" checked></label>
         <label>NPC 운전자 <select id="setNPC"><option value="model">학습된 공통 모델</option><option value="expert">전문가</option></select></label>
         <label>실험용 AI 초기화 (v0) <button id="btnResetAI">무학습 상태로</button></label>
@@ -100,6 +112,13 @@ export class UI {
     num('setEpochs', 'epochs'); num('setCollect', 'collectTarget'); num('setRounds', 'autoRounds');
     const chk = (id, key) => $(id).addEventListener('change', (e) => { s[key] = e.target.checked; });
     chk('setFT', 'instantFineTune'); chk('setReplay', 'replayDemo'); chk('setLC', 'aiLaneChanges'); chk('setScratch', 'fromScratch');
+    const turnDefaults = { ego: CONFIG.turns.egoTurnProb || 0.6, npc: CONFIG.turns.npcTurnProb || 0.4 };
+    $('setTurns').addEventListener('change', (e) => {
+      CONFIG.turns.egoTurnProb = e.target.checked ? turnDefaults.ego : 0;
+      CONFIG.turns.npcTurnProb = e.target.checked ? turnDefaults.npc : 0;
+      lab.notify(e.target.checked ? '교차로 회전 켜짐 (다음 경로부터)' : '교차로 회전 꺼짐 (다음 경로부터 직진만)');
+    });
+    $('setHazards').addEventListener('change', (e) => { CONFIG.hazards.enabled = e.target.checked; lab.notify(e.target.checked ? '돌발 상황 켜짐' : '돌발 상황 꺼짐'); });
     $('setLidarViz').addEventListener('change', (e) => { lab.view.showLidar = e.target.checked; });
     $('setNPC').addEventListener('change', (e) => lab.setNPCDriver(e.target.value === 'model'));
     $('btnResetAI').addEventListener('click', () => lab.resetAIModel());
@@ -129,14 +148,14 @@ export class UI {
         <tr><td>운전 주체</td><td>${isAI ? '<span class="tag ai">신경망 ' + lab.aiLabel + '</span>' : '<span class="tag ex">전문가 정책</span>'}</td></tr>
         <tr><td>조향 / 가속 / 제동</td><td>${c.steer.toFixed(2)} / ${c.throttle.toFixed(2)} / ${c.brake.toFixed(2)}</td></tr>
         ${isAI && L ? `<tr><td>전문가 정답 (레이블만)</td><td>${L.steer.toFixed(2)} / ${L.throttle.toFixed(2)} / ${L.brake.toFixed(2)}</td></tr>` : ''}
-        ${L ? `<tr><td>전문가 판단</td><td>${({ cruise: '순항', curve: '커브 감속', follow: '앞차 추종', 'red light': '신호 정지', pedestrian: '보행자 양보', emergency: '긴급 제동' })[L.reason] || L.reason}</td></tr>` : ''}
-        <tr><td>내비 명령</td><td>${['좌측 차선 변경', '차선 유지', '우측 차선 변경'][lab.nav.command + 1]} · 목적지 ${fmtM(Math.max(0, obs.route.destDist))}</td></tr>`;
-      const st = obs.vec.subarray(obs.vec.length - 15);
+        ${L ? `<tr><td>전문가 판단</td><td>${REASON_KO[L.reason] || L.reason}</td></tr>` : ''}
+        <tr><td>내비 명령</td><td>${['좌측 차선 변경', '차선 유지', '우측 차선 변경'][lab.nav.command + 1]}${lab.nav.turnCmd ? ` · <b>${lab.nav.turnCmd < 0 ? '좌회전' : '우회전'}</b> ${lab.nav.toTurn !== null ? fmtM(Math.max(0, lab.nav.toTurn)) + ' 앞' : '진행 중'}` : ''} · 목적지 ${fmtM(Math.max(0, obs.route.destDist))}</td></tr>
+        ${ego.blinker ? `<tr><td>방향지시등</td><td>${['좌측', '', '우측', '비상등'][ego.blinker + 1]}</td></tr>` : ''}`;
       $('imuTable').innerHTML = `
         <tr><td>GPS (노이즈)</td><td>${obs.gps.x.toFixed(1)}, ${obs.gps.z.toFixed(1)}</td><td>요레이트</td><td>${obs.imu.yawRate.toFixed(2)} rad/s</td></tr>
         <tr><td>종가속도</td><td>${obs.imu.accel.toFixed(2)} m/s²</td><td>횡가속도</td><td>${obs.imu.latAccel.toFixed(2)} m/s²</td></tr>
         <tr><td>헤딩</td><td>${((obs.imu.heading * 180) / Math.PI).toFixed(0)}°</td><td>경유점 방위</td><td>${((obs.route.b1 * 180) / Math.PI).toFixed(0)}° / ${((obs.route.b2 * 180) / Math.PI).toFixed(0)}°</td></tr>`;
-      void st; void STATE_LABELS;
+      this._renderPerception(isAI);
       $('camInfo').textContent = `${IMG_W}×${IMG_H} @ ${CONFIG.sensors.sensorHz}Hz`;
       this._radarLabels(obs);
     }
@@ -157,6 +176,32 @@ export class UI {
       $('perfBadge').style.color = g.behind ? 'var(--amber)' : 'var(--dim)';
     }
     if (now - this.lastSlow > 400) { this.lastSlow = now; this._slowUpdate(); }
+  }
+
+  // AI 내부 인식: 멀티태스크 보조 헤드 추론값 vs 같은 순간의 정답 (정답은 표시·평가용, AI 입력 아님)
+  _renderPerception(isAI) {
+    const lab = this.lab, P = lab.aiPerc, T = lab.perc;
+    if (!T) { $('percTable').innerHTML = ''; return; }
+    const tl = T.slice(3).indexOf(1);
+    const truth = {
+      light: `<span class="lamp ${LIGHT_CLS[tl]}"></span>${LIGHT_KO[tl]}`, lane: cm(T[0] * 1.5), curv: T[1], ttc: T[2],
+    };
+    const curvTxt = (c) => `${Math.abs(c) < 0.05 ? '직선' : c > 0 ? '우' : '좌'} ${Math.abs(c).toFixed(2)}`;
+    if (!isAI || !P) {
+      $('percTable').innerHTML = `<tr><th></th><th>AI 추론</th><th>정답</th></tr>
+        <tr><td>전방 신호등</td><td>-</td><td>${truth.light}</td></tr>
+        <tr><td>차선 오차</td><td>-</td><td>${truth.lane}</td></tr>
+        <tr><td>전방 곡률</td><td>-</td><td>${curvTxt(truth.curv)}</td></tr>
+        <tr><td>충돌 위험(TTC)</td><td>-</td><td>${ttcTxt(truth.ttc)}</td></tr>
+        <tr><td colspan="3"><small>AI 추론은 AI 주행(자율주행·DAgger·평가) 중에 표시됩니다</small></td></tr>`;
+      return;
+    }
+    const ok = P.lightClass === tl;
+    $('percTable').innerHTML = `<tr><th></th><th>AI 추론</th><th>정답</th></tr>
+      <tr><td>전방 신호등</td><td><span class="lamp ${LIGHT_CLS[P.lightClass]}"></span>${LIGHT_KO[P.lightClass]} ${(P.lightConf * 100).toFixed(0)}%${ok ? '' : ' <span style="color:var(--red)">✕</span>'}</td><td>${truth.light}</td></tr>
+      <tr><td>차선 오차</td><td>${cm(P.lane)}</td><td>${truth.lane}</td></tr>
+      <tr><td>전방 곡률</td><td>${curvTxt(P.curv)}</td><td>${curvTxt(truth.curv)}</td></tr>
+      <tr><td>충돌 위험(TTC)</td><td>${ttcTxt(P.ttc)}</td><td>${ttcTxt(truth.ttc)}</td></tr>`;
   }
 
   _radarLabels(obs) {
@@ -227,6 +272,7 @@ export class UI {
       <div>${src.map((n, i) => `${SOURCE_LABEL[i]} <b>${n}</b>`).join(' · ')}</div>
       <h4 style="margin-top:8px">모델</h4>
       <div>실험용 AI: <b>${lab.aiLabel}</b> · 파라미터 ${lab.aiModel.countParams().toLocaleString()} · 학습 회차 ${lab.state.round}</div>
+      ${lastAux(lab) ? `<div>보조 인지 헤드 (검증): 신호 인식 정확도 <b>${(lastAux(lab).lightAcc * 100).toFixed(0)}%</b> · 차선 오차 MAE <b>${(lastAux(lab).laneMAE * 100).toFixed(0)}cm</b> · TTC MAE ${lastAux(lab).ttcMAE.toFixed(2)} · 제어 손실 ${ex(lastAux(lab).valCtrl)}</div>` : ''}
       <div>NPC 공통 모델: <b>${lab.npcVersion ? 'v' + lab.npcVersion : '없음'}</b> ${lab.npcCtl.active ? '(NPC 주행 중, 배치 추론 ' + lab.npcCtl.lastBatchMs.toFixed(2) + 'ms)' : '(전문가가 NPC 운전)'}</div>
       ${p ? `<div style="margin-top:6px">진행: ${p.kind} 에포크 ${p.epoch}/${p.epochs}, 배치 ${p.batch}/${p.batches}, 손실 ${ex(p.loss)}</div>` : ''}`;
   }
@@ -239,10 +285,10 @@ export class UI {
       <td class="${r.collisions ? 'bad' : 'good'}">${r.collisions}</td><td>${r.offroads}</td><td>${r.laneDepartures}</td><td>${r.redLights}</td>
       <td>${r.successRate === null ? '-' : (r.successRate * 100).toFixed(0) + '%'} <small>(${r.tripsOk}/${r.tripsOk + r.tripsFail})</small></td>
       <td>${r.avgGap === null ? '-' : r.avgGap.toFixed(1) + 'm'}</td><td>${(r.laneKeep * 100).toFixed(0)}%</td><td>${(r.avgSpeed * 3.6).toFixed(0)}</td>
-      <td>${r.hardBrakes}/${r.hardSteers}</td><td>${r.npcVersion ? 'v' + r.npcVersion : '전문가'}</td></tr>`).join('');
-    $('recordTable').innerHTML = recs.length ? `<table class="rec"><tr><th>모델</th><th>회차</th><th>데이터</th><th>최장 무사고</th><th>총 거리</th><th>충돌</th><th>도로이탈</th><th>차선이탈</th><th>신호위반</th><th>성공률</th><th>평균 차간</th><th>차선유지율</th><th>평균 km/h</th><th>급제동/급조향</th><th>NPC</th></tr>${rows}</table>` : '<p>아직 평가 기록이 없습니다. "벤치마크 평가"는 고정 시드 교통 상황에서 현재 모델을 측정합니다.</p>';
+      <td>${r.hardBrakes}/${r.hardSteers}</td><td>${r.turnsOk ?? '-'} / ${r.missedTurns ?? '-'}</td><td>${r.hazards === undefined ? '-' : `${r.hazardFails}/${r.hazards}`}</td><td>${r.npcVersion ? 'v' + r.npcVersion : '전문가'}</td></tr>`).join('');
+    $('recordTable').innerHTML = recs.length ? `<table class="rec"><tr><th>모델</th><th>회차</th><th>데이터</th><th>최장 무사고</th><th>총 거리</th><th>충돌</th><th>도로이탈</th><th>차선이탈</th><th>신호위반</th><th>성공률</th><th>평균 차간</th><th>차선유지율</th><th>평균 km/h</th><th>급제동/급조향</th><th>회전 성공/이탈</th><th>돌발 실패/발생</th><th>NPC</th></tr>${rows}</table>` : '<p>아직 평가 기록이 없습니다. "벤치마크 평가"는 고정 시드 교통 상황에서 현재 모델을 측정합니다.</p>';
     const s = lab.metrics.summary();
-    $('liveMetrics').innerHTML = `<small>현재 세션(${MODE_LABEL[lab.mode]}): 거리 ${fmtM(s.distance)} · 충돌 ${s.collisions} · 이탈 ${s.offroads} · 차선이탈 ${s.laneDepartures} · 신호위반 ${s.redLights} · 성공 ${s.tripsOk}/${s.tripsOk + s.tripsFail} · 차선유지 ${(s.laneKeep * 100).toFixed(0)}% · 최고 기록 ${fmtM(lab.state.best.distance)} (${lab.state.best.version || '-'})</small>`;
+    $('liveMetrics').innerHTML = `<small>현재 세션(${MODE_LABEL[lab.mode]}): 거리 ${fmtM(s.distance)} · 충돌 ${s.collisions} · 이탈 ${s.offroads} · 차선이탈 ${s.laneDepartures} · 신호위반 ${s.redLights} · 회전 ${s.turnsOk}/이탈 ${s.missedTurns} · 돌발 실패 ${s.hazardFails}/${s.hazards} · 성공 ${s.tripsOk}/${s.tripsOk + s.tripsFail} · 차선유지 ${(s.laneKeep * 100).toFixed(0)}% · 최고 기록 ${fmtM(lab.state.best.distance)} (${lab.state.best.version || '-'})</small>`;
   }
 
   _renderIncidents() {
@@ -301,7 +347,7 @@ export class UI {
 
     const lists = await Promise.all([lab.listVersions('ai'), lab.listVersions('npc')]);
     const render = (kind, vs) => vs.slice().reverse().map((v) => `<div class="ver">
-      <b>${kind.toUpperCase()} v${v.version}</b>${(kind === 'ai' ? lab.aiVersion : lab.npcVersion) === v.version ? ' <span class="tag ai">사용 중</span>' : ''}
+      <b>${kind.toUpperCase()} v${v.version}</b>${(kind === 'ai' ? lab.aiVersion : lab.npcVersion) === v.version ? ' <span class="tag ai">사용 중</span>' : ''}${kind === 'ai' && v.format !== AI_MODEL_FORMAT ? ' <span class="tag" title="센서 스태킹·보조 헤드 이전 형식 — 불러올 수 없음">구형식</span>' : ''}
       <span class="grow"><small>${new Date(v.createdAt).toLocaleString()} · ${v.samples ?? '-'}샘플 · ${v.epochs ?? '-'}ep · val ${v.val !== undefined ? ex(v.val) : '-'} ${v.note ? '· ' + v.note : ''}</small></span>
       <button data-load="${kind}:${v.version}">불러오기</button><button data-del="${kind}:${v.version}">삭제</button></div>`).join('') || `<small>${kind.toUpperCase()} 저장 버전 없음</small>`;
     $('versionLists').innerHTML = `<h4>실험용 AI 모델 버전</h4>${render('ai', lists[0])}<h4 style="margin-top:8px">NPC 공통 모델 버전</h4>${render('npc', lists[1])}`;
@@ -321,6 +367,11 @@ export class UI {
   _renderLog() {
     $('logList').innerHTML = `<div class="loglist">${this.lab.log.map((l) => `<div class="${l.kind}">[${l.t.toLocaleTimeString()}] ${l.msg}</div>`).join('')}</div>`;
   }
+}
+
+function lastAux(lab) {
+  const h = [...lab.state.lossHistory].reverse().find((x) => x.model === 'ai' && x.lightAcc !== undefined);
+  return h || null;
 }
 
 function countSplit(ds) {

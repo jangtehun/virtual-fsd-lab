@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 
 export const FAIL_LABEL = {
   vehicle: '차량 충돌', pedestrian: '보행자 충돌', offroad: '도로 이탈', centerline: '중앙선 침범',
-  stall: '주행 정체', redlight: '신호 위반',
+  stall: '주행 정체', redlight: '신호 위반', missedturn: '회전 경로 이탈',
 };
 
 export class DriveMetrics {
@@ -13,6 +13,7 @@ export class DriveMetrics {
       time: 0, distance: 0, runDist: 0, bestRun: 0,
       collisions: 0, pedHits: 0, offroads: 0, centerlines: 0, stalls: 0,
       laneDepartures: 0, redLights: 0, tripsOk: 0, tripsFail: 0,
+      turnsOk: 0, missedTurns: 0, hazards: 0, hazardFails: 0,
       gapSum: 0, gapN: 0, laneKeepTime: 0, hardBrakes: 0, hardSteers: 0,
       _inDepart: false, _hardB: false, _hardS: false, _prevSteer: 0, _stopT: 0,
     });
@@ -43,6 +44,7 @@ export class DriveMetrics {
     else if (type === 'offroad') this.offroads++;
     else if (type === 'centerline') this.centerlines++;
     else if (type === 'stall') this.stalls++;
+    else if (type === 'missedturn') this.missedTurns++;
     this.tripsFail++;
     this.runDist = 0;
   }
@@ -54,6 +56,7 @@ export class DriveMetrics {
       offroads: this.offroads, centerlines: this.centerlines, stalls: this.stalls,
       laneDepartures: this.laneDepartures + this.centerlines, redLights: this.redLights,
       tripsOk: this.tripsOk, tripsFail: this.tripsFail,
+      turnsOk: this.turnsOk, missedTurns: this.missedTurns, hazards: this.hazards, hazardFails: this.hazardFails,
       successRate: trips ? this.tripsOk / trips : null,
       avgGap: this.gapN ? this.gapSum / this.gapN : null,
       laneKeep: this.time ? this.laneKeepTime / this.time : 0,

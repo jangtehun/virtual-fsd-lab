@@ -169,6 +169,40 @@ export class RoadNetwork {
     this._buildCrosswalks();
     this._buildCurbs();
     this._buildBuildings();
+    this._buildConnectors();
+  }
+
+  // 경로 id → Path(루프) 또는 Connector(교차로 회전 경로). 루프 id 0,1 / 회전 경로 id 2+
+  path(id) { return id < this.paths.length ? this.paths[id] : this.connectors[id - this.paths.length]; }
+  isConnector(id) { return id >= this.paths.length; }
+
+  // 교차로마다 (진입 경로 × 방향 × 좌/우회전) 회전 경로 생성
+  _buildConnectors() {
+    this.connectors = [];
+    this._connIndex = new Map();
+    const nL = R.lanesPerDirection;
+    for (const inter of this.intersections) {
+      for (let p = 0; p < 2; p++) {
+        for (const dir of [-1, 1]) {
+          for (const turn of ['left', 'right']) {
+            const c = new Connector(this, this.paths.length + this.connectors.length, inter, p, dir, turn,
+              turn === 'right' ? nL - 1 : 0, turn === 'right' ? nL - 1 : 0);
+            this._connIndex.set(`${inter.id}:${p}:${dir}:${turn}`, c);
+            this.connectors.push(c);
+          }
+        }
+      }
+    }
+  }
+  findConnector(interId, pathId, dir, turn) { return this._connIndex.get(`${interId}:${pathId}:${dir}:${turn}`) || null; }
+
+  // (x,z)가 어느 도로든 포장면 위에 있는지 (회전 중 차량의 도로 이탈 판정)
+  onPavement(x, z, inter, margin = 0) {
+    for (const path of this.paths) {
+      const pr = path.project(x, z, path.idxOf(inter.s[path.id]), 40, false);
+      if (Math.abs(pr.d) < this.edge - margin) return true;
+    }
+    return false;
   }
 
   laneOffset(dir, lane) { return dir * (lane + 0.5) * R.laneWidth; }
@@ -314,5 +348,122 @@ export class RoadNetwork {
       if (arr) for (const s of arr) out.add(s);
     }
     return out;
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 교차로 회전 경로 (Connector)
+//  진입 차선 → 3차 베지어 곡선(원호 근사) → 교차 루프의 진출 차선(lead-out 40m)으로 이어지는 열린 경로.
+//  Path와 같은 인터페이스(pointAt/project/ds/curvatureAt)를 제공해 전문가·NPC·센서 코드가 그대로 사용.
+//  회전 중 차량은 route = { path: connector.id, dir: 1, lane: 0 }, refOffset = 0 (회전 경로 자체가 차선 중심).
+// ----------------------------------------------------------------------------
+export class Connector {
+  constructor(net, id, inter, p, dir, turn, laneIn, laneOut) {
+    const T = CONFIG.turns;
+    this.id = id; this.isConnector = true; this.turn = turn; this.inter = inter.id;
+    const P = net.paths[p], Q = net.paths[1 - p];
+    const offIn = net.laneOffset(dir, laneIn);
+    const e = P.pointAt(inter.s[p], offIn);
+    const ux = e.tx * dir, uz = e.tz * dir;                    // 진입 진행 방향
+    const want = turn === 'right' ? [-uz, ux] : [uz, -ux];     // 우회전 = 진행 방향의 오른쪽
+    const qt = Q.pointAt(inter.s[1 - p]);
+    const dirX = qt.tx * want[0] + qt.tz * want[1] > 0 ? 1 : -1;
+    const offOut = net.laneOffset(dirX, laneOut);
+    const xq = Q.pointAt(inter.s[1 - p], offOut);
+    const wx = xq.tx * dirX, wz = xq.tz * dirX;               // 진출 진행 방향
+    // 두 차선 중심선의 교점 P1
+    const den = ux * wz - uz * wx;
+    const t = ((xq.x - e.x) * wz - (xq.z - e.z) * wx) / den;
+    const p1x = e.x + ux * t, p1z = e.z + uz * t;
+    const phi = Math.acos(Math.max(-1, Math.min(1, ux * wx + uz * wz)));
+    const Rr = turn === 'right' ? T.rightRadius : T.leftRadius;
+    const tl = Rr * Math.tan(phi / 2), k = (4 / 3) * Math.tan(phi / 4) * Rr;
+    const b = [[p1x - ux * tl, p1z - uz * tl], [0, 0], [0, 0], [p1x + wx * tl, p1z + wz * tl]];
+    b[1] = [b[0][0] + ux * k, b[0][1] + uz * k];
+    b[2] = [b[3][0] - wx * k, b[3][1] - wz * k];
+    // 베지어 촘촘히 샘플링 → 0.5m 간격 재샘플 → 진출 차선 lead-out 추가
+    const fine = [];
+    for (let i = 0; i <= 400; i++) {
+      const u = i / 400, a = 1 - u;
+      fine.push([a * a * a * b[0][0] + 3 * a * a * u * b[1][0] + 3 * a * u * u * b[2][0] + u * u * u * b[3][0],
+        a * a * a * b[0][1] + 3 * a * a * u * b[1][1] + 3 * a * u * u * b[2][1] + u * u * u * b[3][1]]);
+    }
+    const xs = [], zs = [];
+    const cum = [0];
+    for (let i = 1; i < fine.length; i++) cum.push(cum[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+    const arcLen = cum[cum.length - 1];
+    const nArc = Math.max(4, Math.round(arcLen / 0.5));
+    let j = 0;
+    for (let i = 0; i < nArc; i++) {
+      const s = (i * arcLen) / nArc;
+      while (cum[j + 1] < s) j++;
+      const f = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
+      xs.push(fine[j][0] + (fine[j + 1][0] - fine[j][0]) * f);
+      zs.push(fine[j][1] + (fine[j + 1][1] - fine[j][1]) * f);
+    }
+    const exitS = Q.project(b[3][0], b[3][1]).s;
+    for (let i = 0; i <= T.leadOut; i++) {
+      const q = Q.pointAt(exitS + dirX * i, offOut);
+      xs.push(q.x); zs.push(q.z);
+    }
+    this.n = xs.length;
+    this.x = Float64Array.from(xs); this.z = Float64Array.from(zs);
+    this.s = new Float64Array(this.n);
+    for (let i = 1; i < this.n; i++) this.s[i] = this.s[i - 1] + Math.hypot(this.x[i] - this.x[i - 1], this.z[i] - this.z[i - 1]);
+    this.length = this.s[this.n - 1];
+    this.arcLen = this.s[nArc];                 // 이 지점을 지나면 진출 루프 경로로 전환
+    this.spacing = 0.5;
+    this.tx = new Float64Array(this.n); this.tz = new Float64Array(this.n); this.kappa = new Float64Array(this.n);
+    for (let i = 0; i < this.n; i++) {
+      const a = Math.max(0, i - 1), c = Math.min(this.n - 1, i + 1);
+      const dx = this.x[c] - this.x[a], dz = this.z[c] - this.z[a], l = Math.hypot(dx, dz) || 1;
+      this.tx[i] = dx / l; this.tz[i] = dz / l;
+    }
+    for (let i = 0; i < this.n; i++) {
+      const a = Math.max(0, i - 1), c = Math.min(this.n - 1, i + 1);
+      let dh = Math.atan2(this.tz[c], this.tx[c]) - Math.atan2(this.tz[a], this.tx[a]);
+      while (dh > Math.PI) dh -= 2 * Math.PI;
+      while (dh < -Math.PI) dh += 2 * Math.PI;
+      this.kappa[i] = dh / ((this.s[c] - this.s[a]) || 1);
+    }
+    this.entry = { path: p, dir, lane: laneIn, s: P.project(b[0][0], b[0][1]).s };
+    this.exit = { path: 1 - p, dir: dirX, lane: laneOut, s: exitS };
+    this.bezier = b;
+    this.intersections = []; this.crosswalks = [];
+  }
+  wrapS(s) { return s; }
+  ds(a, b) { return b - a; }
+  _idx(s) {
+    if (s <= 0) return 0;
+    if (s >= this.length) return this.n - 2;
+    let lo = 0, hi = this.n - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (this.s[m] <= s) lo = m; else hi = m; }
+    return lo;
+  }
+  idxOf(s) { return this._idx(s); }
+  pointAt(s, off = 0) {
+    let x, z, ux, uz;
+    if (s <= 0 || s >= this.length) {           // 양 끝 바깥: 접선 방향 직선 연장
+      const i = s <= 0 ? 0 : this.n - 1, e = s <= 0 ? s : s - this.length;
+      ux = this.tx[i]; uz = this.tz[i]; x = this.x[i] + ux * e; z = this.z[i] + uz * e;
+    } else {
+      const i = this._idx(s), t = (s - this.s[i]) / (this.s[i + 1] - this.s[i] || 1);
+      x = this.x[i] + (this.x[i + 1] - this.x[i]) * t; z = this.z[i] + (this.z[i + 1] - this.z[i]) * t;
+      ux = this.tx[i] * (1 - t) + this.tx[i + 1] * t; uz = this.tz[i] * (1 - t) + this.tz[i + 1] * t;
+      const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+    }
+    return { x: x - uz * off, z: z + ux * off, tx: ux, tz: uz, heading: Math.atan2(uz, ux) };
+  }
+  curvatureAt(s) { return s < 0 || s > this.length ? 0 : this.kappa[this._idx(s)]; }
+  project(x, z) {
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < this.n; i++) {
+      const dx = x - this.x[i], dz = z - this.z[i], d = dx * dx + dz * dz;
+      if (d < bd) { bd = d; best = i; }
+    }
+    const dx = x - this.x[best], dz = z - this.z[best];
+    const along = dx * this.tx[best] + dz * this.tz[best];
+    const d = -dx * this.tz[best] + dz * this.tx[best];
+    return { s: this.s[best] + along, d, idx: best, heading: Math.atan2(this.tz[best], this.tx[best]) };
   }
 }

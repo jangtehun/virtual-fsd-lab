@@ -126,6 +126,16 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 canvas { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { #recBadge, #toast div { animation: none; } }
 
+
+/* AI 내부 인식 패널 */
+table.perc td { font-size: 11px; }
+table.perc td:nth-child(2) { color: var(--blue); }
+table.perc td:nth-child(3) { color: var(--dim); }
+table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align: left; padding: 0 4px; }
+.lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; background: #3a3f47; }
+.lamp.red { background: #ff3b3b; } .lamp.yellow { background: #ffc21a; } .lamp.green { background: #22e07a; }
+.mini { display: inline-block; width: 44px; height: 6px; background: #0a0d12; border: 1px solid var(--line); border-radius: 3px; vertical-align: 1px; margin-left: 4px; overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--amber); }
 </style>
 <div id="app">
     <header id="toolbar">
@@ -169,6 +179,7 @@ canvas { max-width: 100%; }
           <span><i style="background:#2f7bff"></i>예상 주행 경로 (현재 제어 출력)</span>
           <span><i style="background:#31d0ff"></i>LiDAR 실측 빔</span>
           <span><i style="background:#ffb347"></i>Radar 실측 객체</span>
+          <span><i style="background:#37e08a"></i>내비 경로 (회전 포함)</span>
         </div>
         <div id="toast"></div>
       </section>
@@ -178,6 +189,10 @@ canvas { max-width: 100%; }
           <h3>AI 카메라 시야 <small id="camInfo"></small></h3>
           <canvas id="camCanvas" width="168" height="168"></canvas>
           <p class="hint">신경망이 실제로 입력받는 64×64 RGB 픽셀</p>
+        </div>
+        <div class="panel" id="percPanel">
+          <h3>AI 내부 인식 <small>멀티태스크 추론 · 정답 비교</small></h3>
+          <table class="kv perc" id="percTable"></table>
         </div>
         <div class="panel two">
           <div>

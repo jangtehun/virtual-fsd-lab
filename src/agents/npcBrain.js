@@ -9,23 +9,23 @@
 import { CONFIG } from '../config.js';
 import { clamp, wrapAngle, rng } from '../util/math.js';
 import { scanObstacles } from './expert.js';
+import { routeCurvature, travelHeadingAt, onConnector } from './route.js';
 import { NPC_FEAT_N, mlpForward } from '../ml/models.js';
 
 const V = CONFIG.vehicle;
 
 export function npcFeatures(world, car) {
-  const net = world.network;
-  const path = net.paths[car.route.path];
-  const dir = car.route.dir;
+  const conn = onConnector(world, car);
+  const dir = conn ? 1 : car.route.dir;
+  const ref = conn ? 0 : car.refOffset;
   const f = new Float32Array(NPC_FEAT_N);
-  const p = path.pointAt(car.s);
-  const travel = dir > 0 ? p.heading : p.heading + Math.PI;
-  // 차선 인식 결과 (약간의 인지 노이즈)
-  f[0] = clamp((dir * (car.d - car.refOffset)) / CONFIG.road.laneWidth + rng.gauss() * 0.01, -2, 2);
+  const travel = travelHeadingAt(world, car);
+  // 차선(회전 중에는 회전 경로) 인식 결과 (약간의 인지 노이즈). 곡률은 예정된 회전 경로를 따라 측정
+  f[0] = clamp((dir * (car.d - ref)) / CONFIG.road.laneWidth + rng.gauss() * 0.01, -2, 2);
   f[1] = clamp(wrapAngle(car.h - travel), -1, 1);
-  f[2] = clamp(dir * path.curvatureAt(car.s + dir * 6) * 20, -2, 2);
-  f[3] = clamp(dir * path.curvatureAt(car.s + dir * 16) * 20, -2, 2);
-  f[4] = clamp(dir * path.curvatureAt(car.s + dir * 30) * 20, -2, 2);
+  f[2] = clamp(routeCurvature(world, car, 6) * 20, -2, 2);
+  f[3] = clamp(routeCurvature(world, car, 16) * 20, -2, 2);
+  f[4] = clamp(routeCurvature(world, car, 30) * 20, -2, 2);
   f[5] = car.v / V.maxSpeed;
   f[6] = car.cruise / V.maxSpeed;
   f[7] = car.headway / 2;
@@ -35,7 +35,8 @@ export function npcFeatures(world, car) {
   for (const o of scanObstacles(world, car)) {
     if (o.kind === 'car' && (!lead || o.gap < lead.gap)) lead = o;
     if (o.kind === 'ped' && (!ped || o.gap < ped.gap)) ped = o;
-    if (o.kind === 'light') light = o;
+    // 정지선과 비보호 좌회전 양보 지점은 같은 '정지 필요 지점' 특징으로 표현 (NPC 모델 형식 유지)
+    if ((o.kind === 'light' || o.kind === 'yield' || o.kind === 'box') && (!light || o.gap < light.gap)) light = o;
   }
   f[10] = lead ? clamp(lead.gap / 60, -0.1, 1) : 1;
   f[11] = lead ? clamp((car.v - lead.v) / 10, -1.5, 1.5) : 0;

@@ -13,15 +13,21 @@ const S = CONFIG.sensors;
 export const LIDAR_N = S.lidar.rays;
 export const RADAR_N = S.radar.maxTargets;
 export const RADAR_F = 4;                 // 객체당 특징: 존재, 거리, 방위, 상대속도
-export const STATE_N = 15;                // GPS/IMU/차량/내비 특징 수
-export const RANGING_N = LIDAR_N + RADAR_N * RADAR_F;
-export const VEC_N = RANGING_N + STATE_N;
+export const STATE_N = 17;                // GPS/IMU/차량/내비 특징 수 (한 프레임)
+export const RANGING_N = LIDAR_N + RADAR_N * RADAR_F;   // LiDAR + Radar (한 프레임)
+// 시간 스태킹: 최근 STACK개 센서 틱을 이어 붙여 입력 (현재 프레임이 각 블록의 맨 앞)
+//  벡터 배치 = [Ranging(t), Ranging(t-1), Ranging(t-2) | State(t), State(t-1), State(t-2)]
+export const STACK = CONFIG.sensors.stackFrames;
+export const RANGING_IN = RANGING_N * STACK;              // 모델 입력 'lidar_radar' 차원
+export const STATE_IN = STATE_N * STACK;                  // 모델 입력 'gps_imu_nav' 차원
+export const VEC_N = RANGING_IN + STATE_IN;
+export const SPEED_IDX = RANGING_IN;                      // 현재 프레임 속도 특징 위치 (학습 가중치 계산용)
 export const IMG_W = S.camera.width, IMG_H = S.camera.height, IMG_SIZE = IMG_W * IMG_H * 3;
 
 export const STATE_LABELS = [
   '속도', '조향각', '요레이트', '종가속도', '횡가속도', 'GPS x', 'GPS z',
   '경유점1 sin', '경유점1 cos', '경유점2 sin', '경유점2 cos', '목적지 거리',
-  '명령:유지', '명령:좌', '명령:우',
+  '명령:유지', '명령:좌측 차선', '명령:우측 차선', '명령:좌회전', '명령:우회전',
 ];
 
 export class SensorSuite {
@@ -33,7 +39,7 @@ export class SensorSuite {
     for (let i = 0; i < n; i++) this.lidarAngles.push(-fov / 2 + (fov * i) / (n - 1));
   }
 
-  reset() { this.gpsBias = [0, 0]; this.prevRadar.clear(); }
+  reset() { this.gpsBias = [0, 0]; this.prevRadar.clear(); this.hist = []; }
 
   // ---------------------------------------------------------------- LiDAR ----
   lidar(world, ego) {
@@ -126,6 +132,8 @@ export class SensorSuite {
     st[12] = nav.command === 0 ? 1 : 0;
     st[13] = nav.command === -1 ? 1 : 0;
     st[14] = nav.command === 1 ? 1 : 0;
+    st[15] = nav.turnCmd === -1 ? 1 : 0;   // 교차로 좌회전 (회전 100m 전 ~ 회전 완료)
+    st[16] = nav.turnCmd === 1 ? 1 : 0;    // 교차로 우회전
     return { gps, imu, route, state: st };
   }
 
@@ -140,10 +148,17 @@ export class SensorSuite {
     const radar = this.radar(world, ego, dt);
     prof.add('lidarRadar', performance.now() - t);
     const gi = this.gnssImu(world, ego, nav, dt);
+    // 한 프레임 벡터 → 최근 STACK 프레임 스태킹 (리셋 직후에는 현재 프레임으로 채움)
+    const r = new Float32Array(RANGING_N);
+    for (let i = 0; i < LIDAR_N; i++) r[i] = lidar.ranges[i] / S.lidar.maxRange;
+    r.set(radar.feat, LIDAR_N);
+    if (!this.hist || !this.hist.length) this.hist = Array.from({ length: STACK }, () => ({ r, s: gi.state }));
+    else { this.hist.pop(); this.hist.unshift({ r, s: gi.state }); }
     const vec = new Float32Array(VEC_N);
-    for (let i = 0; i < LIDAR_N; i++) vec[i] = lidar.ranges[i] / S.lidar.maxRange;
-    vec.set(radar.feat, LIDAR_N);
-    vec.set(gi.state, RANGING_N);
+    for (let k = 0; k < STACK; k++) {
+      vec.set(this.hist[k].r, k * RANGING_N);
+      vec.set(this.hist[k].s, RANGING_IN + k * STATE_N);
+    }
     return { image, vec, lidar, radar, gps: gi.gps, imu: gi.imu, route: gi.route };
   }
 }

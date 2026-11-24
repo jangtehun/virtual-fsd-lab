@@ -18,6 +18,11 @@ export function createVehicle(kind, opts = {}) {
     route: { path: 0, dir: 1, lane: 0 }, // 경로/방향/목표 차선
     refOffset: 0,               // 차선 변경 시 부드럽게 이동하는 기준 오프셋 (플래너 상태)
     lcDir: 0,                   // 진행 중인 차선 변경 방향 (-1 좌, +1 우, 0 없음)
+    lcPending: null,            // 방향지시등 점등 후 대기 중인 차선 변경 { lane, dir, t }
+    plan: null,                 // 예정된 교차로 회전 { conn(회전 경로 id), turn: 'left'|'right', inter }
+    planInter: -1,              // 회전 여부를 이미 결정한 교차로 (NPC)
+    blinker: 0,                 // 방향지시등: -1 좌, 0 꺼짐, 1 우, 2 비상등
+    broken: false,              // 고장 정차 차량 (돌발 시나리오)
     s: 0, d: 0, idx: -1,        // 경로 투영 결과 캐시
     style: opts.style || 'normal',
     cruise: opts.cruise || 11,

@@ -49,6 +49,7 @@
           <span><i style="background:#2f7bff"></i>예상 주행 경로 (현재 제어 출력)</span>
           <span><i style="background:#31d0ff"></i>LiDAR 실측 빔</span>
           <span><i style="background:#ffb347"></i>Radar 실측 객체</span>
+          <span><i style="background:#37e08a"></i>내비 경로 (회전 포함)</span>
         </div>
         <div id="toast"></div>
       </section>
@@ -58,6 +59,10 @@
           <h3>AI 카메라 시야 <small id="camInfo"></small></h3>
           <canvas id="camCanvas" width="168" height="168"></canvas>
           <p class="hint">신경망이 실제로 입력받는 64×64 RGB 픽셀</p>
+        </div>
+        <div class="panel" id="percPanel">
+          <h3>AI 내부 인식 <small>멀티태스크 추론 · 정답 비교</small></h3>
+          <table class="kv perc" id="percTable"></table>
         </div>
         <div class="panel two">
           <div>

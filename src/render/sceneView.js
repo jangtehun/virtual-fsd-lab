@@ -6,6 +6,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../config.js';
 
 const VIZ = 1;
+const BLINK_POS = [ // [전후 x, 좌우 z(+ = 차량 오른쪽)] — 앞왼, 앞오, 뒤왼, 뒤오
+  [CONFIG.vehicle.length / 2 - 0.05, -CONFIG.vehicle.width / 2 + 0.12], [CONFIG.vehicle.length / 2 - 0.05, CONFIG.vehicle.width / 2 - 0.12],
+  [-CONFIG.vehicle.length / 2 + 0.05, -CONFIG.vehicle.width / 2 + 0.12], [-CONFIG.vehicle.length / 2 + 0.05, CONFIG.vehicle.width / 2 - 0.12],
+];
+// 점멸 위상은 시뮬레이션 시간 기준 (같은 상황이면 같은 카메라 영상 → 결정론 유지)
+const blinkLit = (car, t) => car.blinker !== 0 && (t % 0.8) < 0.45;
+const lampOn = (car, k, t) => blinkLit(car, t) && (car.blinker === 2 || (car.blinker === -1 ? k % 2 === 0 : k % 2 === 1));
 const COLORS = {
   bg: 0x06080b, ground: 0x0b0d10, road: 0x1d2025, sidewalk: 0x2a2d33,
   white: 0xe8ecf2, yellow: 0xf2c230, npc: 0x7d838c, ego: 0xf4f6fa,
@@ -274,7 +281,11 @@ export class SceneView {
     this.pedBody = new THREE.InstancedMesh(mergeGeometries([pb, ph], false), new THREE.MeshLambertMaterial({ color: COLORS.ped, emissive: 0x202428 }), nPed);
     this.pedLegs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.6, 0.12).translate(0, 0.3, 0), new THREE.MeshLambertMaterial({ color: 0x8a9099 }), nPed * 2);
     this._brakeOn = new THREE.Color(0xff2020); this._brakeOff = new THREE.Color(0x551010);
-    for (const m of [this.npcBody, this.npcBrake, this.pedBody, this.pedLegs]) {
+    // 방향지시등/비상등: 차량당 4개(앞·뒤 × 좌·우) 주황 램프 인스턴스
+    this.npcBlink = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.16, 0.2), new THREE.MeshBasicMaterial({ color: 0xffffff }), nNpc * 4);
+    this._blinkOn = new THREE.Color(0xffaa00); this._blinkOff = new THREE.Color(0x2a1a06);
+    for (let i = 0; i < nNpc * 4; i++) this.npcBlink.setColorAt(i, this._blinkOff);
+    for (const m of [this.npcBody, this.npcBrake, this.pedBody, this.pedLegs, this.npcBlink]) {
       m.frustumCulled = false;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(m);
@@ -299,6 +310,11 @@ export class SceneView {
     tl.position.set(-V.length / 2 - 0.01, 0.75, 0);
     g.add(tl);
     g.userData.brake = tl;
+    // 방향지시등 램프 (자차)
+    g.userData.blinkers = BLINK_POS.map(([x, z]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.2), new THREE.MeshBasicMaterial({ color: 0x2a1a06 }));
+      m.position.set(x, 0.78, z); g.add(m); return m;
+    });
     if (isEgo) {
       // 센서 장착 표시 (지붕 LiDAR)
       const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.25, 16), new THREE.MeshLambertMaterial({ color: 0x2f7bff, emissive: 0x0a2050 }));
@@ -350,6 +366,12 @@ export class SceneView {
       new THREE.MeshBasicMaterial({ color: 0x2f7bff, transparent: true, opacity: 0.25, depthWrite: false }));
     this.destBeam.layers.set(VIZ);
     this.scene.add(this.destBeam);
+    // 내비 경로 (회전 포함) 표시선
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 200), 3));
+    this.routeLine = new THREE.Line(rg, new THREE.LineBasicMaterial({ color: 0x37e08a, transparent: true, opacity: 0.55 }));
+    this.routeLine.layers.set(VIZ); this.routeLine.frustumCulled = false;
+    this.scene.add(this.routeLine);
     this.showLidar = true;
   }
 
@@ -388,6 +410,14 @@ export class SceneView {
     lp.needsUpdate = true; pp.needsUpdate = true;
   }
 
+  setRoute(points) {
+    const a = this.routeLine.geometry.attributes.position;
+    const n = Math.min(points.length, 200);
+    for (let i = 0; i < n; i++) a.setXYZ(i, points[i][0], 0.09, points[i][1]);
+    this.routeLine.geometry.setDrawRange(0, n);
+    a.needsUpdate = true;
+  }
+
   setDestination(p) {
     this.destBeam.visible = !!p;
     if (p) this.destBeam.position.set(p.x, 15, p.z);
@@ -397,9 +427,11 @@ export class SceneView {
   sync(world) {
     const nNpc = world.cars.length - 1, nPed = world.peds.length;
     if (!this.npcBody || nNpc > this.nNpc || nPed > this.nPed) {
-      if (this.npcBody) for (const m of [this.npcBody, this.npcBrake, this.pedBody, this.pedLegs]) { this.scene.remove(m); m.dispose(); }
-      this._initInstances(Math.max(nNpc, CONFIG.npc.count), Math.max(nPed, CONFIG.pedestrians.count));
+      if (this.npcBody) for (const m of [this.npcBody, this.npcBrake, this.pedBody, this.pedLegs, this.npcBlink]) { this.scene.remove(m); m.dispose(); }
+      // 고장 차량·돌발 보행자가 추가될 여유분 포함
+      this._initInstances(Math.max(nNpc, CONFIG.npc.count + 2), Math.max(nPed, CONFIG.pedestrians.count + 3));
     }
+    const t = world.time;
     const d = this._dummy;
     let slot = 0, brakeDirty = false;
     for (const car of world.cars) {
@@ -410,6 +442,7 @@ export class SceneView {
         m.position.set(car.x, 0, car.z);
         m.rotation.y = -car.h;
         m.userData.brake.material.color.setHex(car.controls.brake > 0.05 ? 0xff2020 : 0x551010);
+        m.userData.blinkers.forEach((b, k) => b.material.color.setHex(lampOn(car, k, t) ? 0xffaa00 : 0x2a1a06));
         continue;
       }
       d.position.set(car.x, 0, car.z);
@@ -419,19 +452,28 @@ export class SceneView {
       this.npcBody.setMatrixAt(slot, d.matrix);
       this.npcBrake.setMatrixAt(slot, d.matrix);
       this.npcBrake.setColorAt(slot, car.controls.brake > 0.05 ? this._brakeOn : this._brakeOff);
+      for (let k = 0; k < 4; k++) {
+        this.npcBlink.setMatrixAt(slot * 4 + k, this._m4.multiplyMatrices(d.matrix, this._t4.makeTranslation(BLINK_POS[k][0], 0.78, BLINK_POS[k][1])));
+        this.npcBlink.setColorAt(slot * 4 + k, lampOn(car, k, t) ? this._blinkOn : this._blinkOff);
+      }
       brakeDirty = true;
       slot++;
     }
-    for (; slot < this.nNpc; slot++) { d.scale.setScalar(0); d.updateMatrix(); this.npcBody.setMatrixAt(slot, d.matrix); this.npcBrake.setMatrixAt(slot, d.matrix); }
+    for (; slot < this.nNpc; slot++) {
+      d.scale.setScalar(0); d.updateMatrix(); this.npcBody.setMatrixAt(slot, d.matrix); this.npcBrake.setMatrixAt(slot, d.matrix);
+      for (let k = 0; k < 4; k++) this.npcBlink.setMatrixAt(slot * 4 + k, d.matrix);
+    }
     this.npcBody.instanceMatrix.needsUpdate = true;
     this.npcBrake.instanceMatrix.needsUpdate = true;
+    this.npcBlink.instanceMatrix.needsUpdate = true;
+    this.npcBlink.instanceColor.needsUpdate = true;
     if (brakeDirty) this.npcBrake.instanceColor.needsUpdate = true;
     let i = 0;
     for (const p of world.peds) {
       d.position.set(p.x, 0, p.z);
       // 보행자는 항상 건너갈 방향을 바라봄 (이전 프레임 이력에 의존하지 않아 렌더가 결정론적)
-      const cw = world.network.crosswalks[p.cw];
-      d.rotation.set(0, -Math.atan2(-p.side * cw.tx, p.side * cw.tz), 0);
+      if (p.dart) d.rotation.set(0, -Math.atan2(p.dirD * p.tx, -p.dirD * p.tz), 0);
+      else { const cw = world.network.crosswalks[p.cw]; d.rotation.set(0, -Math.atan2(-p.side * cw.tx, p.side * cw.tz), 0); }
       d.scale.setScalar(1);
       d.updateMatrix();
       this.pedBody.setMatrixAt(i, d.matrix);
@@ -439,6 +481,10 @@ export class SceneView {
       this.pedLegs.setMatrixAt(i * 2, this._m4.multiplyMatrices(d.matrix, this._t4.makeTranslation(sw, 0, 0.1)));
       this.pedLegs.setMatrixAt(i * 2 + 1, this._m4.multiplyMatrices(d.matrix, this._t4.makeTranslation(-sw, 0, -0.1)));
       i++;
+    }
+    for (; i < this.nPed; i++) {   // 사라진 돌발 보행자 슬롯 숨김
+      d.scale.setScalar(0); d.updateMatrix();
+      this.pedBody.setMatrixAt(i, d.matrix); this.pedLegs.setMatrixAt(i * 2, d.matrix); this.pedLegs.setMatrixAt(i * 2 + 1, d.matrix);
     }
     this.pedBody.instanceMatrix.needsUpdate = true;
     this.pedLegs.instanceMatrix.needsUpdate = true;

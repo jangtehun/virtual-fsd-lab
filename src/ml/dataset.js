@@ -1,6 +1,6 @@
 // ============================================================================
 //  학습 데이터셋 (청크 기반 타입 배열, 메모리 절약 + IndexedDB 청크 저장)
-//  샘플 = (이미지 uint8 [선택], 벡터 float32, 정답 행동 3개, 가중치, 출처, 검증 여부)
+//  샘플 = (이미지 uint8 [선택], 벡터 float32, 정답 y(실험용 AI: 제어 3 + 보조 인지 7 = 10, NPC: 3), 가중치, 출처, 검증 여부)
 //  출처: 0 전문가 시범, 1 DAgger 교정, 2 사고 직전(피드백), 3 사고 재연 시범
 // ============================================================================
 import { CONFIG } from '../config.js';
@@ -11,7 +11,7 @@ export const SOURCE = { EXPERT: 0, DAGGER: 1, INCIDENT: 2, REPLAY: 3 };
 export const SOURCE_LABEL = ['전문가 시범', 'DAgger 교정', '사고 피드백', '재연 시범'];
 
 export class Dataset {
-  constructor(name, { imgSize = 0, vecDim, outDim = 3, cap, chunkSize = CONFIG.data.chunkSize }) {
+  constructor(name, { imgSize = 0, vecDim, outDim = 10, cap, chunkSize = CONFIG.data.chunkSize }) {
     this.name = name;            // IndexedDB 스토어 이름
     this.imgSize = imgSize; this.vecDim = vecDim; this.outDim = outDim;
     this.cap = cap; this.chunkSize = chunkSize;
@@ -159,7 +159,10 @@ export class Dataset {
     const meta = await db.get(this.name, 'meta');
     if (!meta) return { ok: false, reason: '저장된 데이터 없음' };
     if (meta.imgSize !== this.imgSize || meta.vecDim !== this.vecDim || meta.chunkSize !== this.chunkSize) {
-      return { ok: false, reason: '데이터 형식이 현재 CONFIG와 다름 (센서 수/해상도 변경됨)' };
+      return { ok: false, reason: `데이터 형식이 현재 CONFIG와 다름 (센서 입력 ${meta.vecDim} → ${this.vecDim}차원: 센서 수/스태킹/해상도 변경됨)` };
+    }
+    if ((meta.outDim ?? 3) !== this.outDim) {
+      return { ok: false, reason: `데이터 형식이 현재 CONFIG와 다름 (정답 레이블 ${meta.outDim ?? 3} → ${this.outDim}차원: 보조 인지 레이블 추가됨)` };
     }
     const chunks = [];
     for (let c = 0; c < meta.chunks; c++) {

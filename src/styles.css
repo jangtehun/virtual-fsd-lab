@@ -98,3 +98,13 @@ table.rec td:first-child, table.rec th:first-child { text-align: left; }
 .loglist div { font-size: 12px; padding: 2px 0; border-bottom: 1px solid #161b24; }
 #trainInfo { font-size: 12px; }
 #trainInfo .big { font-size: 22px; font-weight: 700; }
+
+/* AI 내부 인식 패널 */
+table.perc td { font-size: 11px; }
+table.perc td:nth-child(2) { color: var(--blue); }
+table.perc td:nth-child(3) { color: var(--dim); }
+table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align: left; padding: 0 4px; }
+.lamp { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; background: #3a3f47; }
+.lamp.red { background: #ff3b3b; } .lamp.yellow { background: #ffc21a; } .lamp.green { background: #22e07a; }
+.mini { display: inline-block; width: 44px; height: 6px; background: #0a0d12; border: 1px solid var(--line); border-radius: 3px; vertical-align: 1px; margin-left: 4px; overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--amber); }

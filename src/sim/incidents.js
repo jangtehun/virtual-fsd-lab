@@ -12,11 +12,11 @@ import { FAIL_LABEL } from './metrics.js';
 
 const REASON_LABEL = {
   cruise: '차선 유지 주행', curve: '커브 감속', follow: '앞차 추종/감속', 'red light': '신호 정지',
-  pedestrian: '보행자 양보', emergency: '긴급 제동',
+  pedestrian: '보행자 양보', emergency: '긴급 제동', turn: '교차로 회전 감속', yield: '비보호 좌회전 양보', hazard: '돌발 장애물 대응',
 };
 export const WEAKNESS_LABEL = {
   lane: '차선 유지/조향', follow: '앞차 인식·감속', light: '신호등 인식', pedestrian: '보행자 인식',
-  curve: '커브 속도 조절', other: '기타',
+  curve: '커브 속도 조절', turn: '교차로 회전/양보', hazard: '돌발 장애물 회피', other: '기타',
 };
 
 let nextId = 1;
@@ -34,10 +34,10 @@ export class IncidentRecorder {
     this.frames.push(frame);
     if (this.frames.length > this.size) this.frames.shift();
   }
-  maybeSnapshot(world) {
+  maybeSnapshot(world, nav) {
     if (world.time - this.lastSnapT < CONFIG.feedback.snapshotEvery) return;
     this.lastSnapT = world.time;
-    this.snaps.push({ t: world.time, snap: world.snapshot() });
+    this.snaps.push({ t: world.time, snap: world.snapshot(), nav: nav ? nav.getState() : null });
     const keep = Math.ceil((CONFIG.feedback.preCrashSeconds + 2) / CONFIG.feedback.snapshotEvery);
     while (this.snaps.length > keep) this.snaps.shift();
   }
@@ -90,7 +90,24 @@ export class IncidentRecorder {
     advice.push(`결정적 순간: ${tCrit}초 전, 전문가 판단 = "${REASON_LABEL[reason] || reason}", 속도 ${(cf.v * 3.6).toFixed(0)} km/h`);
     const steerErr = cf.label[0] - cf.ai[0];
     const brakeErr = cf.label[2] - cf.ai[2];
-    if (type === 'stall') {
+    const turnCtx = type === 'missedturn' || ctx.turning || reason === 'yield' || reason === 'turn' || !!cf.turning;
+    const hazardCtx = ctx.hazard || reason === 'hazard';
+    if (type === 'missedturn' || (turnCtx && type !== 'redlight' && type !== 'stall' && !hazardCtx)) {
+      weakness = 'turn';
+      if (reason === 'yield' || (type === 'vehicle' && frames.some((f) => f.reason === 'yield'))) {
+        const r = near ? `Radar 최근접 객체 ${near.dist.toFixed(1)}m, 상대속도 ${near.vr.toFixed(1)}m/s` : 'Radar 근접 객체 정보 없음';
+        advice.push(`비보호 좌회전 양보 실패: 맞은편 직진 차량이 접근 중일 때 교차로에 진입했습니다 (${r}). 전문가는 제동 ${fmt(cf.label[2])}으로 대기, AI는 가속 ${fmt(cf.ai[1])}.`);
+        advice.push('처방: 좌회전 명령 + 맞은편 Radar 접근 속도 → 진입 전 대기, 간격이 충분할 때만 진입하도록 재연 시범을 학습합니다.');
+      } else {
+        advice.push(`회전 경로 추종 실패: AI 조향 ${fmt(cf.ai[0])} vs 전문가 ${fmt(cf.label[0])}, 속도 ${(cf.v * 3.6).toFixed(0)} km/h (회전 목표 ${(cf.targetSpeed * 3.6).toFixed(0)} km/h).`);
+        advice.push('처방: 회전 명령과 경유점 방위 변화 → 회전 전 감속과 충분한 조향을 학습합니다 (회전 구간 재연 시범).');
+      }
+    } else if (hazardCtx && type !== 'redlight' && type !== 'stall') {
+      weakness = 'hazard';
+      const what = ctx.otherInfo || (type === 'centerline' || type === 'offroad' || type === 'missedturn' ? '고장 차량을 비켜 가는 중 차로 이탈' : '고장 차량/돌발 보행자 대응 중 사고');
+      advice.push(`돌발 상황 대응 실패: ${what}. 전문가는 제동 ${fmt(cf.label[2])}·조향 ${fmt(cf.label[0])}, AI는 제동 ${fmt(cf.ai[2])}·조향 ${fmt(cf.ai[0])}.`);
+      advice.push('처방: 정지 물체(Radar 상대속도 = -자차 속도) 감지 시 감속·차로 회피, 차량 앞 사각지대 보행자에 대한 긴급 제동을 학습합니다.');
+    } else if (type === 'stall') {
       weakness = 'follow';
       advice.push(`정체: 진행 가능한 상황에서 AI가 출발하지 않았습니다 (전문가 가속 ${fmt(cf.label[1])}, AI 가속 ${fmt(cf.ai[1])}·제동 ${fmt(cf.ai[2])}).`);
       advice.push('처방: 초록불/앞차 출발을 인식해 다시 가속하는 상황을 추가 학습합니다.');

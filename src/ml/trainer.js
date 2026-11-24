@@ -1,12 +1,14 @@
 // ============================================================================
 //  학습 루프 (실제 가중치 업데이트: Adam + 가중 MSE)
-//  - 매 배치마다 tf.nextFrame()으로 브라우저에 제어권을 돌려줘 화면이 멈추지 않는다.
+//  - 손실은 N배치마다 한 번만 읽어 GPU 동기화를 줄이고, 그때 브라우저에 제어권을 돌려준다.
 //  - Train / Validation 손실을 분리해 기록한다.
+//  - 실험용 AI: 제어 가중 MSE + 보조 인지 손실(회귀 MSE + 신호 교차 엔트로피) + 가속·제동 동시 출력 페널티
 // ============================================================================
 import * as tf from '@tensorflow/tfjs';
 import { CONFIG } from '../config.js';
 import { rng } from '../util/math.js';
-import { IMG_W, IMG_H, RANGING_N, VEC_N } from '../sensors/sensorSuite.js';
+import { IMG_W, IMG_H, RANGING_IN, VEC_N, SPEED_IDX } from '../sensors/sensorSuite.js';
+import { AI_CTRL_N, AI_AUX_REG_N, AI_LIGHT_N } from './models.js';
 
 function makeBuffers(dataset, B) {
   return {
@@ -22,18 +24,41 @@ function toInputs(kind, buf, B) {
   if (kind === 'ai') {
     const img = tf.tensor4d(buf.img.subarray(0, B * IMG_W * IMG_H * 3), [B, IMG_H, IMG_W, 3]);
     const v = tf.tensor2d(buf.vec.subarray(0, B * VEC_N), [B, VEC_N]);
-    const r = v.slice([0, 0], [B, RANGING_N]);
-    const s = v.slice([0, RANGING_N], [B, VEC_N - RANGING_N]);
+    const r = v.slice([0, 0], [B, RANGING_IN]);
+    const s = v.slice([0, RANGING_IN], [B, VEC_N - RANGING_IN]);
     v.dispose();
     return [img, r, s];
   }
   return [tf.tensor2d(buf.vec.subarray(0, B * buf.vec.length / buf.w.length), [B, buf.vec.length / buf.w.length])];
 }
 
-// 가중 MSE: 조향 손실에 가중치, 샘플 가중치(사고/교정 데이터 우선) 적용
-function weightedMSE(pred, y, w, steerW) {
+// 샘플별 손실 구성요소
+//  ctrl : 조향 가중 MSE (앞 3개 제어 출력)
+//  aux  : 보조 회귀 MSE + 0.5 × 신호 교차 엔트로피 (멀티태스크 모델일 때)
+//  pedal: 가속 × 제동 (동시 인가 페널티)
+function lossParts(pred, y, steerW) {
+  const outDim = pred.shape[1];
+  const B = pred.shape[0];
   const cw = tf.tensor1d([steerW, 1, 1]);
-  const per = tf.sum(tf.mul(tf.square(tf.sub(pred, y)), cw), 1).div(steerW + 2);
+  const pc = outDim > AI_CTRL_N ? pred.slice([0, 0], [B, AI_CTRL_N]) : pred;
+  const yc = outDim > AI_CTRL_N ? y.slice([0, 0], [B, AI_CTRL_N]) : y;
+  const ctrl = tf.sum(tf.mul(tf.square(tf.sub(pc, yc)), cw), 1).div(steerW + 2);
+  const pedal = tf.mul(pc.slice([0, 1], [B, 1]), pc.slice([0, 2], [B, 1])).reshape([B]);
+  if (outDim === AI_CTRL_N) return { ctrl, pedal, aux: null };
+  const pr = pred.slice([0, AI_CTRL_N], [B, AI_AUX_REG_N]), yr = y.slice([0, AI_CTRL_N], [B, AI_AUX_REG_N]);
+  const pl = pred.slice([0, AI_CTRL_N + AI_AUX_REG_N], [B, AI_LIGHT_N]), yl = y.slice([0, AI_CTRL_N + AI_AUX_REG_N], [B, AI_LIGHT_N]);
+  const reg = tf.mean(tf.square(tf.sub(pr, yr)), 1);
+  const ce = tf.neg(tf.sum(tf.mul(yl, tf.log(tf.clipByValue(pl, 1e-7, 1))), 1));
+  return { ctrl, pedal, aux: tf.add(reg, tf.mul(ce, 0.5)) };
+}
+// 학습 손실: 제어 + aux 가중치 × 보조 + 페달 페널티 (AI만), 샘플 가중치(사고/교정 데이터 우선) 적용
+function weightedLoss(pred, y, w, steerW, kind) {
+  const { ctrl, pedal, aux } = lossParts(pred, y, steerW);
+  let per = ctrl;
+  if (kind === 'ai') {
+    if (aux) per = tf.add(per, tf.mul(aux, CONFIG.train.auxLossWeight));
+    per = tf.add(per, tf.mul(pedal, CONFIG.train.pedalConflictWeight));
+  }
   const wn = w ? tf.div(w, tf.mean(w).add(1e-6)) : null;
   return wn ? tf.mean(tf.mul(per, wn)) : tf.mean(per);
 }
@@ -41,8 +66,9 @@ function weightedMSE(pred, y, w, steerW) {
 // 행동 복제의 '관성 문제' 완화: 정지 대기 프레임(속도≈0, 제동)은 낮추고 출발 프레임은 높인다
 export function balanceWeights(buf, B) {
   for (let b = 0; b < B; b++) {
-    const speed = buf.vec[b * VEC_N + RANGING_N];      // 정규화 속도
-    const thr = buf.y[b * 3 + 1], brk = buf.y[b * 3 + 2];
+    const speed = buf.vec[b * VEC_N + SPEED_IDX];      // 현재 프레임 정규화 속도
+    const od = buf.y.length / buf.w.length;             // 출력 차원 (앞 3개가 제어)
+    const thr = buf.y[b * od + 1], brk = buf.y[b * od + 2];
     if (speed < 0.03 && brk > 0.2) buf.w[b] *= 0.3;
     else if (speed < 0.25 && thr > 0.2) buf.w[b] *= 3.0;
   }
@@ -50,27 +76,46 @@ export function balanceWeights(buf, B) {
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+// 검증: 전체 손실 + 제어 손실(구버전과 비교 가능) + 보조 헤드 지표(신호 정확도, 차선 오차 MAE, TTC MAE)
 export async function evaluateLoss(model, kind, dataset, indices, steerW) {
-  if (!indices.length) return NaN;
+  if (!indices.length) return { total: NaN };
   const max = CONFIG.train.valMaxSamples;
   const idx = indices.length > max ? shuffle(indices.slice()).slice(0, max) : indices;
-  const B = 128;
+  const B = 128, od = dataset.outDim;
   const buf = makeBuffers(dataset, B);
-  let sum = 0, n = 0;
+  const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0 };
   for (let i = 0; i < idx.length; i += B) {
-    const part = idx.slice(i, i + B);
+    const part = idx.slice(i, i + B), n = part.length;
     dataset.fillBatch(part, buf, 0);
-    const l = tf.tidy(() => {
-      const xs = toInputs(kind, buf, part.length);
+    const t = tf.tidy(() => {
+      const xs = toInputs(kind, buf, n);
       const pred = model.apply(kind === 'ai' ? xs : xs[0], { training: false });
-      const y = tf.tensor2d(buf.y.subarray(0, part.length * 3), [part.length, 3]);
-      return weightedMSE(pred, y, null, steerW);
+      const y = tf.tensor2d(buf.y.subarray(0, n * od), [n, od]);
+      const out = [weightedLoss(pred, y, null, steerW, kind), tf.mean(lossParts(pred, y, steerW).ctrl)];
+      if (od > AI_CTRL_N) out.push(pred);
+      return out;
     });
-    sum += (await l.data())[0] * part.length; n += part.length;
-    l.dispose();
+    const [lt, ct, pt] = t;
+    acc.total += (await lt.data())[0] * n; acc.ctrl += (await ct.data())[0] * n; acc.n += n;
+    if (pt) {
+      const p = await pt.data();
+      for (let b = 0; b < n; b++) {
+        const o = b * od, L0 = AI_CTRL_N + AI_AUX_REG_N;
+        let pm = 0, ym = 0;
+        for (let k = 1; k < AI_LIGHT_N; k++) { if (p[o + L0 + k] > p[o + L0 + pm]) pm = k; if (buf.y[o + L0 + k] > buf.y[o + L0 + ym]) ym = k; }
+        acc.lightOk += pm === ym ? 1 : 0; acc.lightN++;
+        acc.laneAE += Math.abs(p[o + 3] - buf.y[o + 3]) * 1.5 * CONFIG.road.laneWidth * 0.5;   // m 단위로 환산
+        acc.ttcAE += Math.abs(p[o + 5] - buf.y[o + 5]);
+      }
+    }
+    t.forEach((x) => x.dispose());
     await tf.nextFrame();
   }
-  return sum / n;
+  return {
+    total: acc.total / acc.n, ctrl: acc.ctrl / acc.n,
+    lightAcc: acc.lightN ? acc.lightOk / acc.lightN : null,
+    laneMAE: acc.lightN ? acc.laneAE / acc.lightN : null, ttcMAE: acc.lightN ? acc.ttcAE / acc.lightN : null,
+  };
 }
 
 /**
@@ -120,11 +165,11 @@ export async function train(opts) {
       if (kind === 'ai') balanceWeights(buf, B);
       const lossT = tf.tidy(() => {
         const xs = toInputs(kind, buf, B);
-        const y = tf.tensor2d(buf.y, [B, 3]);
+        const y = tf.tensor2d(buf.y, [B, dataset.outDim]);
         const w = tf.tensor1d(buf.w);
         return optimizer.minimize(() => {
           const pred = model.apply(kind === 'ai' ? xs : xs[0], { training: true });
-          return weightedMSE(pred, y, w, steerW);
+          return weightedLoss(pred, y, w, steerW, kind);
         }, true, vars);
       });
       // 손실 값은 K배치마다 한 번에 읽는다 (GPU 동기화 횟수 감소 → GPU가 배치를 연속 처리)
@@ -136,8 +181,10 @@ export async function train(opts) {
     }
     if (pend.length) await flush();
     if (!cnt) break;
-    const valLoss = opts.skipVal ? NaN : await evaluateLoss(model, kind, dataset, valIdx, steerW);
-    const rec = { epoch: ep + 1, train: sum / cnt, val: valLoss, nTrain: trainIdx.length, nVal: valIdx.length };
+    const ev = opts.skipVal ? { total: NaN } : await evaluateLoss(model, kind, dataset, valIdx, steerW);
+    const rec = { epoch: ep + 1, train: sum / cnt, val: ev.total, nTrain: trainIdx.length, nVal: valIdx.length };
+    if (ev.ctrl !== undefined) rec.valCtrl = ev.ctrl;
+    if (ev.lightAcc !== undefined && ev.lightAcc !== null) Object.assign(rec, { lightAcc: ev.lightAcc, laneMAE: ev.laneMAE, ttcMAE: ev.ttcMAE });
     history.push(rec);
     if (opts.onEpoch) opts.onEpoch(rec);
   }

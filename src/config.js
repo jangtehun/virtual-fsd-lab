@@ -18,6 +18,41 @@ export const CONFIG = {
     wiggleAmplitude: 5,      // 직선 구간에 넣는 S자 커브 크기 (m)
   },
 
+  // ------------------------------------------------------ 교차로 회전 ----
+  turns: {
+    rightRadius: 5.5,        // 우회전 곡선 반경 (m) — 바깥 차선 → 바깥 차선
+    leftRadius: 10.5,        // 좌회전 곡선 반경 (m) — 안쪽 차선 → 안쪽 차선 (비보호)
+    leadOut: 40,             // 회전 경로 뒤에 붙는 진출 차선 구간 (m, 전방 탐색용)
+    npcTurnProb: 0.4,        // NPC가 교차로에서 회전할 확률 (좌/우 반반)
+    egoTurnProb: 0.6,        // 내비가 경로에 회전을 넣을 확률 (목적지가 다른 루프로)
+    laneprepDist: 150,       // 회전 차선으로 미리 이동하기 시작하는 거리 (m)
+    abortDist: 12,           // 이 거리 안에서도 회전 차선이 아니면 회전 취소 (m)
+    yieldGap: 4.5,           // 비보호 좌회전: 맞은편 직진 차량 도착 예상 시간이 이보다 짧으면 양보 (s)
+    blinkerLead: 1.5,        // 차선 변경·회전 몇 초 전부터 방향지시등 점멸 (s)
+    blinkerMinDist: 12,      // 회전 방향지시등을 켜는 최소 거리 (정차 대기 중에도 켜지도록, m)
+  },
+
+  // --------------------------------------------------- 롱테일 돌발 상황 ----
+  hazards: {
+    enabled: true,
+    brokenCar: {
+      enabled: true,
+      interval: 50,          // 고장 정차 차량 평균 출현 간격 (시뮬 s)
+      aheadMin: 55,          // 자차 전방 배치 거리 범위 (m)
+      aheadMax: 90,
+      sameLaneProb: 0.7,     // 자차와 같은 차로에 배치할 확률
+      maxLife: 60,           // 최대 유지 시간 (s), 자차가 지나간 뒤에는 바로 제거
+    },
+    dartPed: {
+      enabled: true,
+      crosswalkProb: 0.25,   // 무신호 횡단보도 접근 시 보행자 돌발 횡단 확률
+      behindCarProb: 0.35,   // 정차 차량 옆을 지날 때 차량 앞에서 보행자가 튀어나올 확률
+      speed: 2.2,            // 돌발 보행자 속도 (m/s)
+      leadSec: 2.3,          // 자차 도착 몇 초 전 위치에서 출현 (회피 가능한 난이도)
+      cooldown: 20,          // 최소 재발생 간격 (s)
+    },
+  },
+
   // ------------------------------------------------------------- 신호등 ----
   lights: {
     green: 12,               // 초록불 시간 (s)
@@ -73,6 +108,7 @@ export const CONFIG = {
       pitchDeg: -4,          // 아래로 숙인 각도 (deg)
     },
     sensorHz: 15,            // 센서 갱신 및 AI 추론 주기 (Hz)
+    stackFrames: 3,          // LiDAR/Radar/IMU/내비 벡터를 최근 N개 센서 틱만큼 쌓아 입력 (시간 정보: 접근 속도, 요동)
     lidar: {
       rays: 28,              // LiDAR 측정 방향 수 (24~32)
       maxRange: 40,          // 최대 측정 거리 (m)
@@ -110,6 +146,8 @@ export const CONFIG = {
     epochs: 6,               // 기본 에포크 수
     steerLossWeight: 2.0,    // 조향 손실 가중치 (가중 MSE)
     augmentBrightness: 0.25, // 밝기 증강 범위
+    auxLossWeight: 0.25,     // 보조 인지 헤드 손실 가중치: aux × (회귀 MSE + 0.5 × 신호 교차 엔트로피)
+    pedalConflictWeight: 0.3, // 가속·제동 동시 출력 페널티 (가속 × 제동)
     viewFPSWhileTraining: 20, // 학습 중 메인 3D 화면 갱신 주기 (GPU를 학습에 양보)
     syncEveryBatches: 8,     // N배치마다 손실을 읽고 브라우저에 제어권 반환 (GPU 동기화 감소, 멈춤 방지)
     valMaxSamples: 1500,     // 검증 손실 계산에 쓰는 최대 샘플
@@ -152,8 +190,8 @@ export const CONFIG = {
     maxStepsPerFrame: 8,     // (구버전 호환용) 프레임당 최대 물리 스텝
     frameBudgetMs: 28,       // 프레임당 시뮬레이션 계산 시간 예산 (ms). 넘으면 다음 프레임으로 넘김 → 화면 멈춤 방지
     frameBudgetBehindMs: 70, // 목표 배속에 못 미칠 때의 프레임당 예산 (화면이 멈추지 않는 범위에서 시뮬레이션 우선)
-    viewFPSBehind: 15,
-    pumpSliceMs: 12,         // 프레임 사이 빈 시간에 실행하는 시뮬레이션 조각 길이 (ms)       // 목표 배속 미달 시 메인 3D 화면 갱신 주기 상한
+    viewFPSBehind: 15,       // 목표 배속 미달 시 메인 3D 화면 갱신 주기 상한
+    pumpSliceMs: 12,         // 프레임 사이 빈 시간에 실행하는 시뮬레이션 조각 길이 (ms)
     minRenderScale: 0.5,     // 성능 조절기가 낮출 수 있는 메인 화면 해상도 하한 (AI 카메라와 무관)
     seed: 12345,
   },
