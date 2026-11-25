@@ -38,7 +38,7 @@ const w = new World(3), nav = new Navigator(), sensors = new SensorSuite();
 nav.newTrip(w, w.ego);
 const img = new Uint8Array(IMG_SIZE), dt = CONFIG.sim.dt;
 const lightCnt = [0, 0, 0, 0], stackOk = [];
-let prevVec = null, perc = null, turnCmdFrames = 0;
+let prevVec = null, perc = null, turnCmdFrames = 0, mapOk = true, mapNear = 0;
 for (let i = 0; i < 400 / dt && ds.count < 900; i++) {
   let o = null;
   if (i % 2 === 0) { o = sensors.read(w, w.ego, nav, null, dt * 2, img, false); nav.plan(w, w.ego, o, 0); }
@@ -49,6 +49,9 @@ for (let i = 0; i < 400 / dt && ds.count < 900; i++) {
       ds.add(img, o.vec, [a.steer, a.throttle, a.brake, ...perc], 1, 0);
       lightCnt[perc.slice(3).indexOf(1)]++;
       if (o.vec[RANGING_IN + 15] || o.vec[RANGING_IN + 16]) turnCmdFrames++;
+      const sd = o.vec[RANGING_IN + 17], cv = o.vec[RANGING_IN + 18];
+      if (!(sd >= 0 && sd <= 1 && cv >= 0 && cv <= 1.5)) mapOk = false;
+      if (sd < 1) mapNear++;
     }
     // 스태킹: 이번 프레임의 t-1 블록 = 직전 프레임의 t 블록
     if (prevVec) stackOk.push(o.vec.subarray(RANGING_N, 2 * RANGING_N).every((v, k) => v === prevVec[k]) && o.vec.subarray(RANGING_IN + STATE_N, RANGING_IN + 2 * STATE_N).every((v, k) => v === prevVec[RANGING_IN + k]));
@@ -61,6 +64,7 @@ for (let i = 0; i < 400 / dt && ds.count < 900; i++) {
 }
 check('3프레임 스태킹: t-1 블록 = 직전 프레임 (LiDAR/Radar·상태 모두)', stackOk.length > 100 && stackOk.every(Boolean), `(${stackOk.length}프레임)`);
 check('신호 레이블 분포 (없음/적/황/녹)', lightCnt[0] > 0 && lightCnt[1] > 0 && lightCnt[3] > 0, JSON.stringify(lightCnt));
+check('지도 전방 특징 범위 (정지선 0~1, 커브 0~1.5) · 정지선 접근 프레임 존재', mapOk && mapNear > 0, `(정지선 60m 안 ${mapNear}프레임)`);
 check('회전 명령이 켜진 프레임 존재', turnCmdFrames > 0, `(${turnCmdFrames}/${ds.count})`);
 const ys = [];
 for (let i = 0; i < ds.count; i++) { const [c, k] = ds._loc(i); ys.push(ds.chunks[c].y.subarray(k * 10, k * 10 + 10)); }

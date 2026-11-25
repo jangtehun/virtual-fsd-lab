@@ -13,7 +13,7 @@ const S = CONFIG.sensors;
 export const LIDAR_N = S.lidar.rays;
 export const RADAR_N = S.radar.maxTargets;
 export const RADAR_F = 4;                 // 객체당 특징: 존재, 거리, 방위, 상대속도
-export const STATE_N = 17;                // GPS/IMU/차량/내비 특징 수 (한 프레임)
+export const STATE_N = 19;                // GPS/IMU/차량/내비/지도 전방 특징 수 (한 프레임)
 export const RANGING_N = LIDAR_N + RADAR_N * RADAR_F;   // LiDAR + Radar (한 프레임)
 // 시간 스태킹: 최근 STACK개 센서 틱을 이어 붙여 입력 (현재 프레임이 각 블록의 맨 앞)
 //  벡터 배치 = [Ranging(t), Ranging(t-1), Ranging(t-2) | State(t), State(t-1), State(t-2)]
@@ -28,6 +28,7 @@ export const STATE_LABELS = [
   '속도', '조향각', '요레이트', '종가속도', '횡가속도', 'GPS x', 'GPS z',
   '경유점1 sin', '경유점1 cos', '경유점2 sin', '경유점2 cos', '목적지 거리',
   '명령:유지', '명령:좌측 차선', '명령:우측 차선', '명령:좌회전', '명령:우회전',
+  '지도:정지선 거리', '지도:커브 권장속도',
 ];
 
 export class SensorSuite {
@@ -134,6 +135,10 @@ export class SensorSuite {
     st[14] = nav.command === 1 ? 1 : 0;
     st[15] = nav.turnCmd === -1 ? 1 : 0;   // 교차로 좌회전 (회전 100m 전 ~ 회전 완료)
     st[16] = nav.turnCmd === 1 ? 1 : 0;    // 교차로 우회전
+    // 지도 전방 정보 (지도 + 노이즈 GPS 맵매칭; 신호 상태는 없음 → 신호 색은 카메라로 판단해야 함)
+    const hz = nav.mapHorizon ? nav.mapHorizon(world) : { stopDist: Infinity, curveV: Infinity };
+    st[17] = clamp(hz.stopDist / 60, 0, 1);                               // 60m 이상/없음 = 1
+    st[18] = clamp(hz.curveV / CONFIG.vehicle.maxSpeed, 0, 1.5);
     return { gps, imu, route, state: st };
   }
 

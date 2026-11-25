@@ -10,6 +10,7 @@ export const ABLATION_GROUPS = {
   steerHist: [1],        // 현재 조향각 (IMU/차량 상태) ×3프레임
   gpsAbs: [5, 6],        // 절대 GPS 좌표 ×3프레임
   accelHist: [3],        // IMU 종방향 가속도 ×3프레임 (직전 제동·가속의 결과)
+  mapHorizon: [17, 18],  // 지도 전방 정보 (정지선 거리, 커브 권장속도) ×3프레임 — 효과 비교용
 };
 
 let maskIdx = null;      // 가릴 vec 인덱스 (null이면 비활성)

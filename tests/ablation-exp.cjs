@@ -11,7 +11,12 @@ const FRAMES = Number(process.argv[2] || 6000), EPOCHS = Number(process.argv[3] 
 const SET = process.env.SET || 'ablation';
 // SET=accel: 3단계(종방향 출력 = 원하는 가속도 + 고정 페달 변환) → accel-result.json
 const OUT = `${SP}/${SET === 'ablation' ? 'ablation' : SET}-result.json`;
-const PROFILE = SET === 'accel' ? 'profile-accel' : 'profile-ablate';
+// SET=map: 4단계(지도 전방 정보: 정지선 거리·커브 권장속도 입력) — 상태 차원이 바뀌어 새 데이터 수집
+const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : 'profile-ablate';
+const MAP_VARIANTS = [1, 2, 3].flatMap((k) => [
+  { name: `mapOn${k > 1 ? k : ''}`, groups: ['accelHist'], loss: 'bce' },                 // 새 기본
+  { name: `mapOff${k > 1 ? k : ''}`, groups: ['accelHist', 'mapHorizon'], loss: 'bce' },  // 같은 데이터, 지도 특징만 가림
+]);
 const ACCEL_VARIANTS = [1, 2, 3].map((k) => ({ name: `accelOut${k > 1 ? k : ''}`, groups: ['accelHist'], loss: 'accel', longi: 'accel' }));
 const FIX_VARIANTS = [
   { name: 'bceNoAccel', groups: ['accelHist'], loss: 'bce' },     // 새 기본 설정
@@ -30,7 +35,7 @@ const ABL_VARIANTS = [
   { name: 'noAccel', groups: ['accelHist'] },
   { name: 'noAccel2', groups: ['accelHist'] },
 ];
-const VARIANTS = (SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
+const VARIANTS = (SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
   .map((v) => ({ longi: 'pedals', ...v }));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -53,7 +58,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   log('데이터:', have);
   if (have < FRAMES) {
     await ev((n) => { lab.timeScale = 8; lab.settings.collectTarget = n; lab.setMode('collect'); }, FRAMES);
-    await p.waitForFunction((n) => lab.aiDS.count >= n, FRAMES, { timeout: 3600000, polling: 3000 });
+    await p.waitForFunction((n) => lab.aiDS.count >= n, FRAMES, { timeout: 3 * 3600000, polling: 3000 });
     await ev(async () => { lab.setMode('expert'); await lab.aiDS.save(); });
     have = await ev(() => lab.aiDS.count);
     log('수집 완료:', have);
@@ -140,7 +145,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
     res.variants[v.name].bench = bench;
     save();
   }
-  await ev(async () => { (await import('/src/ml/ablation.js')).setInputAblation([]); const { CONFIG } = await import('/src/config.js'); CONFIG.eval.seed = 20261124; CONFIG.train.pedalLoss = 'bce'; CONFIG.train.longitudinal = 'accel'; });
+  await ev(async () => { (await import('/src/ml/ablation.js')).setInputAblation([]); const { CONFIG } = await import('/src/config.js'); CONFIG.eval.seed = 20261124; CONFIG.train.pedalLoss = 'bce'; CONFIG.train.longitudinal = 'pedals'; });
   res.errors = errs.slice(0, 10);
   save();
   log('완료. 오류:', errs.length ? errs.slice(0, 5) : '없음');

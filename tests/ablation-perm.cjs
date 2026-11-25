@@ -5,9 +5,8 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const SP = '/tmp/claude-0/-home-user/ff149883-4a25-5094-892c-68981cbbdb3d/scratchpad';
 const SET = process.env.SET || 'ablation';
-const RES = JSON.parse(fs.readFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablation'}-result.json`, 'utf8'));
 (async () => {
-  const ctx = await chromium.launchPersistentContext(SP + '/profile-ablate', { viewport: { width: 1200, height: 800 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await chromium.launchPersistentContext(SP + (SET === 'map' ? '/profile-map' : '/profile-ablate'), { viewport: { width: 1200, height: 800 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = ctx.pages()[0] || await ctx.newPage();
   await p.goto('http://localhost:5173/');
   await p.waitForFunction(() => window.lab && lab.world.time > 0.3, null, { timeout: 120000 });
@@ -19,7 +18,9 @@ const RES = JSON.parse(fs.readFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablatio
     .map(([n, v, g, note]) => [n, v, g, 'ablation ' + note]);
   // 2단계: 제동 BCE (v15~)
   const FIX = [['bceNoAccel', 15, ['accelHist'], 'fix bce accelHist'], ['bceAccel', 16, [], 'fix bce base'], ['bceNoAccel2', 17, ['accelHist'], 'fix bce accelHist'], ['bceAccel2', 18, [], 'fix bce base'], ['bceNoAccel3', 19, ['accelHist'], 'fix bce accelHist']];
-  const list = SET === 'fix' ? FIX : order;
+  // 4단계: 지도 전방 정보 (profile-map, 버전 1~6: mapOn, mapOff, mapOn2, mapOff2, mapOn3, mapOff3)
+  const MAP = [1, 2, 3].flatMap((k) => [[`mapOn${k > 1 ? k : ''}`, 2 * k - 1, ['accelHist'], 'map bce accelHist'], [`mapOff${k > 1 ? k : ''}`, 2 * k, ['accelHist', 'mapHorizon'], 'map bce accelHist+mapHorizon']]);
+  const list = SET === 'map' ? MAP : SET === 'fix' ? FIX : order;
   const out = {};
   for (let i = 0; i < list.length; i++) {
     const [name, version, groups, note] = list[i];
@@ -36,7 +37,7 @@ const RES = JSON.parse(fs.readFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablatio
       ab.setInputAblation(groups);
       const val = lab.aiDS.splitIndices().val, sw = CONFIG.train.steerLossWeight;
       const stIdx = (js) => { const o = []; for (const j of js) for (let k = 0; k < STACK; k++) o.push(RANGING_IN + k * STATE_N + j); return o; };
-      const G = { camera: 'img', ranging: Array.from({ length: RANGING_IN }, (_, i) => i), speed: stIdx([0]), steerHist: stIdx([1]), yawRate: stIdx([2]), accel: stIdx([3]), latAccel: stIdx([4]), gpsAbs: stIdx([5, 6]), route: stIdx([7, 8, 9, 10, 11]), navCmd: stIdx([12, 13, 14, 15, 16]) };
+      const G = { camera: 'img', ranging: Array.from({ length: RANGING_IN }, (_, i) => i), speed: stIdx([0]), steerHist: stIdx([1]), yawRate: stIdx([2]), accel: stIdx([3]), latAccel: stIdx([4]), gpsAbs: stIdx([5, 6]), route: stIdx([7, 8, 9, 10, 11]), navCmd: stIdx([12, 13, 14, 15, 16]), mapStop: stIdx([17]), mapCurve: stIdx([18]) };
       let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
       const perm = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const ev = (perturb) => evaluateLoss(lab.aiModel, 'ai', lab.aiDS, val, sw, { maxSamples: 100000, perturb });
@@ -58,6 +59,6 @@ const RES = JSON.parse(fs.readFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablatio
     out[name] = r;
     console.log(name, JSON.stringify(r));
   }
-  fs.writeFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablation'}-perm.json`, JSON.stringify(out, null, 1));
+  fs.writeFileSync(`${SP}/${SET}-perm.json`, JSON.stringify(out, null, 1));
   await ctx.close();
 })().catch((e) => { console.error('실패:', e); process.exit(1); });

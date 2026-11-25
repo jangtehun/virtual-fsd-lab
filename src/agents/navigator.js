@@ -113,6 +113,40 @@ export class Navigator {
     return this.lastRoute;
   }
 
+  // 지도 전방 정보 (ADAS 지도 horizon): 노이즈 GPS 맵매칭 위치 기준, 지도에 있는 정보만 사용
+  //  - stopDist: 경로상 다음 신호 교차로 정지선까지 거리 (m, 없으면 Infinity). 신호 '상태'는 포함하지 않음 → 카메라로 봐야 함
+  //  - curveV:   전방 60m 경로 곡률로 계산한 커브 권장 속도 (m/s, 횡가속도 2.3 · 감속 2.2 기준)
+  mapHorizon(world) {
+    const net = world.network, cur = this.cur;
+    if (cur === undefined || !this.legs.length) return { stopDist: Infinity, curveV: Infinity };
+    let stopDist = Infinity;
+    const L = this.legs[this.leg];
+    if (L.kind !== 'conn') {
+      const P = net.paths[L.path];
+      for (const { s } of P.intersections) {
+        const a = P.ds(cur, net.stopLineS(P, s, L.dir), L.dir);
+        if (a > -2 && a < stopDist) stopDist = a;
+      }
+    }
+    let curveV = Infinity;
+    for (let x = 0; x <= 60; x += 2) {
+      const k = Math.abs(this._kappaAhead(net, cur, x)) + 1e-4;
+      curveV = Math.min(curveV, Math.sqrt(2.3 / k + 2 * 2.2 * x));
+    }
+    return { stopDist, curveV };
+  }
+
+  // 경로를 따라 dist(m) 앞 지점의 지도 곡률
+  _kappaAhead(net, cur, dist) {
+    let i = this.leg, s = cur, left = dist;
+    for (;;) {
+      const L = this.legs[i], { P, dir } = this._geom(net, L);
+      const rem = this._legRemain(net, i, s);
+      if (!L.final && left > rem && i + 1 < this.legs.length) { left -= Math.max(0, rem); i++; s = this._legStart(net, i); continue; }
+      return P.curvatureAt(L.kind === 'conn' ? s + left : s + dir * left);
+    }
+  }
+
   // 현재 진행 위치에서 경로를 따라 dist(m) 앞의 지점
   _ahead(net, cur, dist) {
     let i = this.leg, s = cur, left = dist;

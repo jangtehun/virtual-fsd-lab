@@ -221,7 +221,7 @@ export class UI {
         <tr><td>전방 신호등</td><td>-</td><td>${truth.light}</td></tr>
         <tr><td>차선 오차</td><td>-</td><td>${truth.lane}</td></tr>
         <tr><td>전방 곡률</td><td>-</td><td>${curvTxt(truth.curv)}</td></tr>
-        <tr><td>충돌 위험(TTC)</td><td>-</td><td>${ttcTxt(truth.ttc)}</td></tr>
+        <tr><td>충돌 위험(TTC)</td><td>-</td><td>${ttcTxt(truth.ttc)}</td></tr>${this._mapRow()}
         <tr><td colspan="3"><small>AI 추론은 AI 주행(자율주행·DAgger·평가) 중에 표시됩니다</small></td></tr>`;
       return;
     }
@@ -232,14 +232,23 @@ export class UI {
       <tr><td>전방 곡률</td><td>${curvTxt(P.curv)}</td><td>${curvTxt(truth.curv)}</td></tr>
       <tr><td>충돌 위험(TTC)</td><td>${ttcTxt(P.ttc)}</td><td>${ttcTxt(truth.ttc)}</td></tr>${this._targetSpeedRow()}`;
   }
+  // 지도 전방 정보 (AI 입력과 같은 값: 지도 + 노이즈 GPS 맵매칭; 신호 색은 포함하지 않음)
+  _mapRow() {
+    const lab = this.lab, hz = lab.nav.mapHorizon ? lab.nav.mapHorizon(lab.world) : null;
+    if (!hz) return '';
+    const cv = hz.curveV * 3.6;
+    return `<tr><td>지도 전방 (입력)</td><td colspan="2">정지선 ${hz.stopDist < 60 ? hz.stopDist.toFixed(0) + 'm' : '60m+'} · 커브 권장 ${cv > 150 ? '-' : cv.toFixed(0) + ' km/h'}</td></tr>`;
+  }
   // 종방향 판단: 원하는 가속도 → "1초 뒤 목표 속도" (AI 출력 vs 같은 순간 전문가 판단)
   _targetSpeedRow() {
     const lab = this.lab, v = lab.world.ego.v, o = lab.aiOut, e = lab.label;
-    if (!o) return '';
+    const mapRow = this._mapRow();
+    if (!o) return mapRow;
     const tgt = (thr, brk) => Math.max(0, v + pedalsToAccel(thr, brk, v) * ACCEL_SCALE * 1.0) * 3.6;
     const ai = tgt(o[1], o[2]), ex = e ? tgt(e.throttle, e.brake) : null;
     const bad = ex !== null && Math.abs(ai - ex) > 8;
-    return `<tr><td>1초 뒤 목표 속도</td><td>${ai.toFixed(0)} km/h${bad ? ' <span style="color:var(--red)">✕</span>' : ''}</td><td>${ex === null ? '-' : ex.toFixed(0) + ' km/h'}</td></tr>`;
+    return `<tr><td>1초 뒤 목표 속도</td><td>${ai.toFixed(0)} km/h${bad ? ' <span style="color:var(--red)">✕</span>' : ''}</td><td>${ex === null ? '-' : ex.toFixed(0) + ' km/h'}</td></tr>`
+      + mapRow;
   }
 
   _radarLabels(obs) {
