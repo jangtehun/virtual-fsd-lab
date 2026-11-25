@@ -7,8 +7,17 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const SP = '/tmp/claude-0/-home-user/ff149883-4a25-5094-892c-68981cbbdb3d/scratchpad';
 const FRAMES = Number(process.argv[2] || 6000), EPOCHS = Number(process.argv[3] || 8), NSEEDS = Number(process.argv[4] || 5);
-const OUT = `${SP}/ablation-result.json`;
-const VARIANTS = [
+// SET=fix: 2단계(제동 BCE + 가속도 차단) 비교 실험 → fix-result.json
+const SET = process.env.SET || 'ablation';
+const OUT = `${SP}/${SET === 'fix' ? 'fix' : 'ablation'}-result.json`;
+const FIX_VARIANTS = [
+  { name: 'bceNoAccel', groups: ['accelHist'], loss: 'bce' },     // 새 기본 설정
+  { name: 'bceAccel', groups: [], loss: 'bce' },                  // 제동 손실만 수정
+  { name: 'bceNoAccel2', groups: ['accelHist'], loss: 'bce' },
+  { name: 'bceAccel2', groups: [], loss: 'bce' },
+  { name: 'bceNoAccel3', groups: ['accelHist'], loss: 'bce' },
+];
+const ABL_VARIANTS = [
   { name: 'base', groups: [] },
   { name: 'noSteer', groups: ['steerHist'] },
   { name: 'noGPS', groups: ['gpsAbs'] },
@@ -18,6 +27,7 @@ const VARIANTS = [
   { name: 'noAccel', groups: ['accelHist'] },
   { name: 'noAccel2', groups: ['accelHist'] },
 ];
+const VARIANTS = SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' }));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 (async () => {
@@ -51,17 +61,18 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
     if (res.variants[v.name] && res.variants[v.name].bench) { log(v.name, '이미 완료 → 건너뜀'); continue; }
     log(`=== ${v.name} [${v.groups.join(',') || '가림 없음'}] 학습 시작`);
     const t0 = Date.now();
-    const r = await ev(async ([groups, epochs, isBase]) => {
+    const r = await ev(async ([groups, epochs, isBase, loss, set]) => {
       const ab = await import('/src/ml/ablation.js');
       const { evaluateLoss } = await import('/src/ml/trainer.js');
       const { CONFIG } = await import('/src/config.js');
       const { rng } = await import('/src/util/math.js');
       const { RANGING_IN, STATE_N, STACK, VEC_N } = await import('/src/sensors/sensorSuite.js');
-      ab.setInputAblation(groups);
-      if (ab.getInputAblation().length !== groups.length) throw new Error('가림 그룹 미지원(구 모듈?): ' + groups.join(','));
+      CONFIG.train.pedalLoss = loss;
       rng.setState(12345);                       // 셔플 순서 고정 (가중치 초기화는 무작위)
       lab.setMode('expert');
-      await lab.trainAI(epochs, `ablation ${groups.join('+') || 'base'}`);
+      await lab.trainAI(epochs, `${set === 'fix' ? 'fix ' + loss : 'ablation'} ${groups.join('+') || 'base'}`, { blockedInputs: groups });
+      const applied = ab.getInputAblation();
+      if (applied.length !== groups.length) throw new Error('가림 그룹 미적용(구 모듈?): ' + groups.join(',') + ' → ' + applied.join(','));
       const hist = lab.state.lossHistory.filter((h) => h.model === 'ai').slice(-epochs).map((h) => ({ train: +h.train.toFixed(4), val: +h.val.toFixed(4), valCtrl: +h.valCtrl.toFixed(4) }));
       const val = lab.aiDS.splitIndices().val;
       const sw = CONFIG.train.steerLossWeight;
@@ -98,10 +109,10 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
         }
       }
       return out;
-    }, [v.groups, EPOCHS, v.name === 'base']);
+    }, [v.groups, EPOCHS, v.name === 'base', v.loss, SET]);
     r.trainSec = Math.round((Date.now() - t0) / 1000);
     log(v.name, '학습', r.trainSec + 's', '오프라인', { ctrl: r.offline.ctrl.toFixed(4), steer: r.offline.steerMSE.toFixed(4), brake: r.offline.brakeMSE.toFixed(4), light: (r.offline.lightAcc * 100).toFixed(1) + '%' });
-    res.variants[v.name] = { groups: v.groups, ...r };
+    res.variants[v.name] = { groups: v.groups, loss: v.loss, ...r };
     save();
 
     // 폐루프 벤치마크: 여러 고정 시드 (가림 설정은 추론에도 그대로 적용)
@@ -121,7 +132,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
     res.variants[v.name].bench = bench;
     save();
   }
-  await ev(async () => { (await import('/src/ml/ablation.js')).setInputAblation([]); const { CONFIG } = await import('/src/config.js'); CONFIG.eval.seed = 20261124; });
+  await ev(async () => { (await import('/src/ml/ablation.js')).setInputAblation([]); const { CONFIG } = await import('/src/config.js'); CONFIG.eval.seed = 20261124; CONFIG.train.pedalLoss = 'bce'; });
   res.errors = errs.slice(0, 10);
   save();
   log('완료. 오류:', errs.length ? errs.slice(0, 5) : '없음');

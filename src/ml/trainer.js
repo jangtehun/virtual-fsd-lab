@@ -35,16 +35,37 @@ function toInputs(kind, buf, B) {
 }
 
 // 샘플별 손실 구성요소
-//  ctrl : 조향 가중 MSE (앞 3개 제어 출력)
+//  ctrl : 제어 손실. 'mse' = 조향·가속·제동 가중 MSE (검증 지표·구버전 비교용)
+//         'bce' = 조향 MSE + 가속·제동은 이진 교차엔트로피(부드러운 정답) − 정답 엔트로피 (최솟값 0)
+//               + 제동 정답이 있는 드문 프레임에 가중치 (brakePosWeight)
+//         sigmoid 출력에 MSE를 쓰면 출력이 0 근처로 쏠렸을 때 기울기가 p(1−p)배로 사라져
+//         제동 헤드가 "항상 0"에서 회복하지 못함 (1단계 실험: 9개 중 6개 모델). BCE의 기울기는 p − y라 사라지지 않음.
 //  aux  : 보조 회귀 MSE + 0.5 × 신호 교차 엔트로피 (멀티태스크 모델일 때)
 //  pedal: 가속 × 제동 (동시 인가 페널티)
-function lossParts(pred, y, steerW) {
+const BCE_EPS = 1e-6;
+function softBCE(p, y) {
+  const pc = tf.clipByValue(p, BCE_EPS, 1 - BCE_EPS), yc = tf.clipByValue(y, BCE_EPS, 1 - BCE_EPS);
+  const ce = tf.neg(tf.add(tf.mul(y, tf.log(pc)), tf.mul(tf.sub(1, y), tf.log(tf.sub(1, pc)))));
+  const h = tf.neg(tf.add(tf.mul(yc, tf.log(yc)), tf.mul(tf.sub(1, yc), tf.log(tf.sub(1, yc)))));
+  return tf.relu(tf.sub(ce, h));   // = KL(y‖p) ≥ 0, 기울기는 일반 BCE와 동일
+}
+export function lossParts(pred, y, steerW, mode = 'mse') {
   const outDim = pred.shape[1];
   const B = pred.shape[0];
-  const cw = tf.tensor1d([steerW, 1, 1]);
   const pc = outDim > AI_CTRL_N ? pred.slice([0, 0], [B, AI_CTRL_N]) : pred;
   const yc = outDim > AI_CTRL_N ? y.slice([0, 0], [B, AI_CTRL_N]) : y;
-  const ctrl = tf.sum(tf.mul(tf.square(tf.sub(pc, yc)), cw), 1).div(steerW + 2);
+  let ctrl;
+  if (mode === 'bce') {
+    const steer = tf.square(tf.sub(pc.slice([0, 0], [B, 1]), yc.slice([0, 0], [B, 1]))).reshape([B]).mul(steerW);
+    const thr = softBCE(pc.slice([0, 1], [B, 1]), yc.slice([0, 1], [B, 1])).reshape([B]);
+    const yb = yc.slice([0, 2], [B, 1]);
+    const bw = tf.add(1, tf.mul(tf.cast(tf.greater(yb, 0.05), 'float32'), CONFIG.train.brakePosWeight)).reshape([B]);
+    const brk = softBCE(pc.slice([0, 2], [B, 1]), yb).reshape([B]).mul(bw);
+    ctrl = tf.add(tf.add(steer, thr), brk).div(steerW + 2);
+  } else {
+    const cw = tf.tensor1d([steerW, 1, 1]);
+    ctrl = tf.sum(tf.mul(tf.square(tf.sub(pc, yc)), cw), 1).div(steerW + 2);
+  }
   const pedal = tf.mul(pc.slice([0, 1], [B, 1]), pc.slice([0, 2], [B, 1])).reshape([B]);
   if (outDim === AI_CTRL_N) return { ctrl, pedal, aux: null };
   const pr = pred.slice([0, AI_CTRL_N], [B, AI_AUX_REG_N]), yr = y.slice([0, AI_CTRL_N], [B, AI_AUX_REG_N]);
@@ -55,7 +76,8 @@ function lossParts(pred, y, steerW) {
 }
 // 학습 손실: 제어 + aux 가중치 × 보조 + 페달 페널티 (AI만), 샘플 가중치(사고/교정 데이터 우선) 적용
 function weightedLoss(pred, y, w, steerW, kind) {
-  const { ctrl, pedal, aux } = lossParts(pred, y, steerW);
+  const mode = kind === 'ai' ? CONFIG.train.pedalLoss : 'mse';   // NPC 모델은 기존 MSE 유지
+  const { ctrl, pedal, aux } = lossParts(pred, y, steerW, mode);
   let per = ctrl;
   if (kind === 'ai') {
     if (aux) per = tf.add(per, tf.mul(aux, CONFIG.train.auxLossWeight));

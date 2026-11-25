@@ -17,7 +17,7 @@ import { expertAction, planLaneChange, extractPerceptionLabels } from '../agents
 import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H } from '../sensors/sensorSuite.js';
-import { maskedVec } from '../ml/ablation.js';
+import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
 import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
 import { Dataset, SOURCE } from '../ml/dataset.js';
 import { train } from '../ml/trainer.js';
@@ -55,6 +55,7 @@ export class Lab {
     this.aiDS = new Dataset('ai-data', { imgSize: IMG_SIZE, vecDim: VEC_N, outDim: AI_OUT_N, cap: CONFIG.data.datasetMax });
     this.npcDS = new Dataset('npc-data', { vecDim: NPC_FEAT_N, outDim: 3, cap: CONFIG.npc.datasetMax });
     this.aiModel = createAIModel();
+    setInputAblation(CONFIG.train.blockedInputs);   // 새 모델: 베끼기 차단 입력 (설정 기본값)
     this.aiVersion = 0;          // 0 = 무학습 초기 모델
     this.aiFineTunes = 0;        // 저장 후 즉시 교정 학습 횟수
     this.npcVersion = 0;
@@ -137,6 +138,7 @@ export class Lab {
           this.state.currentAI = 0; await this.saveState();
         } else {
           this.aiModel.dispose(); this.aiModel = m; this.aiVersion = this.state.currentAI;
+          await this._applyModelInputs(this.aiVersion);
           this.notify(`실험용 AI 모델 v${this.aiVersion} 불러옴 (새로고침 후에도 성장 유지)`, 'ok');
         }
       } catch (e) { this.notify('AI 모델 불러오기 실패: ' + e.message, 'warn'); }
@@ -600,7 +602,8 @@ export class Lab {
     }
   }
 
-  async trainAI(epochs = this.settings.epochs, note = '') {
+  // opts.blockedInputs: 처음부터 학습할 때 가릴 입력 (실험용, 기본은 CONFIG.train.blockedInputs)
+  async trainAI(epochs = this.settings.epochs, note = '', opts = {}) {
     if (this.busy) { this.notify('다른 작업이 진행 중입니다.', 'warn'); return null; }
     if (this.aiDS.count < 200) { this.notify(`학습 데이터가 부족합니다 (${this.aiDS.count}/200). 먼저 '데이터 수집'을 실행하세요.`, 'warn'); return null; }
     if (AI_MODES.has(this.mode) || this.mode === 'replay') this.setMode('expert');
@@ -609,7 +612,11 @@ export class Lab {
     const wasPaused = this.paused;
     this.paused = true;
     // '처음부터' 옵션이면 새 가중치로, 아니면 현재 모델에서 이어서 학습(warm start)
-    if (this.settings.fromScratch) { this.aiModel.dispose(); this.aiModel = createAIModel(); }
+    // 무학습 v0도 처음부터와 같음 → 현재 설정의 차단 입력 적용. 이어서 학습은 그 모델의 설정을 유지.
+    if (this.settings.fromScratch || this.aiVersion === 0) {
+      if (this.settings.fromScratch) { this.aiModel.dispose(); this.aiModel = createAIModel(); }
+      setInputAblation(opts.blockedInputs ?? CONFIG.train.blockedInputs);
+    }
     const parent = this.aiVersion;
     const tag = '(학습중)';
     this.notify(`실험용 AI 학습 시작: ${this.aiDS.count}프레임, ${epochs}에포크 (${this.settings.fromScratch ? '처음부터' : '이어서'})`);
@@ -628,6 +635,7 @@ export class Lab {
         samples: this.aiDS.count, sources: this.aiDS.sourceCounts(), epochs: res.history.length,
         train: last.train, val: last.val, valCtrl: last.valCtrl, lightAcc: last.lightAcc, laneMAE: last.laneMAE,
         parent, round: this.state.round, feedbackTunes: this.aiFineTunes, note, format: AI_MODEL_FORMAT,
+        blockedInputs: getInputAblation(), pedalLoss: CONFIG.train.pedalLoss,
       });
       for (const h of this.state.lossHistory) if (h.model === 'ai' && h.version === tag) h.version = entry.version;
       this.aiVersion = entry.version; this.aiFineTunes = 0;
@@ -750,8 +758,9 @@ export class Lab {
       const m = await loadModelVersion('ai', v);
       if (!aiModelCompatible(m)) { m.dispose(); throw new Error('구형식 모델 (현재 센서 스태킹/보조 헤드 형식과 다름)'); }
       this.aiModel.dispose(); this.aiModel = m; this.aiVersion = v; this.aiFineTunes = 0;
+      const blocked = await this._applyModelInputs(v);
       this.state.currentAI = v; await this.saveState();
-      this.notify(`AI 모델 v${v} 불러오기 성공`, 'ok');
+      this.notify(`AI 모델 v${v} 불러오기 성공${blocked.length ? ` (차단 입력: ${blocked.join(', ')})` : ''}`, 'ok');
     } catch (e) { this.notify(`AI 모델 v${v} 불러오기 실패: ${e.message}`, 'err'); }
   }
   async loadNPCVersion(v) {
@@ -764,9 +773,17 @@ export class Lab {
       this.notify(`NPC 모델 v${v} 불러오기 성공`, 'ok');
     } catch (e) { this.notify(`NPC 모델 v${v} 불러오기 실패: ${e.message}`, 'err'); }
   }
+  // 저장된 모델이 학습될 때 가렸던 입력을 그대로 적용 (메타데이터가 없는 이전 모델 = 가림 없음)
+  async _applyModelInputs(v) {
+    let blocked = [];
+    try { const meta = (await listVersions('ai')).find((x) => x.version === v); blocked = (meta && meta.blockedInputs) || []; } catch { /* 기본: 없음 */ }
+    setInputAblation(blocked);
+    return getInputAblation();
+  }
   resetAIModel() {
     if (this.busy) return;
     this.aiModel.dispose(); this.aiModel = createAIModel();
+    setInputAblation(CONFIG.train.blockedInputs);
     this.aiVersion = 0; this.aiFineTunes = 0;
     this.state.currentAI = 0; this.saveState();
     this.notify('실험용 AI를 무학습 초기 상태(v0)로 되돌렸습니다 (저장된 버전은 유지)', 'warn');

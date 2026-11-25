@@ -148,6 +148,12 @@ export const CONFIG = {
     augmentBrightness: 0.25, // 밝기 증강 범위
     auxLossWeight: 0.25,     // 보조 인지 헤드 손실 가중치: aux × (회귀 MSE + 0.5 × 신호 교차 엔트로피)
     pedalConflictWeight: 0.3, // 가속·제동 동시 출력 페널티 (가속 × 제동)
+    pedalLoss: 'bce',        // 가속·제동 손실: 'bce'(이진 교차엔트로피, 권장) | 'mse'(구방식). 1단계 실험에서 MSE는 제동 헤드 붕괴
+    brakePosWeight: 4.0,     // 제동 정답(>0.05)이 있는 프레임의 제동 손실 추가 가중치 (제동은 주행의 약 4%뿐)
+    // 베끼기(copycat) 차단: 모델 입력에서 0으로 가릴 특징 그룹 (학습·추론 모두). 새로 처음부터 학습하는 모델에 적용되고
+    // 모델 메타데이터에 저장되어, 불러온 모델은 자기가 학습된 설정을 그대로 사용한다.
+    //  accelHist: IMU 종가속도 ×3프레임 — 직전 페달 조작의 '결과'라서 가속 ×21~27, 제동 ×5~10배 의존(1단계 실험)
+    blockedInputs: ['accelHist'],
     viewFPSWhileTraining: 20, // 학습 중 메인 3D 화면 갱신 주기 (GPU를 학습에 양보)
     syncEveryBatches: 8,     // N배치마다 손실을 읽고 브라우저에 제어권 반환 (GPU 동기화 감소, 멈춤 방지)
     valMaxSamples: 1500,     // 검증 손실 계산에 쓰는 최대 샘플

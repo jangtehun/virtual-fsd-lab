@@ -4,7 +4,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const SP = '/tmp/claude-0/-home-user/ff149883-4a25-5094-892c-68981cbbdb3d/scratchpad';
-const RES = JSON.parse(fs.readFileSync(`${SP}/ablation-result.json`, 'utf8'));
+const SET = process.env.SET || 'ablation';
+const RES = JSON.parse(fs.readFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablation'}-result.json`, 'utf8'));
 (async () => {
   const ctx = await chromium.launchPersistentContext(SP + '/profile-ablate', { viewport: { width: 1200, height: 800 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = ctx.pages()[0] || await ctx.newPage();
@@ -14,10 +15,14 @@ const RES = JSON.parse(fs.readFileSync(`${SP}/ablation-result.json`, 'utf8'));
   // 모델 버전 = 실험 순서 (ablation-exp.cjs가 처음 프로필에서 순서대로 학습·저장)
   // [이름, 버전, 학습 시 실제 가림, 저장 메모] (v11·v12는 구 모듈 캐시로 가림이 적용되지 않은 실행)
   const order = [['base', 6, [], 'base'], ['noSteer', 7, ['steerHist'], 'steerHist'], ['noGPS', 8, ['gpsAbs'], 'gpsAbs'], ['noBoth', 9, ['steerHist', 'gpsAbs'], 'steerHist+gpsAbs'],
-    ['base2', 10, [], 'base'], ['base3', 11, [], 'accelHist'], ['noSteer2', 12, ['steerHist'], 'steerHist+accelHist'], ['noAccel', 13, ['accelHist'], 'accelHist'], ['noAccel2', 14, ['accelHist'], 'accelHist']];
+    ['base2', 10, [], 'base'], ['base3', 11, [], 'accelHist'], ['noSteer2', 12, ['steerHist'], 'steerHist+accelHist'], ['noAccel', 13, ['accelHist'], 'accelHist'], ['noAccel2', 14, ['accelHist'], 'accelHist']]
+    .map(([n, v, g, note]) => [n, v, g, 'ablation ' + note]);
+  // 2단계: 제동 BCE (v15~)
+  const FIX = [['bceNoAccel', 15, ['accelHist'], 'fix bce accelHist'], ['bceAccel', 16, [], 'fix bce base'], ['bceNoAccel2', 17, ['accelHist'], 'fix bce accelHist'], ['bceAccel2', 18, [], 'fix bce base'], ['bceNoAccel3', 19, ['accelHist'], 'fix bce accelHist']];
+  const list = SET === 'fix' ? FIX : order;
   const out = {};
-  for (let i = 0; i < order.length; i++) {
-    const [name, version, groups, note] = order[i];
+  for (let i = 0; i < list.length; i++) {
+    const [name, version, groups, note] = list[i];
     const r = await p.evaluate(async ([ver, groups, note]) => {
       const ab = await import('/src/ml/ablation.js');
       const { evaluateLoss } = await import('/src/ml/trainer.js');
@@ -26,7 +31,7 @@ const RES = JSON.parse(fs.readFileSync(`${SP}/ablation-result.json`, 'utf8'));
       await lab.loadAIVersion(ver);
       if (lab.aiVersion !== ver) return { err: 'load failed ' + ver };
       const meta = (await lab.listVersions('ai')).find((m) => m.version === ver);
-      const want = `ablation ${note}`;
+      const want = note;
       if (!meta || meta.note !== want) return { err: `버전 ${ver} 메모 불일치: ${meta && meta.note} ≠ ${want}` };
       ab.setInputAblation(groups);
       const val = lab.aiDS.splitIndices().val, sw = CONFIG.train.steerLossWeight;
@@ -53,6 +58,6 @@ const RES = JSON.parse(fs.readFileSync(`${SP}/ablation-result.json`, 'utf8'));
     out[name] = r;
     console.log(name, JSON.stringify(r));
   }
-  fs.writeFileSync(`${SP}/ablation-perm.json`, JSON.stringify(out, null, 1));
+  fs.writeFileSync(`${SP}/${SET === 'fix' ? 'fix' : 'ablation'}-perm.json`, JSON.stringify(out, null, 1));
   await ctx.close();
 })().catch((e) => { console.error('실패:', e); process.exit(1); });
