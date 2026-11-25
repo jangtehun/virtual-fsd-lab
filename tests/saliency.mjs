@@ -4,7 +4,7 @@ import * as tf from '@tensorflow/tfjs';
 import { createAIModel, hasAccelHead } from '../src/ml/models.js';
 import { CONFIG } from '../src/config.js';
 import { GradCAM } from '../src/ml/saliency.js';
-import { RANGING_IN, STATE_IN } from '../src/sensors/sensorSuite.js';
+import { RANGING_IN, STATE_IN, TELE_W, TELE_H } from '../src/sensors/sensorSuite.js';
 await tf.setBackend('cpu');
 let fail = 0; const ok = (n, c, i = '') => { console.log(`  [${c ? '통과' : '실패'}] ${n} ${i}`); if (!c) fail++; };
 // 두 종방향 구조 모두 검증: 'pedals'(페달 직접) / 'accel'(원하는 가속도 + 고정 페달 변환, 기본)
@@ -15,7 +15,9 @@ const model = createAIModel();
 const g = new GradCAM();
 // 제동 근거 함수: 페달 모델 = 제동 출력, 가속도 모델 = −가속도 (saliency.js와 같은 정의)
 const brakeOf = (Lf, h) => hasAccelHead(model) ? Lf('long_accel').apply(h).neg().sum() : Lf('pedals').apply(h).slice([0, 1], [1, 1]).sum();
-const x = [tf.randomUniform([1, 64, 64, 3]), tf.randomUniform([1, RANGING_IN]), tf.randomUniform([1, STATE_IN])];
+const x = [tf.randomUniform([1, 64, 64, 3]), tf.randomUniform([1, RANGING_IN]), tf.randomUniform([1, STATE_IN]), tf.randomUniform([1, TELE_H, TELE_W, 3])];
+// 망원 브랜치 특징 (광각 히트맵에서는 상수)
+const teleOf = (Lf) => Lf('tele_feat').apply(Lf('tele_flat').apply(Lf('tele_conv2').apply(Lf('tele_conv1').apply(x[3]))));
 const real = Array.from(model.predict(x).dataSync()).slice(0, 3);
 const n0 = tf.memory().numTensors;
 for (const t of ['steer', 'brake', 'light', 'auto']) {
@@ -30,8 +32,8 @@ for (const t of ['steer', 'brake', 'light', 'auto']) {
   const trunk2 = tf.model({ inputs: model.inputs[0], outputs: L2('cam_conv3').output });
   const flat2 = model.layers.find((l) => l.getClassName() === 'Flatten');
   const ref = tf.tidy(() => {
-    const a = trunk2.predict(x[0]); const r2 = L2('rng_d2').apply(L2('rng_d1').apply(x[1])), s2 = L2('st_d1').apply(x[2]);
-    const fb = (q) => brakeOf(L2, L2('fuse_d2').apply(L2('fuse_d1').apply(L2('fusion').apply([L2('cam_feat').apply(flat2.apply(q)), r2, s2]))));
+    const a = trunk2.predict(x[0]); const r2 = L2('rng_d2').apply(L2('rng_d1').apply(x[1])), s2 = L2('st_d1').apply(x[2]), t2 = teleOf(L2);
+    const fb = (q) => brakeOf(L2, L2('fuse_d2').apply(L2('fuse_d1').apply(L2('fusion').apply([L2('cam_feat').apply(flat2.apply(q)), r2, s2, t2]))));
     const gg = tf.grad(fb)(a); let c = tf.relu(a.mul(gg.mean([1, 2], true)).sum(-1)).reshape([-1]);
     let pos = false;
     if (c.max().dataSync()[0] <= 1e-8) { pos = true; c = a.mul(tf.relu(gg).mean([1, 2], true)).sum(-1).reshape([-1]); }
@@ -46,9 +48,9 @@ ok('텐서 누수 없음', tf.memory().numTensors === n0, `(${n0} → ${tf.memor
 const L = (n) => model.getLayer(n);
 const trunk = tf.model({ inputs: model.inputs[0], outputs: L('cam_conv3').output });
 const a3 = trunk.predict(x[0]);
-const r = L('rng_d2').apply(L('rng_d1').apply(x[1])), s = L('st_d1').apply(x[2]);
+const r = L('rng_d2').apply(L('rng_d1').apply(x[1])), s = L('st_d1').apply(x[2]), tf0 = teleOf(L);
 const flat = model.layers.find((l) => l.getClassName() === 'Flatten');
-const f = (a) => brakeOf(L, L('fuse_d2').apply(L('fuse_d1').apply(L('fusion').apply([L('cam_feat').apply(flat.apply(a)), r, s]))));
+const f = (a) => brakeOf(L, L('fuse_d2').apply(L('fuse_d1').apply(L('fusion').apply([L('cam_feat').apply(flat.apply(a)), r, s, tf0]))));
 const grad = tf.grad(f)(a3).dataSync();
 let worst = 0;
 for (const idx of [5, 400, 1777, 3000]) {
@@ -57,7 +59,7 @@ for (const idx of [5, 400, 1777, 3000]) {
   worst = Math.max(worst, Math.abs(num - grad[idx]));
 }
 ok('기울기 = 유한 차분 (4개 지점)', worst < 1e-3, `(최대 오차 ${worst.toExponential(1)})`);
-[a3, r, s, ...x].forEach((t) => t.dispose()); model.dispose();
+[a3, r, s, tf0, ...x].forEach((t) => t.dispose()); model.dispose();
 }
 CONFIG.train.longitudinal = 'accel';
 console.log(fail ? `실패 ${fail}건` : 'Grad-CAM 검증 통과'); process.exit(fail ? 1 : 0);

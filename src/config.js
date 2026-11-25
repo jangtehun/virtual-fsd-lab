@@ -107,6 +107,14 @@ export const CONFIG = {
       mountHeight: 1.45,     // 장착 높이 (m)
       pitchDeg: -4,          // 아래로 숙인 각도 (deg)
     },
+    // 망원 카메라: 같은 위치에서 화각을 좁혀(24°) 전방 신호등·원거리 주행로를 확대 촬영 (프레임당 3KB)
+    //  64×64 광각에서는 원거리 신호등이 몇 픽셀뿐이라 황색 인식 0% (4단계 실험)
+    tele: {
+      width: 32,
+      height: 32,
+      fov: 24,               // 수직 화각 (deg)
+      pitchDeg: 3,           // 위로 든 각도 (deg): 신호등 높이를 화면 안에
+    },
     sensorHz: 15,            // 센서 갱신 및 AI 추론 주기 (Hz)
     stackFrames: 3,          // LiDAR/Radar/IMU/내비 벡터를 최근 N개 센서 틱만큼 쌓아 입력 (시간 정보: 접근 속도, 요동)
     lidar: {
@@ -129,13 +137,26 @@ export const CONFIG = {
   data: {
     recordHz: 10,            // 카메라 데이터 기록 주기 (Hz)
     collectTarget: 6000,     // 전문가 데이터 수집 목표량 (프레임)
-    datasetMax: 12000,       // 실험용 AI 데이터셋 최대 크기 (프레임, 메모리 ≈ 12KB/프레임)
+    datasetMax: 12000,       // 실험용 AI 데이터셋 최대 크기 (프레임, 메모리 ≈ 16KB/프레임: 광각+망원 이미지 15KB)
     initialOffsetProb: 0.7,  // 리스폰 시 차선 중심에서 벗어나 출발할 확률
     initialOffsetMax: 1.3,   // 초기 횡방향 오프셋 최대값 (m)
     initialHeadingMax: 0.18, // 초기 헤딩 오차 최대값 (rad)
     noiseProb: 0.35,         // 조향 노이즈(DART) 구간이 시작될 확률(초당)
     noiseSteer: 0.22,        // 조향 노이즈 크기
     noiseDuration: 0.7,      // 노이즈 지속 시간 (s)
+    // DART 차선 복귀 집중 수집 (dartRecovery=true면 위의 무작위 조향 노이즈 대신 사용)
+    //  안전한 일반 차로 주행 중 짧은 조향 외란으로 차선 중심에서 0.35~0.65m 밀어낸 뒤,
+    //  외란 구간은 기록하지 않고 전문가가 중앙으로 되돌리는 복귀 구간만 가중치 2.5로 기록한다.
+    dartRecovery: true,
+    dartSteer: [0.20, 0.32],     // 외란 조향 크기 범위 (정규화 조향)
+    dartPush: [0.6, 1.0],        // 외란 지속 시간 범위 (s)
+    dartDev: [0.35, 0.65],       // 목표 횡방향 이탈 범위 (m): 도달하면 외란 조기 종료
+    dartRecover: [1.5, 2.0],     // 복귀 기록 구간 (s): 최소 1.5초, 횡오차 ≤ 0.10m가 되거나 2.0초가 되면 종료
+    dartRecoverTol: 0.10,        // 복귀 완료 판정 횡오차 (m)
+    dartWeight: 2.5,             // 복귀 구간 프레임 샘플 가중치
+    dartRatio: [0.20, 0.25],     // 전체 기록 중 복귀 샘플 비율 목표 범위 (직진 안정성 보호)
+    dartMinSpeed: 4,             // 외란을 거는 최소 속도 (m/s)
+    dartCooldown: 0.3,           // 복귀 종료 후 다음 외란까지 최소 간격 (s)
     valSplit: 0.15,          // 검증 데이터 비율
     chunkSize: 400,          // IndexedDB 저장 청크 크기 (프레임)
   },
@@ -145,7 +166,15 @@ export const CONFIG = {
     batchSize: 32,           // 배치 크기
     epochs: 6,               // 기본 에포크 수
     steerLossWeight: 2.0,    // 조향 손실 가중치 (가중 MSE)
-    augmentBrightness: 0.25, // 밝기 증강 범위
+    augmentBrightness: 0.15, // 밝기 지터 범위 (±15%, 광각·망원 카메라 공통)
+    augmentContrast: 0.15,   // 대비 지터 범위 (±15%). 좌우 반전은 쓰지 않음(우측통행: 중앙선·갓길 위치가 뒤집힘)
+    rangingNoise: 0.015,     // LiDAR/Radar 입력 가우시안 노이즈 σ (학습 배치에만)
+    bestCheckpoint: true,    // 학습 종료 시 검증 손실이 가장 낮았던 에포크의 가중치로 복원 (과적합 방지)
+    // 신호 분류 손실의 클래스 가중치 [없음, 적색, 황색, 녹색]: 황색(약 5%)이 묻히지 않도록
+    lightClassWeights: [0.5, 2.0, 4.0, 1.0],
+    // 미래 조향 보조 타깃 [0.4초 뒤, 0.8초 뒤] 손실 가중치 (조향 손실 대비)
+    futureSteerWeight: 0.5,
+    steerBlend: 0.15,        // 실제 조향 = 85% 현재 조향 출력 + 15% 0.4초 뒤 예측 조향 (떨림 완화)
     auxLossWeight: 0.25,     // 보조 인지 헤드 손실 가중치: aux × (회귀 MSE + 0.5 × 신호 교차 엔트로피)
     pedalConflictWeight: 0.3, // 가속·제동 동시 출력 페널티 (가속 × 제동)
     longitudinal: 'pedals',  // 종방향 출력: 'pedals' = 페달 직접(BCE) | 'accel' = 원하는 가속도 1개 + 고정 페달 변환 (3단계 실험: 개선 없음 → 선택 사항)

@@ -25,21 +25,22 @@ export class GradCAM {
       this.flat = model.layers.find((l) => l.getClassName() === 'Flatten');
       this.L = L;
       try { L('long_accel'); this.accel = true; } catch { this.accel = false; }   // 가속도 출력 모델 (페달은 고정 변환)
+      try { L('tele_feat'); this.tele = true; } catch { this.tele = false; }      // 망원 카메라 브랜치 (히트맵은 광각 기준)
       this.ok = !!this.flat;
     } catch { this.ok = false; }
     return this.ok;
   }
 
   // cam_conv3 활성화 a3 → 융합 특징 h (모델 그래프와 같은 연산, 드롭아웃은 추론 모드라 생략)
-  _head(a3, r, s) {
+  _head(a3, r, s, t) {
     const L = this.L;
     const x = L('cam_feat').apply(this.flat.apply(a3));
-    const h = L('fusion').apply([x, r, s]);
+    const h = L('fusion').apply(t ? [x, r, s, t] : [x, r, s]);
     return L('fuse_d2').apply(L('fuse_d1').apply(h));
   }
 
   /**
-   * inputs: [카메라 (1,64,64,3), lidar_radar (1,N), 상태 (1,M)] 텐서 (호출자가 정리)
+   * inputs: [카메라 (1,64,64,3), lidar_radar (1,N), 상태 (1,M), 망원 (1,32,32,3)] 텐서 (호출자가 정리)
    * target: 'auto' | 'steer' | 'brake' | 'light'
    * hint: 직전 모델 출력(10차원, 선택). '자동' 대상 결정에 쓰여 GPU 읽기를 한 번으로 줄인다.
    * 반환: { map: Float32Array(h*w) 0~1, h, w, target, label, pos(양의 기울기 대체 여부), out: [조향, 가속, 제동] } 또는 null
@@ -61,14 +62,16 @@ export class GradCAM {
       const a3 = this.trunk.apply(inputs[0]);
       const r = L('rng_d2').apply(L('rng_d1').apply(inputs[1]));
       const s = L('st_d1').apply(inputs[2]);
-      const h0 = this._head(a3, r, s);
+      // 망원 특징 (광각 히트맵 계산에서는 상수 취급)
+      const tl = this.tele ? L('tele_feat').apply(L('tele_flat').apply(L('tele_conv2').apply(L('tele_conv1').apply(inputs[3])))) : null;
+      const h0 = this._head(a3, r, s, tl);
       const pedFrom = (h) => this.accel ? L('pedals').apply([L('long_accel').apply(h), inputs[2]]) : L('pedals').apply(h);
       const steerT = L('steer').apply(h0), pedT = pedFrom(h0), lightT = L('aux_light').apply(h0);
       const outs = tf.concat([steerT, pedT, lightT], 1);                       // [1, 7]
       const sgn = steerT.sign().add(0.5).sign();                                // 0 → +1
       const lk = lightT.argMax(1);
       const f = (a) => {
-        const h = this._head(a, r, s);
+        const h = this._head(a, r, s, tl);
         if (t === 'steer') return L('steer').apply(h).mul(sgn).sum();         // 현재 조향 방향으로 더 꺾게 만드는 근거
         // 제동 근거: 페달 모델은 제동 출력, 가속도 모델은 감속 의도(−가속도; 페달 변환의 0 구간에도 기울기 유지)
         if (t === 'brake') return this.accel ? L('long_accel').apply(h).neg().sum() : L('pedals').apply(h).slice([0, 1], [1, 1]).sum();

@@ -3,7 +3,7 @@
 //
 //  모드
 //   expert  : 전문가 시범 주행 (기록 없음)
-//   collect : 전문가 데이터 수집 (DART 조향 노이즈, 초기 오프셋, NPC 데이터 동시 수집)
+//   collect : 전문가 데이터 수집 (DART 차선 복귀 집중 수집, 초기 오프셋, NPC 데이터 동시 수집)
 //   auto    : 자율주행 (AI 출력만으로 제어, 전문가 개입 없음, 학습 없음)
 //   dagger  : DAgger 반복 학습 주행 (AI 운전 + 전문가는 레이블만 계산 + 사고 피드백)
 //   replay  : 사고 직전 상황 재연 → 전문가 시범 데이터 (DAgger 피드백의 일부)
@@ -16,10 +16,12 @@ import { World } from '../world/world.js';
 import { expertAction, planLaneChange, extractPerceptionLabels } from '../agents/expert.js';
 import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
-import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H } from '../sensors/sensorSuite.js';
+import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H, WIDE_SIZE, TELE_SIZE, TELE_W, TELE_H } from '../sensors/sensorSuite.js';
+import { dartStep, idleKeepProb } from '../agents/dartRecovery.js';
+import { FutureLabeler } from '../ml/futureLabels.js';
 import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
 import { hasAccelHead } from '../ml/models.js';
-import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
+import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_FUT_IDX, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
 import { Dataset, SOURCE } from '../ml/dataset.js';
 import { train } from '../ml/trainer.js';
 import { saveModelVersion, loadModelVersion, listVersions, deleteModelVersion } from '../ml/modelStore.js';
@@ -53,9 +55,11 @@ export class Lab {
     this.nav = new Navigator();
     this.npcCtl = new NPCController();
     this.world.npcController = this.npcCtl;
-    this.aiDS = new Dataset('ai-data', { imgSize: IMG_SIZE, vecDim: VEC_N, outDim: AI_OUT_N, cap: CONFIG.data.datasetMax });
+    this.aiDS = new Dataset('ai-data', { imgSize: IMG_SIZE, teleSize: TELE_SIZE, vecDim: VEC_N, outDim: AI_OUT_N, cap: CONFIG.data.datasetMax });
     this.npcDS = new Dataset('npc-data', { vecDim: NPC_FEAT_N, outDim: 3, cap: CONFIG.npc.datasetMax });
     this.aiModel = createAIModel();
+    this.dartStats = { total: 0, dart: 0 };   // 수집 중 기록 프레임 / DART 복귀 프레임 (비율 20~25% 유지)
+    this.futLabels = new FutureLabeler(this.aiDS, AI_FUT_IDX);   // 미래 조향 레이블(0.4·0.8초 뒤) 채우기
     setInputAblation(CONFIG.train.blockedInputs);   // 새 모델: 베끼기 차단 입력 (설정 기본값)
     this.aiVersion = 0;          // 0 = 무학습 초기 모델
     this.aiFineTunes = 0;        // 저장 후 즉시 교정 학습 횟수
@@ -171,6 +175,8 @@ export class Lab {
     const prev = this.mode;
     this.mode = mode;
     if (mode === 'collect' || prev === 'collect') { this.aiDS.newSegment(); this.npcDS.newSegment(); }
+    if (mode === 'collect' && prev !== 'collect') this.dartStats = { total: 0, dart: 0 };
+    this.futLabels.reset();
     if (AI_MODES.has(mode) || mode === 'collect') {
       this.metrics.reset();
       this.recorder.clear();
@@ -189,6 +195,8 @@ export class Lab {
     }
     if (withNoise && rng.next() < 0.3) opts.speed = 0; // 정지 상태 출발 데이터 확보
     this.world.spawnCar(this.world.ego, opts);
+    this.world.dart = null;          // 진행 중이던 DART 외란·복귀 취소
+    this.futLabels.reset();          // 연속 구간이 끊김 → 대기 중 미래 레이블은 현재 조향 값(기본) 유지
     this.nav.reset();
     this.nav.newTrip(this.world, this.world.ego);
     this.sensors.reset();
@@ -289,16 +297,24 @@ export class Lab {
       const a = expertAction(world, ego);
       this.label = a;
       if (sensorTick) this.perc = extractPerceptionLabels(world, ego, a.obstacles);
-      let steer = a.steer;
-      if (mode === 'collect') steer += this._dartNoise(ego.id, dt);
+      let steer = a.steer, dr = null;
+      if (mode === 'collect') {
+        // DART 차선 복귀: 외란(밀어내기) 중에는 기록하지 않고, 복귀 구간만 가중 기록
+        if (CONFIG.data.dartRecovery) { dr = dartStep(world, ego, a, dt, this.dartStats); steer += dr.steerAdd; }
+        else steer += this._dartNoise(ego.id, dt);
+      }
       ego.controls = { steer, throttle: a.throttle, brake: a.brake };
       ego.driver = 'expert';
+      this._fillFuture(world.time, a.steer);
       // 정지 대기 중 중복 프레임은 일부만 기록 (데이터 불균형 완화)
-      const idle = ego.v < 0.2 && a.brake > 0.2 && rng.next() > 0.25;
-      if (recordTick && !idle && (mode === 'collect' || mode === 'replay') && obs) {
+      //  정지 유지 중 전문가 제동은 약 0.08이라 예전 조건(제동 > 0.2)은 실제로 걸리지 않았음 → '정지 + 가속 없음'으로 판정
+      const idle = ego.v < 0.2 && a.throttle < 0.02 && rng.next() > (mode === 'collect' ? idleKeepProb(this.dartStats) : 0.25);
+      if (recordTick && !idle && (mode === 'collect' || mode === 'replay') && obs && (!dr || dr.record)) {
         const src = mode === 'replay' ? SOURCE.REPLAY : SOURCE.EXPERT;
-        const w = mode === 'replay' ? 2.0 : (a.brake > 0.05 ? 1.5 : 1.0);
-        this.aiDS.add(obs.image, obs.vec, [a.steer, a.throttle, a.brake, ...this.perc], w, src);
+        const w = mode === 'replay' ? 2.0 : dr && dr.weight ? dr.weight : (a.brake > 0.05 ? 1.5 : 1.0);
+        const i = this.aiDS.add(obs.image, obs.vec, this._y(a, this.perc), w, src);
+        this._queueFuture(i, world.time);
+        if (mode === 'collect') { this.dartStats.total++; if (dr && dr.dart) this.dartStats.dart++; }
         if (mode === 'replay') this.replayAdded.push(this.aiDS.count - 1);
       }
     } else {
@@ -312,6 +328,7 @@ export class Lab {
         this.label = expertAction(world, ego);
         const L = this.label;
         this.perc = extractPerceptionLabels(world, ego, L.obstacles);
+        this._fillFuture(world.time, L.steer);
         if (L.lead) this.metrics.addGap(L.lead.gap);
         this.recorder.push({
           t: world.time, img: obs.image.slice(), vec: obs.vec.slice(),
@@ -322,7 +339,9 @@ export class Lab {
         });
         if (mode === 'dagger' && recordTick) this._daggerRecord(obs, L);
       }
-      ego.controls = { steer: this.aiOut[0], throttle: this.aiOut[1], brake: this.aiOut[2] };
+      // 조향 = 85% 현재 조향 출력 + 15% 0.4초 뒤 예측 조향 (프레임 간 조향 떨림 완화). 신경망 출력만 사용
+      const o = this.aiOut, bl = o.length > AI_FUT_IDX ? CONFIG.train.steerBlend : 0;
+      ego.controls = { steer: (1 - bl) * o[0] + bl * (o[AI_FUT_IDX] || 0), throttle: o[1], brake: o[2] };
       ego.driver = 'ai';
       this.recorder.maybeSnapshot(world, this.nav);
     }
@@ -351,6 +370,12 @@ export class Lab {
     }
     if (mode === 'dagger') this.daggerTime = (this.daggerTime || 0) + dt;
   }
+
+  // 정답 레이블 12차원: [조향, 가속, 제동, 보조 인지 7, 0.4초 뒤 조향, 0.8초 뒤 조향]
+  //  미래 조향은 일단 현재 조향으로 채우고, 시간이 흐른 뒤 실제 전문가 조향으로 덮어쓴다 (_fillFuture)
+  _y(a, perc) { return [a.steer, a.throttle, a.brake, ...perc, a.steer, a.steer]; }
+  _queueFuture(i, t) { this.futLabels.queue(i, t); }
+  _fillFuture(now, steer) { this.futLabels.fill(now, steer); }
 
   _dartNoise(id, dt) {
     let n = this.noise.get(id) || { t: 0, v: 0 };
@@ -386,7 +411,8 @@ export class Lab {
     const a = this.aiOut;
     const dis = Math.abs(a[0] - L.steer) + Math.abs(a[1] - L.throttle) * 0.5 + Math.abs(a[2] - L.brake);
     if (dis > CONFIG.dagger.disagreeThreshold || rng.next() < CONFIG.dagger.keepRandomProb) {
-      this.aiDS.add(obs.image, obs.vec, [L.steer, L.throttle, L.brake, ...this.perc], Math.min(3, 1 + 2 * dis), SOURCE.DAGGER);
+      const i = this.aiDS.add(obs.image, obs.vec, this._y(L, this.perc), Math.min(3, 1 + 2 * dis), SOURCE.DAGGER);
+      this._queueFuture(i, this.world.time);
       this.daggerAdded++;
     }
   }
@@ -447,8 +473,11 @@ export class Lab {
     }
     const added = [];
     if (learn) {
-      for (const f of inc.frames) {
-        this.aiDS.add(f.img, f.vec, f.label, CONFIG.feedback.incidentWeight, SOURCE.INCIDENT);
+      // 미래 조향 레이블: 기록된 연속 프레임에서 0.4초·0.8초 뒤 전문가 조향 (없으면 현재 값)
+      const fr = inc.frames, futAt = (j, dtF) => { for (let k = j + 1; k < fr.length; k++) if (fr[k].t >= fr[j].t + dtF - 1e-6) return fr[k].label[0]; return fr[j].label[0]; };
+      for (let j = 0; j < fr.length; j++) {
+        const f = fr[j];
+        this.aiDS.add(f.img, f.vec, [...f.label.slice(0, AI_FUT_IDX), futAt(j, 0.4), futAt(j, 0.8)], CONFIG.feedback.incidentWeight, SOURCE.INCIDENT);
         added.push(this.aiDS.count - 1);
       }
       inc.framesAdded = added.length;
@@ -525,23 +554,27 @@ export class Lab {
   }
   predictLegacy(obs) {
     return tf.tidy(() => {
-      const img = tf.tensor4d(Float32Array.from(obs.image), [1, IMG_H, IMG_W, 3]).div(255);
+      const img = tf.tensor4d(Float32Array.from(obs.image.subarray(0, WIDE_SIZE)), [1, IMG_H, IMG_W, 3]).div(255);
+      const tele = tf.tensor4d(Float32Array.from(obs.image.subarray(WIDE_SIZE)), [1, TELE_H, TELE_W, 3]).div(255);
       const vec = maskedVec(obs.vec);
       const r = tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]);
       const s = tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN]);
-      const out = this.aiModel.predict([img, r, s]);
+      const out = this.aiModel.predict([img, r, s, tele]);
       return Array.from(out.dataSync());
     });
   }
 
   // (실험) 경량 추론 경로: predict()의 입력 검증/배치 분할 오버헤드 없이 그래프 실행
   _inputs(obs) { return this._inputsFrom(obs.image, obs.vec); }
+  // 관측 이미지 [광각 | 망원] → 모델 입력 4개 [광각, LiDAR/Radar, 상태, 망원]
   _inputsFrom(image, vec) {
     vec = maskedVec(vec);
-    if (!this._imgBuf) this._imgBuf = new Float32Array(IMG_H * IMG_W * 3);
-    const f = this._imgBuf, k = 1 / 255;
+    if (!this._imgBuf) { this._imgBuf = new Float32Array(WIDE_SIZE); this._teleBuf = new Float32Array(TELE_SIZE); }
+    const f = this._imgBuf, ft = this._teleBuf, k = 1 / 255;
     for (let i = 0; i < f.length; i++) f[i] = image[i] * k;
-    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN])];
+    for (let i = 0; i < ft.length; i++) ft[i] = image[WIDE_SIZE + i] * k;
+    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN]),
+      tf.tensor4d(ft, [1, TELE_H, TELE_W, 3])];
   }
   // Grad-CAM 히트맵 (표시용 분석, 제어에 영향 없음)
   saliencyFor(image, vec, target = 'auto', hint = null) {
@@ -630,20 +663,22 @@ export class Lab {
         shouldStop: () => this.stopTraining,
       });
       if (!res.history.length) throw new Error('학습이 중단되었습니다');
-      const last = res.history[res.history.length - 1];
+      // 저장되는 가중치 = 검증 손실이 가장 낮았던 에포크 (과적합 방지 복원). 기록 지표도 그 에포크 기준
+      const last = res.bestEpoch ? res.history[res.bestEpoch - 1] : res.history[res.history.length - 1];
       this.state.round++;
       const entry = await saveModelVersion('ai', this.aiModel, {
         samples: this.aiDS.count, sources: this.aiDS.sourceCounts(), epochs: res.history.length,
         train: last.train, val: last.val, valCtrl: last.valCtrl, lightAcc: last.lightAcc, laneMAE: last.laneMAE,
         parent, round: this.state.round, feedbackTunes: this.aiFineTunes, note, format: AI_MODEL_FORMAT,
         blockedInputs: getInputAblation(), pedalLoss: CONFIG.train.pedalLoss, longitudinal: hasAccelHead(this.aiModel) ? 'accel' : 'pedals',
+        bestEpoch: res.bestEpoch, restoredFrom: res.restored,
       });
       for (const h of this.state.lossHistory) if (h.model === 'ai' && h.version === tag) h.version = entry.version;
       this.aiVersion = entry.version; this.aiFineTunes = 0;
       this.state.currentAI = entry.version;
       const ds = await this.aiDS.save();
       await this.saveState();
-      this.notify(`AI 모델 v${entry.version} 저장 완료 (train ${last.train.toFixed(4)} / val ${last.val.toFixed(4)}), 데이터 ${ds.count}프레임 저장`, 'ok');
+      this.notify(`AI 모델 v${entry.version} 저장 완료 (train ${last.train.toFixed(4)} / val ${last.val.toFixed(4)}${res.restored ? `, 최적 검증 에포크 ${res.restored}/${res.history.length}로 복원` : ''}), 데이터 ${ds.count}프레임 저장`, 'ok');
       result = entry;
     } catch (e) {
       this.notify('AI 학습 실패: ' + e.message, 'err');

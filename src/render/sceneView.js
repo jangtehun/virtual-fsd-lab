@@ -43,6 +43,13 @@ export class SceneView {
     this.sensorRT = new THREE.WebGLRenderTarget(cc.width, cc.height, { depthBuffer: true });
     this.sensorRT.texture.colorSpace = THREE.SRGBColorSpace; // 메인 화면과 같은 감마로 (실제 카메라처럼)
     this.sensorBuf = new Uint8Array(cc.width * cc.height * 4);
+    // 망원 카메라: 같은 장착 위치, 좁은 화각·약간 위로 → 원거리 신호등 확대
+    const tc = CONFIG.sensors.tele;
+    this.teleCam = new THREE.PerspectiveCamera(tc.fov, tc.width / tc.height, 0.3, 160);
+    this.teleCam.layers.set(0);
+    this.teleRT = new THREE.WebGLRenderTarget(tc.width, tc.height, { depthBuffer: true });
+    this.teleRT.texture.colorSpace = THREE.SRGBColorSpace;
+    this.teleBuf = new Uint8Array(tc.width * tc.height * 4);
 
     this.scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x111111, 1.4));
     const sun = new THREE.DirectionalLight(0xffffff, 1.3);
@@ -533,14 +540,18 @@ export class SceneView {
     this.renderer.render(this.scene, this.camera);
   }
 
-  // 실험용 차량 전방 카메라 렌더 → RGB Uint8Array (행 0 = 이미지 상단)
+  // 실험용 차량 전방 카메라 렌더 → RGB Uint8Array [광각 W×H×3 | 망원 TW×TH×3] (각각 행 0 = 이미지 상단)
   renderSensorCamera(ego, out) {
-    const cc = CONFIG.sensors.camera;
+    const cc = CONFIG.sensors.camera, tc = CONFIG.sensors.tele;
     const c = Math.cos(ego.h), s = Math.sin(ego.h);
     const fx = ego.x + c * (ego.hl + 0.1), fz = ego.z + s * (ego.hl + 0.1);
-    this.sensorCam.position.set(fx, cc.mountHeight, fz);
-    const pitch = (cc.pitchDeg * Math.PI) / 180;
-    this.sensorCam.lookAt(fx + c * 10, cc.mountHeight + Math.tan(pitch) * 10, fz + s * 10);
+    const aim = (cam, pitchDeg) => {
+      cam.position.set(fx, cc.mountHeight, fz);
+      const pitch = (pitchDeg * Math.PI) / 180;
+      cam.lookAt(fx + c * 10, cc.mountHeight + Math.tan(pitch) * 10, fz + s * 10);
+    };
+    aim(this.sensorCam, cc.pitchDeg);
+    aim(this.teleCam, tc.pitchDeg);
     // 시각화용 오버레이/자차 메시는 센서에 보이지 않도록 숨김
     const egoMesh = this.egoMesh;
     const wasVis = egoMesh ? egoMesh.visible : false;
@@ -550,19 +561,25 @@ export class SceneView {
     this.renderer.setRenderTarget(this.sensorRT);
     this.renderer.render(this.scene, this.sensorCam);
     this.renderer.readRenderTargetPixels(this.sensorRT, 0, 0, cc.width, cc.height, this.sensorBuf);
+    this.renderer.setRenderTarget(this.teleRT);
+    this.renderer.render(this.scene, this.teleCam);
+    this.renderer.readRenderTargetPixels(this.teleRT, 0, 0, tc.width, tc.height, this.teleBuf);
     this.renderer.setRenderTarget(null);
     this.scene.fog = fog;
     if (egoMesh) egoMesh.visible = wasVis;
-    const W = cc.width, H = cc.height;
-    out = out || new Uint8Array(W * H * 3);
-    for (let y = 0; y < H; y++) {
-      const srcRow = (H - 1 - y) * W * 4, dstRow = y * W * 3;
-      for (let x = 0; x < W; x++) {
-        out[dstRow + x * 3] = this.sensorBuf[srcRow + x * 4];
-        out[dstRow + x * 3 + 1] = this.sensorBuf[srcRow + x * 4 + 1];
-        out[dstRow + x * 3 + 2] = this.sensorBuf[srcRow + x * 4 + 2];
+    out = out || new Uint8Array((cc.width * cc.height + tc.width * tc.height) * 3);
+    const copy = (src, W, H, off) => {
+      for (let y = 0; y < H; y++) {
+        const srcRow = (H - 1 - y) * W * 4, dstRow = off + y * W * 3;
+        for (let x = 0; x < W; x++) {
+          out[dstRow + x * 3] = src[srcRow + x * 4];
+          out[dstRow + x * 3 + 1] = src[srcRow + x * 4 + 1];
+          out[dstRow + x * 3 + 2] = src[srcRow + x * 4 + 2];
+        }
       }
-    }
+    };
+    copy(this.sensorBuf, cc.width, cc.height, 0);
+    copy(this.teleBuf, tc.width, tc.height, cc.width * cc.height * 3);
     return out;
   }
 

@@ -22,7 +22,10 @@ export const RANGING_IN = RANGING_N * STACK;              // 모델 입력 'lida
 export const STATE_IN = STATE_N * STACK;                  // 모델 입력 'gps_imu_nav' 차원
 export const VEC_N = RANGING_IN + STATE_IN;
 export const SPEED_IDX = RANGING_IN;                      // 현재 프레임 속도 특징 위치 (학습 가중치 계산용)
-export const IMG_W = S.camera.width, IMG_H = S.camera.height, IMG_SIZE = IMG_W * IMG_H * 3;
+export const IMG_W = S.camera.width, IMG_H = S.camera.height, WIDE_SIZE = IMG_W * IMG_H * 3;
+// 망원 카메라 (신호등 전용 확대 시야). 관측 이미지 버퍼 = [광각 RGB | 망원 RGB] 이어 붙임
+export const TELE_W = S.tele.width, TELE_H = S.tele.height, TELE_SIZE = TELE_W * TELE_H * 3;
+export const IMG_SIZE = WIDE_SIZE + TELE_SIZE;
 
 export const STATE_LABELS = [
   '속도', '조향각', '요레이트', '종가속도', '횡가속도', 'GPS x', 'GPS z',

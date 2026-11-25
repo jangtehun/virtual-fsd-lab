@@ -52,6 +52,10 @@ small { color: var(--dim); }
 .panel h3 { margin: 0 0 6px; font-size: 12px; color: var(--dim); font-weight: 600; text-transform: none; }
 .panel.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #camCanvas { image-rendering: pixelated; width: 168px; height: 168px; display: block; margin: 0 auto; border: 1px solid var(--line); }
+.camrow { display: flex; gap: 8px; justify-content: center; align-items: flex-start; }
+.camrow #camCanvas { margin: 0; }
+.telebox { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#teleCanvas { image-rendering: pixelated; width: 84px; height: 84px; display: block; border: 1px solid var(--line); }
 .hint { margin: 4px 0 0; color: var(--dim); font-size: 11px; text-align: center; }
 .drive { display: flex; align-items: center; gap: 6px; }
 .pedals { flex: 1; display: flex; flex-direction: column; gap: 8px; }
@@ -207,7 +211,7 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
       <aside id="sensors">
         <div class="panel">
           <h3>AI 카메라 시야 <small id="camInfo"></small></h3>
-          <canvas id="camCanvas" width="168" height="168"></canvas>
+          <div class="camrow"><canvas id="camCanvas" width="168" height="168"></canvas><div class="telebox"><canvas id="teleCanvas" width="84" height="84" title="망원 카메라 (화각 24°, 신호등·원거리 확대) — AI 입력"></canvas><small>망원 32×32</small></div></div>
           <div class="salctl">
             <label title="Grad-CAM: 선택한 판단(조향·제동·신호 인식)에 가장 크게 기여한 카메라 영역"><input type="checkbox" id="salOn" checked> AI 시선 히트맵</label>
             <select id="salTarget" title="히트맵으로 설명할 AI 출력">

@@ -396,6 +396,7 @@ export class World {
       hazards: structuredClone(this.hazards),
       peds: structuredClone(this.peds),
       cars: this.cars.map((c) => structuredClone(c)),
+      dart: this.dart ? structuredClone(this.dart) : null,   // DART 외란·복귀 상태 (수집 모드)
     };
   }
   restore(snap) {
@@ -407,6 +408,7 @@ export class World {
     const cars = snap.cars.map((c) => structuredClone(c));
     this.cars = cars;
     this.ego = cars.find((c) => c.kind === 'ego');
+    this.dart = snap.dart ? structuredClone(snap.dart) : null;
     this.events = [];
   }
 }

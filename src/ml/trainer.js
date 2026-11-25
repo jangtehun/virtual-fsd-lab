@@ -2,18 +2,23 @@
 //  학습 루프 (실제 가중치 업데이트: Adam + 가중 MSE)
 //  - 손실은 N배치마다 한 번만 읽어 GPU 동기화를 줄이고, 그때 브라우저에 제어권을 돌려준다.
 //  - Train / Validation 손실을 분리해 기록한다.
-//  - 실험용 AI: 제어 가중 MSE + 보조 인지 손실(회귀 MSE + 신호 교차 엔트로피) + 가속·제동 동시 출력 페널티
+//  - 실험용 AI: 제어 손실 + 보조 인지 손실(회귀 MSE + 클래스 가중 신호 교차 엔트로피) + 미래 조향 MSE
+//              + 가속·제동 동시 출력 페널티
+//  - 증강: 광각·망원 밝기·대비 지터 ±15%, LiDAR/Radar 가우시안 노이즈 (좌우 반전 없음: 우측통행 보존)
+//  - 학습이 끝나면 검증 손실이 가장 낮았던 에포크의 가중치로 복원 (과적합 방지)
 // ============================================================================
 import * as tf from '@tensorflow/tfjs';
 import { maskVecInPlace } from './ablation.js';
 import { CONFIG } from '../config.js';
 import { rng } from '../util/math.js';
-import { IMG_W, IMG_H, RANGING_IN, VEC_N, SPEED_IDX } from '../sensors/sensorSuite.js';
-import { AI_CTRL_N, AI_AUX_REG_N, AI_LIGHT_N, hasAccelHead } from './models.js';
+import { IMG_W, IMG_H, TELE_W, TELE_H, RANGING_IN, VEC_N, SPEED_IDX } from '../sensors/sensorSuite.js';
+import { AI_CTRL_N, AI_AUX_REG_N, AI_LIGHT_N, AI_FUT_IDX, AI_FUT_N, hasAccelHead } from './models.js';
 
 function makeBuffers(dataset, B) {
+  const tele = dataset.teleSize || 0;
   return {
-    img: dataset.imgSize ? new Float32Array(B * dataset.imgSize) : null,
+    img: dataset.imgSize ? new Float32Array(B * (dataset.imgSize - tele)) : null,
+    tele: tele ? new Float32Array(B * tele) : null,
     vec: new Float32Array(B * dataset.vecDim),
     y: new Float32Array(B * dataset.outDim),
     w: new Float32Array(B),
@@ -29,6 +34,7 @@ function toInputs(kind, buf, B) {
     const r = v.slice([0, 0], [B, RANGING_IN]);
     const s = v.slice([0, RANGING_IN], [B, VEC_N - RANGING_IN]);
     v.dispose();
+    if (buf.tele) return [img, r, s, tf.tensor4d(buf.tele.subarray(0, B * TELE_W * TELE_H * 3), [B, TELE_H, TELE_W, 3])];
     return [img, r, s];
   }
   return [tf.tensor2d(buf.vec.subarray(0, B * buf.vec.length / buf.w.length), [B, buf.vec.length / buf.w.length])];
@@ -81,17 +87,25 @@ export function lossParts(pred, y, steerW, mode = 'mse') {
   const pr = pred.slice([0, AI_CTRL_N], [B, AI_AUX_REG_N]), yr = y.slice([0, AI_CTRL_N], [B, AI_AUX_REG_N]);
   const pl = pred.slice([0, AI_CTRL_N + AI_AUX_REG_N], [B, AI_LIGHT_N]), yl = y.slice([0, AI_CTRL_N + AI_AUX_REG_N], [B, AI_LIGHT_N]);
   const reg = tf.mean(tf.square(tf.sub(pr, yr)), 1);
-  const ce = tf.neg(tf.sum(tf.mul(yl, tf.log(tf.clipByValue(pl, 1e-7, 1))), 1));
-  return { ctrl, pedal, aux: tf.add(reg, tf.mul(ce, 0.5)) };
+  // 신호 분류: 클래스 가중 교차 엔트로피 (정답 클래스의 가중치를 곱함 → 드문 황색 신호가 묻히지 않게)
+  const lw = tf.sum(tf.mul(yl, tf.tensor1d(CONFIG.train.lightClassWeights || [1, 1, 1, 1])), 1);
+  const ce = tf.neg(tf.sum(tf.mul(yl, tf.log(tf.clipByValue(pl, 1e-7, 1))), 1)).mul(lw);
+  // 미래 조향 [0.4초, 0.8초 뒤]: 조향과 같은 척도의 MSE
+  let fut = null;
+  if (outDim >= AI_FUT_IDX + AI_FUT_N && y.shape[1] >= AI_FUT_IDX + AI_FUT_N) {
+    fut = tf.mean(tf.square(tf.sub(pred.slice([0, AI_FUT_IDX], [B, AI_FUT_N]), y.slice([0, AI_FUT_IDX], [B, AI_FUT_N]))), 1).mul(steerW / (steerW + 2));
+  }
+  return { ctrl, pedal, aux: tf.add(reg, tf.mul(ce, 0.5)), fut };
 }
 // 학습 손실: 제어 + aux 가중치 × 보조 + 페달 페널티 (AI만), 샘플 가중치(사고/교정 데이터 우선) 적용
 // 손실 방식: 가속도 출력 모델 → 'accel', 페달 출력 모델 → 설정(pedalLoss), NPC 모델은 기존 MSE 유지
 export function lossModeFor(model, kind) { return kind !== 'ai' ? 'mse' : hasAccelHead(model) ? 'accel' : CONFIG.train.pedalLoss; }
 function weightedLoss(pred, y, w, steerW, kind, mode = 'mse') {
-  const { ctrl, pedal, aux } = lossParts(pred, y, steerW, mode);
+  const { ctrl, pedal, aux, fut } = lossParts(pred, y, steerW, mode);
   let per = ctrl;
   if (kind === 'ai') {
     if (aux) per = tf.add(per, tf.mul(aux, CONFIG.train.auxLossWeight));
+    if (fut) per = tf.add(per, tf.mul(fut, CONFIG.train.futureSteerWeight));
     per = tf.add(per, tf.mul(pedal, CONFIG.train.pedalConflictWeight));
   }
   const wn = w ? tf.div(w, tf.mean(w).add(1e-6)) : null;
@@ -118,7 +132,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
   const idx = indices.length > max ? shuffle(indices.slice()).slice(0, max) : indices;
   const B = Math.min(128, Math.max(32, CONFIG.train.batchSize * 4)), od = dataset.outDim;   // 모바일(배치 16)은 64로 메모리 절약
   const buf = makeBuffers(dataset, B);
-  const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0, steerSE: 0, brakeSE: 0, thrSE: 0, aSE: 0, aY: 0, aY2: 0, bP: 0, bP2: 0, bY: 0, bY2: 0, conf: Array.from({ length: AI_LIGHT_N }, () => new Array(AI_LIGHT_N).fill(0)) };
+  const acc = { futSE: 0, futN: 0, total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0, steerSE: 0, brakeSE: 0, thrSE: 0, aSE: 0, aY: 0, aY2: 0, bP: 0, bP2: 0, bY: 0, bY2: 0, conf: Array.from({ length: AI_LIGHT_N }, () => new Array(AI_LIGHT_N).fill(0)) };
   for (let i = 0; i < idx.length; i += B) {
     const part = idx.slice(i, i + B), n = part.length;
     dataset.fillBatch(part, buf, 0);
@@ -142,6 +156,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
         acc.lightOk += pm === ym ? 1 : 0; acc.lightN++; acc.conf[ym][pm]++;
         acc.steerSE += (p[o] - buf.y[o]) ** 2; acc.brakeSE += (p[o + 2] - buf.y[o + 2]) ** 2; acc.thrSE += (p[o + 1] - buf.y[o + 1]) ** 2;
         { const V = CONFIG.vehicle, ap = p[o + 1] * V.maxAccel - p[o + 2] * V.maxBrake, ay = buf.y[o + 1] * V.maxAccel - buf.y[o + 2] * V.maxBrake; acc.aSE += (ap - ay) ** 2; acc.aY += ay; acc.aY2 += ay * ay; }
+        if (od >= AI_FUT_IDX + AI_FUT_N) { acc.futSE += (p[o + AI_FUT_IDX] - buf.y[o + AI_FUT_IDX]) ** 2; acc.futN++; }
         acc.bP += p[o + 2]; acc.bP2 += p[o + 2] ** 2; acc.bY += buf.y[o + 2]; acc.bY2 += buf.y[o + 2] ** 2;
         acc.laneAE += Math.abs(p[o + 3] - buf.y[o + 3]) * 1.5 * CONFIG.road.laneWidth * 0.5;   // m 단위로 환산
         acc.ttcAE += Math.abs(p[o + 5] - buf.y[o + 5]);
@@ -157,6 +172,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
     steerMSE: acc.lightN ? acc.steerSE / acc.lightN : null, brakeMSE: acc.lightN ? acc.brakeSE / acc.lightN : null,
     lightConf: acc.lightN ? acc.conf : null,   // [정답][예측]
     throttleMSE: acc.lightN ? acc.thrSE / acc.lightN : null,
+    futSteerMSE: acc.futN ? acc.futSE / acc.futN : null,           // 0.4초 뒤 조향 예측 오차
     // 순 가속 요구량(m/s²) 오차와 설명력 R² (0 = 평균만 맞히는 수준, 1 = 완벽)
     accelRMSE: acc.lightN ? Math.sqrt(acc.aSE / acc.lightN) : null,
     accelR2: acc.lightN ? 1 - (acc.aSE / acc.lightN) / Math.max(1e-9, acc.aY2 / acc.lightN - (acc.aY / acc.lightN) ** 2) : null,
@@ -183,7 +199,18 @@ export async function train(opts) {
   const { train: trainIdx, val: valIdx } = dataset.splitIndices();
   if (trainIdx.length < B) { optimizer.dispose(); throw new Error(`학습 데이터 부족 (${trainIdx.length}개). 최소 ${B}개 이상 필요`); }
   const buf = makeBuffers(dataset, B);
-  const bright = kind === 'ai' ? CONFIG.train.augmentBrightness : 0;
+  const aug = kind === 'ai' ? { brightness: CONFIG.train.augmentBrightness, contrast: CONFIG.train.augmentContrast || 0 } : 0;
+  const rNoise = kind === 'ai' ? CONFIG.train.rangingNoise || 0 : 0;
+  // 최적 검증 체크포인트: 에포크마다 같은 검증 부분집합으로 비교 (무작위 부분집합이면 선택이 잡음에 좌우됨)
+  const useBest = !opts.skipVal && epochs > 1 && CONFIG.train.bestCheckpoint && valIdx.length > 0;
+  const valMax = CONFIG.train.valMaxSamples;
+  let valSub = valIdx;
+  if (valIdx.length > valMax) {
+    let sd = 1234567; const r01 = () => ((sd = (sd * 1103515245 + 12345) >>> 0) / 4294967296);
+    valSub = valIdx.slice(); for (let i = valSub.length - 1; i > 0; i--) { const j = Math.floor(r01() * (i + 1)); [valSub[i], valSub[j]] = [valSub[j], valSub[i]]; }
+    valSub = valSub.slice(0, valMax);
+  }
+  let best = { val: Infinity, epoch: 0, weights: null };
   const history = [];
   const focus = opts.focusIdx && opts.focusIdx.length ? opts.focusIdx : null;
   const focusN = focus ? Math.max(1, Math.round(B * (opts.focusFrac ?? 0.4))) : 0;
@@ -211,7 +238,10 @@ export async function train(opts) {
         for (let k = focusN; k < B; k++) part.push(order[(b * B + k) % order.length]);
       } else part = order.slice(b * B, b * B + B);
       if (part.length < B) break;
-      dataset.fillBatch(part, buf, bright);
+      dataset.fillBatch(part, buf, aug);
+      if (rNoise) {   // LiDAR/Radar 입력(3프레임 모두)에 미세 가우시안 노이즈
+        for (let b2 = 0; b2 < B; b2++) { const o = b2 * VEC_N; for (let q = 0; q < RANGING_IN; q++) buf.vec[o + q] += rng.gauss() * rNoise; }
+      }
       if (kind === 'ai') balanceWeights(buf, B);
       const lossT = tf.tidy(() => {
         const xs = toInputs(kind, buf, B);
@@ -231,7 +261,12 @@ export async function train(opts) {
     }
     if (pend.length) await flush();
     if (!cnt) break;
-    const ev = opts.skipVal ? { total: NaN } : await evaluateLoss(model, kind, dataset, valIdx, steerW);
+    const ev = opts.skipVal ? { total: NaN } : await evaluateLoss(model, kind, dataset, valSub, steerW);
+    if (useBest && ev.total < best.val) {
+      // 새 최저 검증 손실 → 가중치 백업 (이전 백업은 해제)
+      if (best.weights) best.weights.forEach((w) => w.dispose());
+      best = { val: ev.total, epoch: ep + 1, weights: model.getWeights().map((w) => w.clone()) };
+    }
     const rec = { epoch: ep + 1, train: sum / cnt, val: ev.total, nTrain: trainIdx.length, nVal: valIdx.length };
     if (ev.ctrl !== undefined) rec.valCtrl = ev.ctrl;
     if (ev.lightAcc !== undefined && ev.lightAcc !== null) Object.assign(rec, { lightAcc: ev.lightAcc, laneMAE: ev.laneMAE, ttcMAE: ev.ttcMAE });
@@ -239,5 +274,10 @@ export async function train(opts) {
     if (opts.onEpoch) opts.onEpoch(rec);
   }
   optimizer.dispose();
-  return { history, stopped, nTrain: trainIdx.length, nVal: valIdx.length };
+  let restored = null;
+  if (best.weights) {
+    if (history.length && best.epoch !== history[history.length - 1].epoch) { model.setWeights(best.weights); restored = best.epoch; }
+    best.weights.forEach((w) => w.dispose());
+  }
+  return { history, stopped, nTrain: trainIdx.length, nVal: valIdx.length, bestEpoch: best.epoch || null, restored };
 }

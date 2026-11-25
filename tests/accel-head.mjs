@@ -5,7 +5,7 @@ import * as tf from '@tensorflow/tfjs';
 import { accelToPedals } from '../src/agents/expert.js';
 import { createAIModel, AccelToPedals, pedalsToAccel, ACCEL_SCALE, hasAccelHead, AI_OUT_N } from '../src/ml/models.js';
 import { lossParts, lossModeFor } from '../src/ml/trainer.js';
-import { IMG_W, IMG_H, RANGING_IN, STATE_IN } from '../src/sensors/sensorSuite.js';
+import { IMG_W, IMG_H, RANGING_IN, STATE_IN, TELE_W, TELE_H } from '../src/sensors/sensorSuite.js';
 import { CONFIG } from '../src/config.js';
 await tf.setBackend('cpu');
 let ok = true;
@@ -27,7 +27,7 @@ check(inv < 1e-4, `역변환 pedalsToAccel 일치 (최대 오차 ${inv.toExponen
 CONFIG.train.longitudinal = 'accel';   // 기본값은 'pedals' — 이 테스트는 가속도 헤드 구조를 검증
 const m = createAIModel();
 check(hasAccelHead(m) && m.outputs[0].shape[1] === AI_OUT_N && lossModeFor(m, 'ai') === 'accel', `가속도 헤드 모델 (출력 ${m.outputs[0].shape[1]}차원, 손실 '${lossModeFor(m, 'ai')}')`);
-const xs = [tf.randomUniform([4, IMG_H, IMG_W, 3]), tf.randomUniform([4, RANGING_IN]), tf.randomUniform([4, STATE_IN])];
+const xs = [tf.randomUniform([4, IMG_H, IMG_W, 3]), tf.randomUniform([4, RANGING_IN]), tf.randomUniform([4, STATE_IN]), tf.randomUniform([4, TELE_H, TELE_W, 3])];
 const y0 = m.predict(xs).dataSync();
 let saved; await m.save(tf.io.withSaveHandler(async (a) => { saved = a; return { modelArtifactsInfo: { dateSaved: new Date(), modelTopologyType: 'JSON' } }; }));
 const m2 = await tf.loadLayersModel(tf.io.fromMemory(saved));

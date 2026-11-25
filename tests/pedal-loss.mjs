@@ -43,4 +43,24 @@ const want = Array.from({ length: STACK }, (_, k) => RANGING_IN + k * STATE_N + 
 check(getInputAblation().join() === 'accelHist' && zeros.join() === want.join(), `기본 차단 입력 accelHist → 인덱스 ${zeros.join(',')} 만 0`);
 setInputAblation([]);
 check(maskedVec(new Float32Array(VEC_N).fill(1)).every((x) => x === 1), '가림 해제 시 입력 그대로');
+// 신호 분류 클래스 가중치: 같은 예측 확률(정답 클래스 0.25)이면 손실 비 = 가중치 비 [없음 0.5, 적 2, 황 4, 녹 1]
+{
+  const auxOf = (cls) => tf.tidy(() => {
+    const yl = [0, 0, 0, 0]; yl[cls] = 1;
+    const p = tf.tensor2d([[0, 0, 0, 0, 0, 0, 0.25, 0.25, 0.25, 0.25, 0, 0]]), y = tf.tensor2d([[0, 0, 0, 0, 0, 0, ...yl, 0, 0]]);
+    return lossParts(p, y, 2, 'bce').aux.dataSync()[0];
+  });
+  const L = [0, 1, 2, 3].map(auxOf), W = CONFIG.train.lightClassWeights;
+  check(L.every((v, i) => Math.abs(v / L[3] - W[i] / W[3]) < 1e-4), `신호 손실 클래스 가중치 (없음/적/황/녹 = ${L.map((v) => v.toFixed(3)).join(' / ')}, 설정 ${W.join('/')})`);
+}
+// 미래 조향 손실: 미래 조향만 틀리면 fut > 0, 제어 손실은 0
+{
+  const r = tf.tidy(() => {
+    const p = tf.tensor2d([[0.1, 0.5, 0, 0, 0, 0, 1, 0, 0, 0, 0.4, 0.4]]), y = tf.tensor2d([[0.1, 0.5, 0, 0, 0, 0, 1, 0, 0, 0, 0.1, 0.2]]);
+    const lp = lossParts(p, y, 2, 'bce');
+    return [lp.fut.dataSync()[0], lp.ctrl.dataSync()[0]];
+  });
+  const want = ((0.3 ** 2 + 0.2 ** 2) / 2) * (2 / 4);
+  check(Math.abs(r[0] - want) < 1e-6 && r[1] < 1e-3, `미래 조향 손실 = 평균 제곱 오차 × 조향 비중 (${r[0].toFixed(4)}, 기대 ${want.toFixed(4)})`);
+}
 console.log(ok ? '제동 손실 검증 통과' : '제동 손실 검증 실패'); process.exit(ok ? 0 : 1);

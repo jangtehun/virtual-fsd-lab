@@ -4,7 +4,7 @@ import { MODE_LABEL } from '../sim/lab.js';
 import { SOURCE_LABEL } from '../ml/dataset.js';
 import { WEAKNESS_LABEL } from '../sim/incidents.js';
 import { storageEstimate } from '../storage/db.js';
-import { IMG_W, IMG_H } from '../sensors/sensorSuite.js';
+import { IMG_W, IMG_H, WIDE_SIZE, TELE_W, TELE_H } from '../sensors/sensorSuite.js';
 import { AI_MODEL_FORMAT, pedalsToAccel, ACCEL_SCALE } from '../ml/models.js';
 
 const REASON_KO = {
@@ -33,7 +33,7 @@ export class UI {
   constructor(lab) {
     this.lab = lab;
     this.ctx = {};
-    for (const id of ['camCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas']) this.ctx[id] = $(id).getContext('2d');
+    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas']) this.ctx[id] = $(id).getContext('2d');
     this.labels = [];
     this.lastSlow = 0;
     this.lastSensor = 0;
@@ -150,6 +150,7 @@ export class UI {
     if (now - this.lastSensor > CONFIG.ui.sensorPanelMs && obs) {
       this.lastSensor = now;
       drawCamera(this.ctx.camCanvas, obs.image, IMG_W, IMG_H);
+      if (obs.image.length > WIDE_SIZE) drawCamera(this.ctx.teleCanvas, obs.image.subarray(WIDE_SIZE), TELE_W, TELE_H);
       const sal = lab.saliency.on ? lab.sal : null;
       if (sal) drawSaliency(this.ctx.camCanvas, sal);
       const si = !lab.saliency.on ? '' : sal ? `AI 시선 근거: ${sal.label}${lab.world.ego.driver === 'ai' ? '' : ' (전문가 주행 중 · 참고용)'}` : 'AI 시선 계산 대기 중…';
@@ -179,7 +180,7 @@ export class UI {
         <tr><td>종가속도</td><td>${obs.imu.accel.toFixed(2)} m/s²</td><td>횡가속도</td><td>${obs.imu.latAccel.toFixed(2)} m/s²</td></tr>
         <tr><td>헤딩</td><td>${((obs.imu.heading * 180) / Math.PI).toFixed(0)}°</td><td>경유점 방위</td><td>${((obs.route.b1 * 180) / Math.PI).toFixed(0)}° / ${((obs.route.b2 * 180) / Math.PI).toFixed(0)}°</td></tr>`;
       this._renderPerception(isAI);
-      $('camInfo').textContent = `${IMG_W}×${IMG_H} @ ${CONFIG.sensors.sensorHz}Hz`;
+      $('camInfo').textContent = `광각 ${IMG_W}×${IMG_H} + 망원 ${TELE_W}×${TELE_H} @ ${CONFIG.sensors.sensorHz}Hz`;
       if (lab.view.enabled !== false) this._radarLabels(obs);
     }
     if (lab.view.enabled === false && now - (this._lastOff || 0) > 250) {

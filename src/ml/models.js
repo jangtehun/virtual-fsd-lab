@@ -1,11 +1,12 @@
 // ============================================================================
 //  신경망 정의 (TensorFlow.js)
-//  1) 실험용 AI: 카메라 CNN + LiDAR/Radar MLP + GPS/IMU MLP (3프레임 스태킹) → Concatenate
+//  1) 실험용 AI: 광각 카메라 CNN + 망원 카메라 CNN + LiDAR/Radar MLP + GPS/IMU MLP (3프레임 스태킹) → Concatenate
 //     → 제어 [조향, 가속, 제동] + 보조 인지 헤드 [차선 오차, 곡률, TTC 근접도 | 신호 none/red/yellow/green]
+//       + 미래 조향 [0.4초, 0.8초 뒤]
 //  2) NPC 공통 모델: 중간 수준 인지 특징(차선 오차, 선행차 간격 등) → MLP → [조향, 가속, 제동]
 // ============================================================================
 import * as tf from '@tensorflow/tfjs';
-import { IMG_W, IMG_H, RANGING_IN, STATE_IN, STACK } from '../sensors/sensorSuite.js';
+import { IMG_W, IMG_H, TELE_W, TELE_H, RANGING_IN, STATE_IN, STACK } from '../sensors/sensorSuite.js';
 import { CONFIG } from '../config.js';
 
 // ----------------------------------------------------------------------------
@@ -48,15 +49,17 @@ export function pedalsToAccel(thr, brk, v) {
   return (need - resist) / ACCEL_SCALE;
 }
 
-// 출력 배치: [0..2] 제어, [3..5] 보조 회귀(tanh), [6..9] 신호 분류(softmax)
-export const AI_CTRL_N = 3, AI_AUX_REG_N = 3, AI_LIGHT_N = 4;
-export const AI_OUT_N = AI_CTRL_N + AI_AUX_REG_N + AI_LIGHT_N;
+// 출력 배치: [0..2] 제어, [3..5] 보조 회귀(tanh), [6..9] 신호 분류(softmax), [10..11] 미래 조향 [0.4초, 0.8초 뒤](tanh)
+export const AI_CTRL_N = 3, AI_AUX_REG_N = 3, AI_LIGHT_N = 4, AI_FUT_N = 2;
+export const AI_FUT_IDX = AI_CTRL_N + AI_AUX_REG_N + AI_LIGHT_N;     // 10
+export const AI_OUT_N = AI_FUT_IDX + AI_FUT_N;                        // 12
 // 저장된 모델이 현재 입력/출력 형식과 호환되는지 판별하는 형식 문자열
-export const AI_MODEL_FORMAT = `stack${STACK}-r${RANGING_IN}-s${STATE_IN}-out${AI_OUT_N}`;
+export const AI_MODEL_FORMAT = `stack${STACK}-r${RANGING_IN}-s${STATE_IN}-tele${TELE_W}-out${AI_OUT_N}`;
 export function aiModelCompatible(model) {
   try {
-    const [, r, s] = model.inputs.map((t) => t.shape[t.shape.length - 1]);
-    return r === RANGING_IN && s === STATE_IN && model.outputs[0].shape[1] === AI_OUT_N;
+    if (model.inputs.length !== 4) return false;
+    const [, r, s, t] = model.inputs.map((x) => x.shape);
+    return r[1] === RANGING_IN && s[1] === STATE_IN && t[1] === TELE_H && t[2] === TELE_W && model.outputs[0].shape[1] === AI_OUT_N;
   } catch { return false; }
 }
 
@@ -64,6 +67,7 @@ export function createAIModel() {
   const img = tf.input({ shape: [IMG_H, IMG_W, 3], name: 'camera' });
   const rng = tf.input({ shape: [RANGING_IN], name: 'lidar_radar' });
   const st = tf.input({ shape: [STATE_IN], name: 'gps_imu_nav' });
+  const tele = tf.input({ shape: [TELE_H, TELE_W, 3], name: 'tele' });
 
   // 카메라 CNN (3 Conv)
   let x = tf.layers.conv2d({ filters: 16, kernelSize: 5, strides: 2, padding: 'same', activation: 'relu', name: 'cam_conv1' }).apply(img);
@@ -80,7 +84,13 @@ export function createAIModel() {
   // GPS / IMU / 내비 명령
   let s = tf.layers.dense({ units: 32, activation: 'relu', name: 'st_d1' }).apply(st);
 
-  let h = tf.layers.concatenate({ name: 'fusion' }).apply([x, r, s]);
+  // 망원 카메라 (신호등·원거리 확대): 경량 Conv 2층 16 → 24 (표준 conv2d/dense만 사용: 모바일 WebGL 셰이더 안정성)
+  let t = tf.layers.conv2d({ filters: 16, kernelSize: 3, strides: 2, padding: 'same', activation: 'relu', name: 'tele_conv1' }).apply(tele);
+  t = tf.layers.conv2d({ filters: 24, kernelSize: 3, strides: 2, padding: 'same', activation: 'relu', name: 'tele_conv2' }).apply(t);
+  t = tf.layers.flatten({ name: 'tele_flat' }).apply(t);
+  t = tf.layers.dense({ units: 48, activation: 'relu', name: 'tele_feat' }).apply(t);
+
+  let h = tf.layers.concatenate({ name: 'fusion' }).apply([x, r, s, t]);
   h = tf.layers.dense({ units: 128, activation: 'relu', name: 'fuse_d1' }).apply(h);
   h = tf.layers.dense({ units: 64, activation: 'relu', name: 'fuse_d2' }).apply(h);
   const steer = tf.layers.dense({ units: 1, activation: 'tanh', name: 'steer' }).apply(h);
@@ -92,8 +102,10 @@ export function createAIModel() {
   // 보조 인지 헤드: 같은 융합 특징에서 분기 → 시각·거리 특징 추출을 강화하고 AI의 상황 인식을 관찰 가능하게
   const auxReg = tf.layers.dense({ units: AI_AUX_REG_N, activation: 'tanh', name: 'aux_reg' }).apply(h);
   const auxLight = tf.layers.dense({ units: AI_LIGHT_N, activation: 'softmax', name: 'aux_light' }).apply(h);
-  const out = tf.layers.concatenate({ name: 'multitask' }).apply([controls, auxReg, auxLight]);
-  return tf.model({ inputs: [img, rng, st], outputs: out, name: 'experimental_ai' });
+  // 미래 조향 보조 타깃: 0.4초·0.8초 뒤 전문가 조향 → 전방 곡률에 대한 선제적 조향 표현 학습
+  const steerFut = tf.layers.dense({ units: AI_FUT_N, activation: 'tanh', name: 'steer_future' }).apply(h);
+  const out = tf.layers.concatenate({ name: 'multitask' }).apply([controls, auxReg, auxLight, steerFut]);
+  return tf.model({ inputs: [img, rng, st, tele], outputs: out, name: 'experimental_ai' });
 }
 
 export const NPC_FEAT_N = 20;

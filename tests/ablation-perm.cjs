@@ -6,9 +6,9 @@ const fs = require('fs');
 const SP = '/tmp/claude-0/-home-user/ff149883-4a25-5094-892c-68981cbbdb3d/scratchpad';
 const SET = process.env.SET || 'ablation';
 (async () => {
-  const ctx = await chromium.launchPersistentContext(SP + (SET === 'map' ? '/profile-map' : '/profile-ablate'), { viewport: { width: 1200, height: 800 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await chromium.launchPersistentContext(SP + (SET === 'map' ? '/profile-map' : SET === 'v2' ? '/profile-v2' : '/profile-ablate'), { viewport: { width: 1200, height: 800 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = ctx.pages()[0] || await ctx.newPage();
-  await p.goto('http://localhost:5173/');
+  await p.goto(`http://localhost:${process.env.PORT || 5173}/`);
   await p.waitForFunction(() => window.lab && lab.world.time > 0.3, null, { timeout: 120000 });
   await p.evaluate(() => { lab.saliency.on = false; lab.paused = true; });
   // 모델 버전 = 실험 순서 (ablation-exp.cjs가 처음 프로필에서 순서대로 학습·저장)
@@ -20,7 +20,8 @@ const SET = process.env.SET || 'ablation';
   const FIX = [['bceNoAccel', 15, ['accelHist'], 'fix bce accelHist'], ['bceAccel', 16, [], 'fix bce base'], ['bceNoAccel2', 17, ['accelHist'], 'fix bce accelHist'], ['bceAccel2', 18, [], 'fix bce base'], ['bceNoAccel3', 19, ['accelHist'], 'fix bce accelHist']];
   // 4단계: 지도 전방 정보 (profile-map, 버전 1~6: mapOn, mapOff, mapOn2, mapOff2, mapOn3, mapOff3)
   const MAP = [1, 2, 3].flatMap((k) => [[`mapOn${k > 1 ? k : ''}`, 2 * k - 1, ['accelHist'], 'map bce accelHist'], [`mapOff${k > 1 ? k : ''}`, 2 * k, ['accelHist', 'mapHorizon'], 'map bce accelHist+mapHorizon']]);
-  const list = SET === 'map' ? MAP : SET === 'fix' ? FIX : order;
+  const V2 = [['v2', 1, ['accelHist'], 'v2 bce accelHist'], ['v2_2', 2, ['accelHist'], 'v2 bce accelHist'], ['v2_3', 3, ['accelHist'], 'v2 bce accelHist']];
+  const list = SET === 'v2' ? V2 : SET === 'map' ? MAP : SET === 'fix' ? FIX : order;
   const out = {};
   for (let i = 0; i < list.length; i++) {
     const [name, version, groups, note] = list[i];
@@ -38,6 +39,7 @@ const SET = process.env.SET || 'ablation';
       const val = lab.aiDS.splitIndices().val, sw = CONFIG.train.steerLossWeight;
       const stIdx = (js) => { const o = []; for (const j of js) for (let k = 0; k < STACK; k++) o.push(RANGING_IN + k * STATE_N + j); return o; };
       const G = { camera: 'img', ranging: Array.from({ length: RANGING_IN }, (_, i) => i), speed: stIdx([0]), steerHist: stIdx([1]), yawRate: stIdx([2]), accel: stIdx([3]), latAccel: stIdx([4]), gpsAbs: stIdx([5, 6]), route: stIdx([7, 8, 9, 10, 11]), navCmd: stIdx([12, 13, 14, 15, 16]), mapStop: stIdx([17]), mapCurve: stIdx([18]) };
+      if (lab.aiModel.inputs.length === 4) G.tele = 'tele';
       let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
       const perm = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const ev = (perturb) => evaluateLoss(lab.aiModel, 'ai', lab.aiDS, val, sw, { maxSamples: 100000, perturb });
@@ -47,7 +49,8 @@ const SET = process.env.SET || 'ablation';
         seed = 7;
         const e = await ev((buf, n) => {
           const pi = perm(n);
-          if (idx === 'img') { const sz = buf.img.length / buf.w.length, c = buf.img.slice(0, n * sz); for (let b = 0; b < n; b++) buf.img.set(c.subarray(pi[b] * sz, pi[b] * sz + sz), b * sz); }
+          if (idx === 'tele') { const sz = buf.tele.length / buf.w.length, c = buf.tele.slice(0, n * sz); for (let b = 0; b < n; b++) buf.tele.set(c.subarray(pi[b] * sz, pi[b] * sz + sz), b * sz); }
+          else if (idx === 'img') { const sz = buf.img.length / buf.w.length, c = buf.img.slice(0, n * sz); for (let b = 0; b < n; b++) buf.img.set(c.subarray(pi[b] * sz, pi[b] * sz + sz), b * sz); }
           else { const c = buf.vec.slice(0, n * VEC_N); for (let b = 0; b < n; b++) for (const q of idx) buf.vec[b * VEC_N + q] = c[pi[b] * VEC_N + q]; }
           ab.maskVecInPlace(buf.vec, n);           // 가린 특징은 계속 0으로
         });

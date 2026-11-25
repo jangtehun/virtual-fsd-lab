@@ -12,7 +12,12 @@ const SET = process.env.SET || 'ablation';
 // SET=accel: 3단계(종방향 출력 = 원하는 가속도 + 고정 페달 변환) → accel-result.json
 const OUT = `${SP}/${SET === 'ablation' ? 'ablation' : SET}-result.json`;
 // SET=map: 4단계(지도 전방 정보: 정지선 거리·커브 권장속도 입력) — 상태 차원이 바뀌어 새 데이터 수집
-const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : 'profile-ablate';
+// SET=v2: 5단계(DART 복귀 수집 + 망원 카메라 + 최적 체크포인트·증강 + 미래 조향) — 새 데이터 형식이라 새 프로필에서 수집
+// SET=v2fix: 같은 v2 데이터, 조향각 이력(steerHist)도 차단 — v2 모델이 DART 복귀 구간에서 조향각 이력을 베낀 것(×6~10) 확인 후
+const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : SET === 'v2' || SET === 'v2fix' ? 'profile-v2' : 'profile-ablate';
+const V2FIX_VARIANTS = [1, 2, 3].map((k) => ({ name: `v2fix${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce' }));
+const PORT = process.env.PORT || 5173;
+const V2_VARIANTS = [1, 2, 3].map((k) => ({ name: `v2${k > 1 ? '_' + k : ''}`, groups: ['accelHist'], loss: 'bce' }));
 const MAP_VARIANTS = [1, 2, 3].flatMap((k) => [
   { name: `mapOn${k > 1 ? k : ''}`, groups: ['accelHist'], loss: 'bce' },                 // 새 기본
   { name: `mapOff${k > 1 ? k : ''}`, groups: ['accelHist', 'mapHorizon'], loss: 'bce' },  // 같은 데이터, 지도 특징만 가림
@@ -35,7 +40,7 @@ const ABL_VARIANTS = [
   { name: 'noAccel', groups: ['accelHist'] },
   { name: 'noAccel2', groups: ['accelHist'] },
 ];
-const VARIANTS = (SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
+const VARIANTS = (SET === 'v2fix' ? V2FIX_VARIANTS : SET === 'v2' ? V2_VARIANTS : SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
   .map((v) => ({ longi: 'pedals', ...v }));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -48,7 +53,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const ev = (f, a) => p.evaluate(f, a);
-  await p.goto('http://localhost:5173/');
+  await p.goto(`http://localhost:${PORT}/`);
   await p.waitForFunction(() => window.lab && lab.world.time > 0.3, null, { timeout: 120000 });
   await p.waitForTimeout(2000);
   await ev(() => { lab.saliency.on = false; lab.settings.fromScratch = true; });
@@ -63,7 +68,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
     have = await ev(() => lab.aiDS.count);
     log('수집 완료:', have);
   }
-  res.dataset = await ev(() => ({ count: lab.aiDS.count, sources: lab.aiDS.sourceCounts(), split: (() => { const s = lab.aiDS.splitIndices(); return { train: s.train.length, val: s.val.length }; })() }));
+  res.dataset = await ev(() => ({ count: lab.aiDS.count, dartStats: lab.dartStats, sources: lab.aiDS.sourceCounts(), split: (() => { const s = lab.aiDS.splitIndices(); return { train: s.train.length, val: s.val.length }; })() }));
   save();
 
   for (const v of VARIANTS) {
@@ -91,7 +96,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
       const sw = CONFIG.train.steerLossWeight;
       const evalWith = async (perturb) => { rng.setState(999); return evaluateLoss(lab.aiModel, 'ai', lab.aiDS, val, sw, { maxSamples: 100000, perturb }); };
       const base = await evalWith(null);
-      const out = { hist, offline: base };
+      const out = { hist, offline: base, bestEpoch: meta.bestEpoch ?? null, restoredFrom: meta.restoredFrom ?? null };
       if (isBase) {
         // 특징 순열 중요도: 그룹 특징을 배치 안 샘플끼리 섞음 (분포는 유지, 해당 샘플과의 대응만 깨뜨림)
         const stIdx = (js) => { const o = []; for (const j of js) for (let k = 0; k < STACK; k++) o.push(RANGING_IN + k * STATE_N + j); return o; };
@@ -140,7 +145,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
         return lab.lastBench;
       }, seed);
       bench.push(b);
-      log(`  bench seed${k}: 거리 ${b.distance.toFixed(0)}m 충돌 ${b.collisions} 이탈 ${b.offroads} 차선 ${b.laneDepartures} 신호 ${b.redLights} 회전 ${b.turnsOk}/${b.turnsOk + b.missedTurns} 정지 ${b.stalls} 차선유지 ${(b.laneKeep * 100).toFixed(0)}%`);
+      log(`  bench seed${k}: 거리 ${b.distance.toFixed(0)}m 차선오차 ${b.laneErrMean == null ? '-' : (b.laneErrMean * 100).toFixed(0) + 'cm'} 충돌 ${b.collisions} 이탈 ${b.offroads} 차선 ${b.laneDepartures} 신호 ${b.redLights} 회전 ${b.turnsOk}/${b.turnsOk + b.missedTurns} 정지 ${b.stalls} 차선유지 ${(b.laneKeep * 100).toFixed(0)}%`);
     }
     res.variants[v.name].bench = bench;
     save();

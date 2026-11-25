@@ -1,6 +1,7 @@
 // ============================================================================
 //  학습 데이터셋 (청크 기반 타입 배열, 메모리 절약 + IndexedDB 청크 저장)
-//  샘플 = (이미지 uint8 [선택], 벡터 float32, 정답 y(실험용 AI: 제어 3 + 보조 인지 7 = 10, NPC: 3), 가중치, 출처, 검증 여부)
+//  샘플 = (이미지 uint8 [선택], 벡터 float32, 정답 y(실험용 AI: 제어 3 + 보조 인지 7 + 미래 조향 2 = 12, NPC: 3), 가중치, 출처, 검증 여부)
+//  이미지 = [광각 RGB | 망원 RGB] (teleSize = 뒤쪽 망원 부분 바이트 수, 0이면 광각만)
 //  출처: 0 전문가 시범, 1 DAgger 교정, 2 사고 직전(피드백), 3 사고 재연 시범
 // ============================================================================
 import { CONFIG } from '../config.js';
@@ -11,9 +12,9 @@ export const SOURCE = { EXPERT: 0, DAGGER: 1, INCIDENT: 2, REPLAY: 3 };
 export const SOURCE_LABEL = ['전문가 시범', 'DAgger 교정', '사고 피드백', '재연 시범'];
 
 export class Dataset {
-  constructor(name, { imgSize = 0, vecDim, outDim = 10, cap, chunkSize = CONFIG.data.chunkSize }) {
+  constructor(name, { imgSize = 0, teleSize = 0, vecDim, outDim = 10, cap, chunkSize = CONFIG.data.chunkSize }) {
     this.name = name;            // IndexedDB 스토어 이름
-    this.imgSize = imgSize; this.vecDim = vecDim; this.outDim = outDim;
+    this.imgSize = imgSize; this.teleSize = teleSize; this.vecDim = vecDim; this.outDim = outDim;
     this.cap = cap; this.chunkSize = chunkSize;
     this.chunks = [];
     this.count = 0;
@@ -85,22 +86,41 @@ export class Dataset {
     return cnt;
   }
 
-  // 배치 채우기. brightness: 이미지 밝기 증강 범위
-  fillBatch(indices, out, brightness = 0) {
-    const { imgSize, vecDim, outDim } = this;
+  // 배치 채우기. aug: 밝기 지터 범위(숫자) 또는 { brightness, contrast } (광각·망원에 같은 지터: 같은 조명)
+  //  out.img = 광각(0~1), out.tele = 망원(0~1, teleSize > 0일 때). 좌우 반전은 하지 않는다.
+  fillBatch(indices, out, aug = 0) {
+    const { imgSize, teleSize, vecDim, outDim } = this;
+    const bright = typeof aug === 'number' ? aug : (aug && aug.brightness) || 0;
+    const contrast = typeof aug === 'number' ? 0 : (aug && aug.contrast) || 0;
+    const wide = imgSize - teleSize;
     for (let b = 0; b < indices.length; b++) {
       const [c, k] = this._loc(indices[b]);
       const ch = this.chunks[c];
       if (imgSize && out.img) {
-        const gain = (1 + (brightness ? (rng.next() * 2 - 1) * brightness : 0)) / 255;
-        const base = k * imgSize, o = b * imgSize;
-        for (let p = 0; p < imgSize; p++) out.img[o + p] = ch.img[base + p] * gain;
+        const gain = (1 + (bright ? (rng.next() * 2 - 1) * bright : 0)) / 255;
+        const base = k * imgSize;
+        if (contrast) {
+          // 대비 지터: 이미지 평균 밝기를 기준으로 (p − 평균)·c + 평균, 이후 밝기 배율, 0~1로 자름
+          const cf = 1 + (rng.next() * 2 - 1) * contrast;
+          const part = (from, n, dst, o) => {
+            let m = 0; for (let p = 0; p < n; p++) m += ch.img[from + p]; m /= n;
+            for (let p = 0; p < n; p++) { const v = ((ch.img[from + p] - m) * cf + m) * gain; dst[o + p] = v < 0 ? 0 : v > 1 ? 1 : v; }
+          };
+          part(base, wide, out.img, b * wide);
+          if (teleSize && out.tele) part(base + wide, teleSize, out.tele, b * teleSize);
+        } else {
+          const o = b * wide;
+          for (let p = 0; p < wide; p++) out.img[o + p] = ch.img[base + p] * gain;
+          if (teleSize && out.tele) { const ot = b * teleSize, bt = base + wide; for (let p = 0; p < teleSize; p++) out.tele[ot + p] = ch.img[bt + p] * gain; }
+        }
       }
       out.vec.set(ch.vec.subarray(k * vecDim, (k + 1) * vecDim), b * vecDim);
       out.y.set(ch.y.subarray(k * outDim, (k + 1) * outDim), b * outDim);
       out.w[b] = ch.w[k];
     }
   }
+  // 저장된 샘플의 정답 일부 수정 (미래 조향 레이블을 나중에 채울 때)
+  setY(i, j, v) { const [c, k] = this._loc(i); this.chunks[c].y[k * this.outDim + j] = v; this.dirty.add(c); }
   getImage(i) { const [c, k] = this._loc(i); return this.chunks[c].img.subarray(k * this.imgSize, (k + 1) * this.imgSize); }
 
   clear() { this.chunks = []; this.count = 0; this.dirty.clear(); this.version++; }
@@ -136,7 +156,7 @@ export class Dataset {
 
   // ------------------------------------------------------------ 저장/불러오기 ----
   async save(force = false) {
-    const meta = { count: this.count, imgSize: this.imgSize, vecDim: this.vecDim, outDim: this.outDim, chunkSize: this.chunkSize, chunks: this.chunks.length, savedAt: Date.now() };
+    const meta = { count: this.count, imgSize: this.imgSize, teleSize: this.teleSize, vecDim: this.vecDim, outDim: this.outDim, chunkSize: this.chunkSize, chunks: this.chunks.length, savedAt: Date.now() };
     const list = force ? this.chunks.map((_, i) => i) : [...this.dirty];
     for (const c of list) {
       const ch = this.chunks[c];
@@ -160,6 +180,9 @@ export class Dataset {
     if (!meta) return { ok: false, reason: '저장된 데이터 없음' };
     if (meta.imgSize !== this.imgSize || meta.vecDim !== this.vecDim || meta.chunkSize !== this.chunkSize) {
       return { ok: false, reason: `데이터 형식이 현재 CONFIG와 다름 (센서 입력 ${meta.vecDim} → ${this.vecDim}차원: 센서 수/스태킹/해상도 변경됨)` };
+    }
+    if ((meta.teleSize ?? 0) !== this.teleSize) {
+      return { ok: false, reason: `데이터 형식이 현재 CONFIG와 다름 (망원 카메라 ${meta.teleSize ?? 0} → ${this.teleSize}바이트: 망원 카메라 추가/해상도 변경)` };
     }
     if ((meta.outDim ?? 3) !== this.outDim) {
       return { ok: false, reason: `데이터 형식이 현재 CONFIG와 다름 (정답 레이블 ${meta.outDim ?? 3} → ${this.outDim}차원: 보조 인지 레이블 추가됨)` };
