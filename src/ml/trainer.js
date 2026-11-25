@@ -9,7 +9,7 @@ import { maskVecInPlace } from './ablation.js';
 import { CONFIG } from '../config.js';
 import { rng } from '../util/math.js';
 import { IMG_W, IMG_H, RANGING_IN, VEC_N, SPEED_IDX } from '../sensors/sensorSuite.js';
-import { AI_CTRL_N, AI_AUX_REG_N, AI_LIGHT_N } from './models.js';
+import { AI_CTRL_N, AI_AUX_REG_N, AI_LIGHT_N, hasAccelHead } from './models.js';
 
 function makeBuffers(dataset, B) {
   return {
@@ -55,7 +55,17 @@ export function lossParts(pred, y, steerW, mode = 'mse') {
   const pc = outDim > AI_CTRL_N ? pred.slice([0, 0], [B, AI_CTRL_N]) : pred;
   const yc = outDim > AI_CTRL_N ? y.slice([0, 0], [B, AI_CTRL_N]) : y;
   let ctrl;
-  if (mode === 'bce') {
+  if (mode === 'accel') {
+    // 종방향 = 원하는 가속도: 페달 [가속, 제동] → 순 가속 요구량(m/s², 주행 저항 포함)으로 환원해 비교.
+    // 가속 페달 단위(÷maxAccel)로 정규화 → 제동 쪽 오차는 maxBrake/maxAccel배 크게 반영 (안전 측)
+    const V = CONFIG.vehicle;
+    const need = (t) => tf.sub(tf.mul(t.slice([0, 1], [B, 1]), V.maxAccel), tf.mul(t.slice([0, 2], [B, 1]), V.maxBrake));
+    const steer = tf.square(tf.sub(pc.slice([0, 0], [B, 1]), yc.slice([0, 0], [B, 1]))).reshape([B]).mul(steerW);
+    const yb = yc.slice([0, 2], [B, 1]);
+    const bw = tf.add(1, tf.mul(tf.cast(tf.greater(yb, 0.05), 'float32'), CONFIG.train.brakePosWeight)).reshape([B]);
+    const acc = tf.square(tf.sub(need(pc), need(yc)).div(V.maxAccel)).reshape([B]).mul(bw).mul(2);
+    ctrl = tf.add(steer, acc).div(steerW + 2);
+  } else if (mode === 'bce') {
     const steer = tf.square(tf.sub(pc.slice([0, 0], [B, 1]), yc.slice([0, 0], [B, 1]))).reshape([B]).mul(steerW);
     const thr = softBCE(pc.slice([0, 1], [B, 1]), yc.slice([0, 1], [B, 1])).reshape([B]);
     const yb = yc.slice([0, 2], [B, 1]);
@@ -75,8 +85,9 @@ export function lossParts(pred, y, steerW, mode = 'mse') {
   return { ctrl, pedal, aux: tf.add(reg, tf.mul(ce, 0.5)) };
 }
 // 학습 손실: 제어 + aux 가중치 × 보조 + 페달 페널티 (AI만), 샘플 가중치(사고/교정 데이터 우선) 적용
-function weightedLoss(pred, y, w, steerW, kind) {
-  const mode = kind === 'ai' ? CONFIG.train.pedalLoss : 'mse';   // NPC 모델은 기존 MSE 유지
+// 손실 방식: 가속도 출력 모델 → 'accel', 페달 출력 모델 → 설정(pedalLoss), NPC 모델은 기존 MSE 유지
+export function lossModeFor(model, kind) { return kind !== 'ai' ? 'mse' : hasAccelHead(model) ? 'accel' : CONFIG.train.pedalLoss; }
+function weightedLoss(pred, y, w, steerW, kind, mode = 'mse') {
   const { ctrl, pedal, aux } = lossParts(pred, y, steerW, mode);
   let per = ctrl;
   if (kind === 'ai') {
@@ -107,7 +118,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
   const idx = indices.length > max ? shuffle(indices.slice()).slice(0, max) : indices;
   const B = Math.min(128, Math.max(32, CONFIG.train.batchSize * 4)), od = dataset.outDim;   // 모바일(배치 16)은 64로 메모리 절약
   const buf = makeBuffers(dataset, B);
-  const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0, steerSE: 0, brakeSE: 0, thrSE: 0, bP: 0, bP2: 0, bY: 0, bY2: 0, conf: Array.from({ length: AI_LIGHT_N }, () => new Array(AI_LIGHT_N).fill(0)) };
+  const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0, steerSE: 0, brakeSE: 0, thrSE: 0, aSE: 0, aY: 0, aY2: 0, bP: 0, bP2: 0, bY: 0, bY2: 0, conf: Array.from({ length: AI_LIGHT_N }, () => new Array(AI_LIGHT_N).fill(0)) };
   for (let i = 0; i < idx.length; i += B) {
     const part = idx.slice(i, i + B), n = part.length;
     dataset.fillBatch(part, buf, 0);
@@ -116,7 +127,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
       const xs = toInputs(kind, buf, n);
       const pred = model.apply(kind === 'ai' ? xs : xs[0], { training: false });
       const y = tf.tensor2d(buf.y.subarray(0, n * od), [n, od]);
-      const out = [weightedLoss(pred, y, null, steerW, kind), tf.mean(lossParts(pred, y, steerW).ctrl)];
+      const out = [weightedLoss(pred, y, null, steerW, kind, lossModeFor(model, kind)), tf.mean(lossParts(pred, y, steerW).ctrl)];
       if (od > AI_CTRL_N) out.push(pred);
       return out;
     });
@@ -130,6 +141,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
         for (let k = 1; k < AI_LIGHT_N; k++) { if (p[o + L0 + k] > p[o + L0 + pm]) pm = k; if (buf.y[o + L0 + k] > buf.y[o + L0 + ym]) ym = k; }
         acc.lightOk += pm === ym ? 1 : 0; acc.lightN++; acc.conf[ym][pm]++;
         acc.steerSE += (p[o] - buf.y[o]) ** 2; acc.brakeSE += (p[o + 2] - buf.y[o + 2]) ** 2; acc.thrSE += (p[o + 1] - buf.y[o + 1]) ** 2;
+        { const V = CONFIG.vehicle, ap = p[o + 1] * V.maxAccel - p[o + 2] * V.maxBrake, ay = buf.y[o + 1] * V.maxAccel - buf.y[o + 2] * V.maxBrake; acc.aSE += (ap - ay) ** 2; acc.aY += ay; acc.aY2 += ay * ay; }
         acc.bP += p[o + 2]; acc.bP2 += p[o + 2] ** 2; acc.bY += buf.y[o + 2]; acc.bY2 += buf.y[o + 2] ** 2;
         acc.laneAE += Math.abs(p[o + 3] - buf.y[o + 3]) * 1.5 * CONFIG.road.laneWidth * 0.5;   // m 단위로 환산
         acc.ttcAE += Math.abs(p[o + 5] - buf.y[o + 5]);
@@ -145,6 +157,9 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
     steerMSE: acc.lightN ? acc.steerSE / acc.lightN : null, brakeMSE: acc.lightN ? acc.brakeSE / acc.lightN : null,
     lightConf: acc.lightN ? acc.conf : null,   // [정답][예측]
     throttleMSE: acc.lightN ? acc.thrSE / acc.lightN : null,
+    // 순 가속 요구량(m/s²) 오차와 설명력 R² (0 = 평균만 맞히는 수준, 1 = 완벽)
+    accelRMSE: acc.lightN ? Math.sqrt(acc.aSE / acc.lightN) : null,
+    accelR2: acc.lightN ? 1 - (acc.aSE / acc.lightN) / Math.max(1e-9, acc.aY2 / acc.lightN - (acc.aY / acc.lightN) ** 2) : null,
     // 제동 출력/정답의 표준편차: 출력 편차가 0에 가까우면 입력과 무관한 상수 출력(제동 헤드 붕괴)
     brakePredStd: acc.lightN ? Math.sqrt(Math.max(0, acc.bP2 / acc.lightN - (acc.bP / acc.lightN) ** 2)) : null,
     brakeLabelStd: acc.lightN ? Math.sqrt(Math.max(0, acc.bY2 / acc.lightN - (acc.bY / acc.lightN) ** 2)) : null,
@@ -162,6 +177,7 @@ export async function train(opts) {
   const epochs = opts.epochs ?? CONFIG.train.epochs;
   const B = opts.batchSize ?? CONFIG.train.batchSize;
   const steerW = kind === 'ai' ? CONFIG.train.steerLossWeight : 1.5;
+  const lmode = lossModeFor(opts.model, kind);
   const optimizer = tf.train.adam(opts.lr ?? CONFIG.train.learningRate);
   const vars = model.trainableWeights.map((w) => w.read());
   const { train: trainIdx, val: valIdx } = dataset.splitIndices();
@@ -203,7 +219,7 @@ export async function train(opts) {
         const w = tf.tensor1d(buf.w);
         return optimizer.minimize(() => {
           const pred = model.apply(kind === 'ai' ? xs : xs[0], { training: true });
-          return weightedLoss(pred, y, w, steerW, kind);
+          return weightedLoss(pred, y, w, steerW, kind, lmode);
         }, true, vars);
       });
       // 손실 값은 K배치마다 한 번에 읽는다 (GPU 동기화 횟수 감소 → GPU가 배치를 연속 처리)

@@ -22,6 +22,7 @@ async function boot() {
   const ui = new UI(lab);
   window.lab = lab; // 디버깅/테스트용
   window.__tf = tf;
+  window.__CONFIG = CONFIG; // 테스트가 앱과 같은 설정 객체를 쓰는지 확인용
   ui.toast(`TensorFlow.js 백엔드: ${tf.getBackend()}`, 'info');
   if (mobile) ui.toast(`모바일 모드: 데이터셋 최대 ${CONFIG.data.datasetMax}프레임 · 배치 ${CONFIG.train.batchSize} · NPC ${CONFIG.npc.count}대`, 'warn');
   try { await lab.init(); }

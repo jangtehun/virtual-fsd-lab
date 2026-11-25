@@ -1,13 +1,20 @@
 // Grad-CAM 검증: (1) 레이어 재적용 헤드가 실제 모델 출력과 일치 (2) 맵 범위/크기 (3) 텐서 누수 없음
 // (4) 수치 검증: 활성화에 작은 변화를 줬을 때 출력 변화 ≈ 기울기 (유한 차분)
 import * as tf from '@tensorflow/tfjs';
-import { createAIModel } from '../src/ml/models.js';
+import { createAIModel, hasAccelHead } from '../src/ml/models.js';
+import { CONFIG } from '../src/config.js';
 import { GradCAM } from '../src/ml/saliency.js';
 import { RANGING_IN, STATE_IN } from '../src/sensors/sensorSuite.js';
 await tf.setBackend('cpu');
 let fail = 0; const ok = (n, c, i = '') => { console.log(`  [${c ? '통과' : '실패'}] ${n} ${i}`); if (!c) fail++; };
+// 두 종방향 구조 모두 검증: 'pedals'(페달 직접) / 'accel'(원하는 가속도 + 고정 페달 변환, 기본)
+for (const longi of ['pedals', 'accel']) {
+CONFIG.train.longitudinal = longi;
+console.log(`== 종방향 출력: ${longi}`);
 const model = createAIModel();
 const g = new GradCAM();
+// 제동 근거 함수: 페달 모델 = 제동 출력, 가속도 모델 = −가속도 (saliency.js와 같은 정의)
+const brakeOf = (Lf, h) => hasAccelHead(model) ? Lf('long_accel').apply(h).neg().sum() : Lf('pedals').apply(h).slice([0, 1], [1, 1]).sum();
 const x = [tf.randomUniform([1, 64, 64, 3]), tf.randomUniform([1, RANGING_IN]), tf.randomUniform([1, STATE_IN])];
 const real = Array.from(model.predict(x).dataSync()).slice(0, 3);
 const n0 = tf.memory().numTensors;
@@ -24,7 +31,7 @@ for (const t of ['steer', 'brake', 'light', 'auto']) {
   const flat2 = model.layers.find((l) => l.getClassName() === 'Flatten');
   const ref = tf.tidy(() => {
     const a = trunk2.predict(x[0]); const r2 = L2('rng_d2').apply(L2('rng_d1').apply(x[1])), s2 = L2('st_d1').apply(x[2]);
-    const fb = (q) => L2('pedals').apply(L2('fuse_d2').apply(L2('fuse_d1').apply(L2('fusion').apply([L2('cam_feat').apply(flat2.apply(q)), r2, s2])))).slice([0, 1], [1, 1]).sum();
+    const fb = (q) => brakeOf(L2, L2('fuse_d2').apply(L2('fuse_d1').apply(L2('fusion').apply([L2('cam_feat').apply(flat2.apply(q)), r2, s2]))));
     const gg = tf.grad(fb)(a); let c = tf.relu(a.mul(gg.mean([1, 2], true)).sum(-1)).reshape([-1]);
     let pos = false;
     if (c.max().dataSync()[0] <= 1e-8) { pos = true; c = a.mul(tf.relu(gg).mean([1, 2], true)).sum(-1).reshape([-1]); }
@@ -41,7 +48,7 @@ const trunk = tf.model({ inputs: model.inputs[0], outputs: L('cam_conv3').output
 const a3 = trunk.predict(x[0]);
 const r = L('rng_d2').apply(L('rng_d1').apply(x[1])), s = L('st_d1').apply(x[2]);
 const flat = model.layers.find((l) => l.getClassName() === 'Flatten');
-const f = (a) => L('pedals').apply(L('fuse_d2').apply(L('fuse_d1').apply(L('fusion').apply([L('cam_feat').apply(flat.apply(a)), r, s])))).slice([0, 1], [1, 1]).sum();
+const f = (a) => brakeOf(L, L('fuse_d2').apply(L('fuse_d1').apply(L('fusion').apply([L('cam_feat').apply(flat.apply(a)), r, s]))));
 const grad = tf.grad(f)(a3).dataSync();
 let worst = 0;
 for (const idx of [5, 400, 1777, 3000]) {
@@ -50,4 +57,7 @@ for (const idx of [5, 400, 1777, 3000]) {
   worst = Math.max(worst, Math.abs(num - grad[idx]));
 }
 ok('기울기 = 유한 차분 (4개 지점)', worst < 1e-3, `(최대 오차 ${worst.toExponential(1)})`);
+[a3, r, s, ...x].forEach((t) => t.dispose()); model.dispose();
+}
+CONFIG.train.longitudinal = 'accel';
 console.log(fail ? `실패 ${fail}건` : 'Grad-CAM 검증 통과'); process.exit(fail ? 1 : 0);

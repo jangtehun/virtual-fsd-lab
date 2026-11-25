@@ -5,7 +5,7 @@ import { SOURCE_LABEL } from '../ml/dataset.js';
 import { WEAKNESS_LABEL } from '../sim/incidents.js';
 import { storageEstimate } from '../storage/db.js';
 import { IMG_W, IMG_H } from '../sensors/sensorSuite.js';
-import { AI_MODEL_FORMAT } from '../ml/models.js';
+import { AI_MODEL_FORMAT, pedalsToAccel, ACCEL_SCALE } from '../ml/models.js';
 
 const REASON_KO = {
   cruise: '순항', curve: '커브 감속', follow: '앞차 추종', 'red light': '신호 정지', pedestrian: '보행자 양보', emergency: '긴급 제동',
@@ -230,7 +230,16 @@ export class UI {
       <tr><td>전방 신호등</td><td><span class="lamp ${LIGHT_CLS[P.lightClass]}"></span>${LIGHT_KO[P.lightClass]} ${(P.lightConf * 100).toFixed(0)}%${ok ? '' : ' <span style="color:var(--red)">✕</span>'}</td><td>${truth.light}</td></tr>
       <tr><td>차선 오차</td><td>${cm(P.lane)}</td><td>${truth.lane}</td></tr>
       <tr><td>전방 곡률</td><td>${curvTxt(P.curv)}</td><td>${curvTxt(truth.curv)}</td></tr>
-      <tr><td>충돌 위험(TTC)</td><td>${ttcTxt(P.ttc)}</td><td>${ttcTxt(truth.ttc)}</td></tr>`;
+      <tr><td>충돌 위험(TTC)</td><td>${ttcTxt(P.ttc)}</td><td>${ttcTxt(truth.ttc)}</td></tr>${this._targetSpeedRow()}`;
+  }
+  // 종방향 판단: 원하는 가속도 → "1초 뒤 목표 속도" (AI 출력 vs 같은 순간 전문가 판단)
+  _targetSpeedRow() {
+    const lab = this.lab, v = lab.world.ego.v, o = lab.aiOut, e = lab.label;
+    if (!o) return '';
+    const tgt = (thr, brk) => Math.max(0, v + pedalsToAccel(thr, brk, v) * ACCEL_SCALE * 1.0) * 3.6;
+    const ai = tgt(o[1], o[2]), ex = e ? tgt(e.throttle, e.brake) : null;
+    const bad = ex !== null && Math.abs(ai - ex) > 8;
+    return `<tr><td>1초 뒤 목표 속도</td><td>${ai.toFixed(0)} km/h${bad ? ' <span style="color:var(--red)">✕</span>' : ''}</td><td>${ex === null ? '-' : ex.toFixed(0) + ' km/h'}</td></tr>`;
   }
 
   _radarLabels(obs) {

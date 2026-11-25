@@ -24,6 +24,7 @@ export class GradCAM {
       this.trunk = tf.model({ inputs: model.inputs[0], outputs: L('cam_conv3').output });
       this.flat = model.layers.find((l) => l.getClassName() === 'Flatten');
       this.L = L;
+      try { L('long_accel'); this.accel = true; } catch { this.accel = false; }   // 가속도 출력 모델 (페달은 고정 변환)
       this.ok = !!this.flat;
     } catch { this.ok = false; }
     return this.ok;
@@ -61,14 +62,16 @@ export class GradCAM {
       const r = L('rng_d2').apply(L('rng_d1').apply(inputs[1]));
       const s = L('st_d1').apply(inputs[2]);
       const h0 = this._head(a3, r, s);
-      const steerT = L('steer').apply(h0), pedT = L('pedals').apply(h0), lightT = L('aux_light').apply(h0);
+      const pedFrom = (h) => this.accel ? L('pedals').apply([L('long_accel').apply(h), inputs[2]]) : L('pedals').apply(h);
+      const steerT = L('steer').apply(h0), pedT = pedFrom(h0), lightT = L('aux_light').apply(h0);
       const outs = tf.concat([steerT, pedT, lightT], 1);                       // [1, 7]
       const sgn = steerT.sign().add(0.5).sign();                                // 0 → +1
       const lk = lightT.argMax(1);
       const f = (a) => {
         const h = this._head(a, r, s);
         if (t === 'steer') return L('steer').apply(h).mul(sgn).sum();         // 현재 조향 방향으로 더 꺾게 만드는 근거
-        if (t === 'brake') return L('pedals').apply(h).slice([0, 1], [1, 1]).sum();
+        // 제동 근거: 페달 모델은 제동 출력, 가속도 모델은 감속 의도(−가속도; 페달 변환의 0 구간에도 기울기 유지)
+        if (t === 'brake') return this.accel ? L('long_accel').apply(h).neg().sum() : L('pedals').apply(h).slice([0, 1], [1, 1]).sum();
         return L('aux_light').apply(h).mul(tf.oneHot(lk, 4)).sum();            // 예측한 신호 클래스의 근거
       };
       const g = tf.grad(f)(a3);                                                 // [1,8,8,48]

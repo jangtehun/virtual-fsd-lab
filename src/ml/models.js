@@ -6,6 +6,47 @@
 // ============================================================================
 import * as tf from '@tensorflow/tfjs';
 import { IMG_W, IMG_H, RANGING_IN, STATE_IN, STACK } from '../sensors/sensorSuite.js';
+import { CONFIG } from '../config.js';
+
+// ----------------------------------------------------------------------------
+// 종방향 출력: "원하는 가속도" → 가속/제동 페달 (고정 수식, 학습 파라미터 없음)
+//  AI는 상황에 맞는 가속도 a 하나만 판단하고(정규화 tanh, ×ACCEL_SCALE m/s²),
+//  페달 배분은 전문가와 똑같은 물리 변환(accelToPedals: 주행 저항 보상 → 가속/제동 분리)이 맡는다.
+//  속도 v는 GPS/IMU 입력(현재 프레임 속도)에서 읽는다 → 정답 정보 사용 없음.
+//  "1초 뒤 목표 속도" = v + a·1s 로 HUD에 표시.
+// ----------------------------------------------------------------------------
+export const ACCEL_SCALE = 7;             // 정규화 가속도 1 = 7 m/s² (최대 제동 감속과 같음)
+export class AccelToPedals extends tf.layers.Layer {
+  static className = 'AccelToPedals';
+  constructor(cfg = {}) {
+    super(cfg);
+    this.maxSpeed = cfg.maxSpeed ?? CONFIG.vehicle.maxSpeed;
+    this.maxAccel = cfg.maxAccel ?? CONFIG.vehicle.maxAccel;
+    this.maxBrake = cfg.maxBrake ?? CONFIG.vehicle.maxBrake;
+    this.drag = cfg.drag ?? CONFIG.vehicle.drag;
+  }
+  computeOutputShape(shapes) { return [shapes[0][0], 2]; }
+  call(inputs) {
+    return tf.tidy(() => {
+      const [a, st] = Array.isArray(inputs) ? inputs : [inputs];
+      const v = st.slice([0, 0], [-1, 1]).mul(this.maxSpeed);                  // 현재 속도 (m/s)
+      const resist = v.mul(this.drag).add(tf.step(v.sub(0.05)).mul(0.15));    // 전문가 accelToPedals와 동일
+      const need = a.mul(ACCEL_SCALE).add(resist);
+      const thr = need.div(this.maxAccel).clipByValue(0, 1);
+      const brk = need.neg().div(this.maxBrake).clipByValue(0, 1);
+      return tf.concat([thr, brk], 1);
+    });
+  }
+  getConfig() { return { ...super.getConfig(), maxSpeed: this.maxSpeed, maxAccel: this.maxAccel, maxBrake: this.maxBrake, drag: this.drag }; }
+}
+tf.serialization.registerClass(AccelToPedals);
+export const hasAccelHead = (model) => { try { model.getLayer('long_accel'); return true; } catch { return false; } };
+// 페달 [가속, 제동] + 속도 → 정규화 가속도 (정답 레이블 변환·표시용, accelToPedals의 역변환)
+export function pedalsToAccel(thr, brk, v) {
+  const V = CONFIG.vehicle, resist = V.drag * v + (v > 0.05 ? 0.15 : 0);
+  const need = thr > 0 ? thr * V.maxAccel : -brk * V.maxBrake;
+  return (need - resist) / ACCEL_SCALE;
+}
 
 // 출력 배치: [0..2] 제어, [3..5] 보조 회귀(tanh), [6..9] 신호 분류(softmax)
 export const AI_CTRL_N = 3, AI_AUX_REG_N = 3, AI_LIGHT_N = 4;
@@ -43,7 +84,10 @@ export function createAIModel() {
   h = tf.layers.dense({ units: 128, activation: 'relu', name: 'fuse_d1' }).apply(h);
   h = tf.layers.dense({ units: 64, activation: 'relu', name: 'fuse_d2' }).apply(h);
   const steer = tf.layers.dense({ units: 1, activation: 'tanh', name: 'steer' }).apply(h);
-  const pedals = tf.layers.dense({ units: 2, activation: 'sigmoid', name: 'pedals' }).apply(h);
+  // 종방향: 'accel'(기본) = 원하는 가속도 1개 → 고정 변환으로 페달, 'pedals' = 가속·제동 페달 직접 출력(구방식)
+  const pedals = CONFIG.train.longitudinal === 'accel'
+    ? new AccelToPedals({ name: 'pedals' }).apply([tf.layers.dense({ units: 1, activation: 'tanh', name: 'long_accel' }).apply(h), st])
+    : tf.layers.dense({ units: 2, activation: 'sigmoid', name: 'pedals' }).apply(h);
   const controls = tf.layers.concatenate({ name: 'controls' }).apply([steer, pedals]);
   // 보조 인지 헤드: 같은 융합 특징에서 분기 → 시각·거리 특징 추출을 강화하고 AI의 상황 인식을 관찰 가능하게
   const auxReg = tf.layers.dense({ units: AI_AUX_REG_N, activation: 'tanh', name: 'aux_reg' }).apply(h);

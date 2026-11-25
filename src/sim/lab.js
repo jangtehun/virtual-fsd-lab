@@ -18,6 +18,7 @@ import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H } from '../sensors/sensorSuite.js';
 import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
+import { hasAccelHead } from '../ml/models.js';
 import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
 import { Dataset, SOURCE } from '../ml/dataset.js';
 import { train } from '../ml/trainer.js';
@@ -635,7 +636,7 @@ export class Lab {
         samples: this.aiDS.count, sources: this.aiDS.sourceCounts(), epochs: res.history.length,
         train: last.train, val: last.val, valCtrl: last.valCtrl, lightAcc: last.lightAcc, laneMAE: last.laneMAE,
         parent, round: this.state.round, feedbackTunes: this.aiFineTunes, note, format: AI_MODEL_FORMAT,
-        blockedInputs: getInputAblation(), pedalLoss: CONFIG.train.pedalLoss,
+        blockedInputs: getInputAblation(), pedalLoss: CONFIG.train.pedalLoss, longitudinal: hasAccelHead(this.aiModel) ? 'accel' : 'pedals',
       });
       for (const h of this.state.lossHistory) if (h.model === 'ai' && h.version === tag) h.version = entry.version;
       this.aiVersion = entry.version; this.aiFineTunes = 0;
