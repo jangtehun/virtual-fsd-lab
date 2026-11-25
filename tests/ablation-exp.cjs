@@ -1,0 +1,129 @@
+// 1단계 실험: 지름길 입력(조향각 이력, 절대 GPS) 의존도 측정
+//  A) 기준 모델의 특징 순열 중요도 (검증 데이터에서 특징 그룹을 샘플 간에 섞었을 때 손실 증가량)
+//  B) 입력 제거 재학습: 같은 데이터·같은 에포크로 처음부터 학습 → 오프라인 지표 + 폐루프 벤치마크(여러 시드)
+//  기준 모델은 2번 학습해 "학습 랜덤성에 의한 차이"(잡음 수준)를 같이 측정한다.
+// 사용: node tests/ablation-exp.cjs [frames=6000] [epochs=8] [benchSeeds=5]
+const { chromium } = require('playwright');
+const fs = require('fs');
+const SP = '/tmp/claude-0/-home-user/ff149883-4a25-5094-892c-68981cbbdb3d/scratchpad';
+const FRAMES = Number(process.argv[2] || 6000), EPOCHS = Number(process.argv[3] || 8), NSEEDS = Number(process.argv[4] || 5);
+const OUT = `${SP}/ablation-result.json`;
+const VARIANTS = [
+  { name: 'base', groups: [] },
+  { name: 'noSteer', groups: ['steerHist'] },
+  { name: 'noGPS', groups: ['gpsAbs'] },
+  { name: 'noBoth', groups: ['steerHist', 'gpsAbs'] },
+  { name: 'base2', groups: [] },
+  // 1차 결과에서 발견: 제동 출력이 IMU 종가속도(직전 제동의 결과)에 크게 의존 → 추가 검증
+  { name: 'noAccel', groups: ['accelHist'] },
+  { name: 'noAccel2', groups: ['accelHist'] },
+];
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+
+(async () => {
+  const res = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : { frames: FRAMES, epochs: EPOCHS, seeds: NSEEDS, variants: {} };
+  const save = () => fs.writeFileSync(OUT, JSON.stringify(res, null, 1));
+  const ctx = await chromium.launchPersistentContext(SP + '/profile-ablate', { viewport: { width: 1400, height: 900 }, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  await ctx.addInitScript(() => { try { localStorage.setItem('vfsd-viewport', 'off'); } catch { /* */ } });
+  const p = ctx.pages()[0] || await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  const ev = (f, a) => p.evaluate(f, a);
+  await p.goto('http://localhost:5173/');
+  await p.waitForFunction(() => window.lab && lab.world.time > 0.3, null, { timeout: 120000 });
+  await p.waitForTimeout(2000);
+  await ev(() => { lab.saliency.on = false; lab.settings.fromScratch = true; });
+
+  // 1) 전문가 데이터 수집 (DART 포함, 저장해 두어 재실행 시 재사용)
+  let have = await ev(() => lab.aiDS.count);
+  log('데이터:', have);
+  if (have < FRAMES) {
+    await ev((n) => { lab.timeScale = 8; lab.settings.collectTarget = n; lab.setMode('collect'); }, FRAMES);
+    await p.waitForFunction((n) => lab.aiDS.count >= n, FRAMES, { timeout: 3600000, polling: 3000 });
+    await ev(async () => { lab.setMode('expert'); await lab.aiDS.save(); });
+    have = await ev(() => lab.aiDS.count);
+    log('수집 완료:', have);
+  }
+  res.dataset = await ev(() => ({ count: lab.aiDS.count, sources: lab.aiDS.sourceCounts(), split: (() => { const s = lab.aiDS.splitIndices(); return { train: s.train.length, val: s.val.length }; })() }));
+  save();
+
+  for (const v of VARIANTS) {
+    if (res.variants[v.name] && res.variants[v.name].bench) { log(v.name, '이미 완료 → 건너뜀'); continue; }
+    log(`=== ${v.name} [${v.groups.join(',') || '가림 없음'}] 학습 시작`);
+    const t0 = Date.now();
+    const r = await ev(async ([groups, epochs, isBase]) => {
+      const ab = await import('/src/ml/ablation.js');
+      const { evaluateLoss } = await import('/src/ml/trainer.js');
+      const { CONFIG } = await import('/src/config.js');
+      const { rng } = await import('/src/util/math.js');
+      const { RANGING_IN, STATE_N, STACK, VEC_N } = await import('/src/sensors/sensorSuite.js');
+      ab.setInputAblation(groups);
+      if (ab.getInputAblation().length !== groups.length) throw new Error('가림 그룹 미지원(구 모듈?): ' + groups.join(','));
+      rng.setState(12345);                       // 셔플 순서 고정 (가중치 초기화는 무작위)
+      lab.setMode('expert');
+      await lab.trainAI(epochs, `ablation ${groups.join('+') || 'base'}`);
+      const hist = lab.state.lossHistory.filter((h) => h.model === 'ai').slice(-epochs).map((h) => ({ train: +h.train.toFixed(4), val: +h.val.toFixed(4), valCtrl: +h.valCtrl.toFixed(4) }));
+      const val = lab.aiDS.splitIndices().val;
+      const sw = CONFIG.train.steerLossWeight;
+      const evalWith = async (perturb) => { rng.setState(999); return evaluateLoss(lab.aiModel, 'ai', lab.aiDS, val, sw, { maxSamples: 100000, perturb }); };
+      const base = await evalWith(null);
+      const out = { hist, offline: base };
+      if (isBase) {
+        // 특징 순열 중요도: 그룹 특징을 배치 안 샘플끼리 섞음 (분포는 유지, 해당 샘플과의 대응만 깨뜨림)
+        const stIdx = (js) => { const o = []; for (const j of js) for (let k = 0; k < STACK; k++) o.push(RANGING_IN + k * STATE_N + j); return o; };
+        const groupsP = {
+          camera: 'img', ranging: Array.from({ length: RANGING_IN }, (_, i) => i),
+          steerHist: stIdx([1]), gpsAbs: stIdx([5, 6]), speed: stIdx([0]), yawAcc: stIdx([2, 3, 4]),
+          routeBearing: stIdx([7, 8, 9, 10, 11]), navCmd: stIdx([12, 13, 14, 15, 16]),
+        };
+        const perm = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+        out.perm = {};
+        for (const [g, idx] of Object.entries(groupsP)) {
+          const runs = [];
+          for (let rep = 0; rep < 2; rep++) {
+            const e = await evalWith((buf, n) => {
+              const pi = perm(n);
+              if (idx === 'img') {
+                const sz = buf.img.length / buf.w.length, copy = buf.img.slice(0, n * sz);
+                for (let b = 0; b < n; b++) buf.img.set(copy.subarray(pi[b] * sz, pi[b] * sz + sz), b * sz);
+              } else {
+                const copy = buf.vec.slice(0, n * VEC_N);
+                for (let b = 0; b < n; b++) for (const i of idx) buf.vec[b * VEC_N + i] = copy[pi[b] * VEC_N + i];
+              }
+            });
+            runs.push(e);
+          }
+          const m = (k) => runs.reduce((s, e) => s + e[k], 0) / runs.length;
+          out.perm[g] = { ctrl: m('ctrl'), steerMSE: m('steerMSE'), brakeMSE: m('brakeMSE'), lightAcc: m('lightAcc'), laneMAE: m('laneMAE') };
+        }
+      }
+      return out;
+    }, [v.groups, EPOCHS, v.name === 'base']);
+    r.trainSec = Math.round((Date.now() - t0) / 1000);
+    log(v.name, '학습', r.trainSec + 's', '오프라인', { ctrl: r.offline.ctrl.toFixed(4), steer: r.offline.steerMSE.toFixed(4), brake: r.offline.brakeMSE.toFixed(4), light: (r.offline.lightAcc * 100).toFixed(1) + '%' });
+    res.variants[v.name] = { groups: v.groups, ...r };
+    save();
+
+    // 폐루프 벤치마크: 여러 고정 시드 (가림 설정은 추론에도 그대로 적용)
+    const bench = [];
+    for (let k = 0; k < NSEEDS; k++) {
+      const seed = 20261124 + k * 7919;
+      const b = await ev(async (sd) => {
+        const { CONFIG } = await import('/src/config.js');
+        CONFIG.eval.seed = sd; lab.timeScale = 8; lab.lastBench = null;
+        lab.startBenchmark();
+        await new Promise((ok) => { const id = setInterval(() => { if (lab.mode !== 'bench') { clearInterval(id); ok(); } }, 500); });
+        return lab.lastBench;
+      }, seed);
+      bench.push(b);
+      log(`  bench seed${k}: 거리 ${b.distance.toFixed(0)}m 충돌 ${b.collisions} 이탈 ${b.offroads} 차선 ${b.laneDepartures} 신호 ${b.redLights} 회전 ${b.turnsOk}/${b.turnsOk + b.missedTurns} 정지 ${b.stalls} 차선유지 ${(b.laneKeep * 100).toFixed(0)}%`);
+    }
+    res.variants[v.name].bench = bench;
+    save();
+  }
+  await ev(async () => { (await import('/src/ml/ablation.js')).setInputAblation([]); const { CONFIG } = await import('/src/config.js'); CONFIG.eval.seed = 20261124; });
+  res.errors = errs.slice(0, 10);
+  save();
+  log('완료. 오류:', errs.length ? errs.slice(0, 5) : '없음');
+  await ctx.close();
+})().catch((e) => { console.error('실패:', e); process.exit(1); });

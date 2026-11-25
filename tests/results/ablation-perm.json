@@ -1,0 +1,551 @@
+{
+ "base": {
+  "base": {
+   "steer": 0.007075309314319356,
+   "thr": 0.004648072077819908,
+   "brake": 0.001279969330124089,
+   "brakePredStd": 0.08986373061845176,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.04405516928779375,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.16,
+   "thr": 1.07,
+   "brake": 1
+  },
+  "ranging": {
+   "steer": 1.72,
+   "thr": 1.06,
+   "brake": 1.12
+  },
+  "speed": {
+   "steer": 0.99,
+   "thr": 1.34,
+   "brake": 1.22
+  },
+  "steerHist": {
+   "steer": 1.77,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.01,
+   "thr": 1.07,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 0.98,
+   "thr": 25.03,
+   "brake": 10.28
+  },
+  "latAccel": {
+   "steer": 1.29,
+   "thr": 1.19,
+   "brake": 0.99
+  },
+  "gpsAbs": {
+   "steer": 0.99,
+   "thr": 1.06,
+   "brake": 1.01
+  },
+  "route": {
+   "steer": 1.45,
+   "thr": 1.06,
+   "brake": 1.01
+  },
+  "navCmd": {
+   "steer": 1.15,
+   "thr": 1.04,
+   "brake": 0.94
+  }
+ },
+ "noSteer": {
+  "base": {
+   "steer": 0.00700930056724857,
+   "thr": 0.005139598413245474,
+   "brake": 0.009331842565873095,
+   "brakePredStd": 0.0035422977161794007,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.0020637576051216913,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.44,
+   "thr": 0.98,
+   "brake": 0.99
+  },
+  "ranging": {
+   "steer": 2.28,
+   "thr": 1.04,
+   "brake": 1
+  },
+  "speed": {
+   "steer": 1.03,
+   "thr": 1.21,
+   "brake": 1
+  },
+  "steerHist": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.94,
+   "thr": 1.16,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 1.07,
+   "thr": 21.32,
+   "brake": 1.01
+  },
+  "latAccel": {
+   "steer": 1.21,
+   "thr": 1.13,
+   "brake": 1
+  },
+  "gpsAbs": {
+   "steer": 1.03,
+   "thr": 1.05,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.98,
+   "thr": 1.06,
+   "brake": 1
+  },
+  "navCmd": {
+   "steer": 1.32,
+   "thr": 1.11,
+   "brake": 1
+  }
+ },
+ "noGPS": {
+  "base": {
+   "steer": 0.007232269915341282,
+   "thr": 0.005251206443929678,
+   "brake": 0.009684806028382816,
+   "brakePredStd": 0.00030264954166387553,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.00020434452156979825,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.23,
+   "thr": 1.02,
+   "brake": 1
+  },
+  "ranging": {
+   "steer": 1.43,
+   "thr": 1.06,
+   "brake": 1
+  },
+  "speed": {
+   "steer": 1.06,
+   "thr": 1.26,
+   "brake": 1
+  },
+  "steerHist": {
+   "steer": 2.32,
+   "thr": 1,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.04,
+   "thr": 1,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 0.98,
+   "thr": 21.82,
+   "brake": 1
+  },
+  "latAccel": {
+   "steer": 1.33,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "gpsAbs": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.44,
+   "thr": 0.98,
+   "brake": 1
+  },
+  "navCmd": {
+   "steer": 1.09,
+   "thr": 1,
+   "brake": 1
+  }
+ },
+ "noBoth": {
+  "base": {
+   "steer": 0.00880162156794918,
+   "thr": 0.004707562802591957,
+   "brake": 0.001586294762672597,
+   "brakePredStd": 0.0956181457466204,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.04707650923218312,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.29,
+   "thr": 0.99,
+   "brake": 1.13
+  },
+  "ranging": {
+   "steer": 2.04,
+   "thr": 1.04,
+   "brake": 1.11
+  },
+  "speed": {
+   "steer": 1.03,
+   "thr": 1.39,
+   "brake": 1.13
+  },
+  "steerHist": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.34,
+   "thr": 1.09,
+   "brake": 0.98
+  },
+  "accel": {
+   "steer": 1.1,
+   "thr": 24.53,
+   "brake": 8.44
+  },
+  "latAccel": {
+   "steer": 1.06,
+   "thr": 1.11,
+   "brake": 1.04
+  },
+  "gpsAbs": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.63,
+   "thr": 1.06,
+   "brake": 0.87
+  },
+  "navCmd": {
+   "steer": 1.14,
+   "thr": 1.05,
+   "brake": 1.06
+  }
+ },
+ "base2": {
+  "base": {
+   "steer": 0.006874037658569682,
+   "thr": 0.0045663146071137075,
+   "brake": 0.009690011670386139,
+   "brakePredStd": 0.00019506313780522948,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.00012150109846528188,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.16,
+   "thr": 0.98,
+   "brake": 1
+  },
+  "ranging": {
+   "steer": 1.68,
+   "thr": 1.04,
+   "brake": 1
+  },
+  "speed": {
+   "steer": 1.06,
+   "thr": 1.27,
+   "brake": 1
+  },
+  "steerHist": {
+   "steer": 1.9,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.16,
+   "thr": 1.03,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 1,
+   "thr": 24.25,
+   "brake": 1
+  },
+  "latAccel": {
+   "steer": 1.25,
+   "thr": 1.04,
+   "brake": 1
+  },
+  "gpsAbs": {
+   "steer": 0.99,
+   "thr": 1.05,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.6,
+   "thr": 1.05,
+   "brake": 1
+  },
+  "navCmd": {
+   "steer": 1.19,
+   "thr": 1.05,
+   "brake": 1
+  }
+ },
+ "base3": {
+  "base": {
+   "steer": 0.006682606389501831,
+   "thr": 0.00539783817451358,
+   "brake": 0.009687351183905415,
+   "brakePredStd": 0.00028314036808524667,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.0001729556102606403,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.25,
+   "thr": 1.05,
+   "brake": 1
+  },
+  "ranging": {
+   "steer": 1.57,
+   "thr": 1.06,
+   "brake": 1
+  },
+  "speed": {
+   "steer": 1.12,
+   "thr": 1.15,
+   "brake": 1
+  },
+  "steerHist": {
+   "steer": 2.21,
+   "thr": 1.04,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.06,
+   "thr": 1.07,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 1.03,
+   "thr": 21.75,
+   "brake": 1
+  },
+  "latAccel": {
+   "steer": 1.2,
+   "thr": 1.08,
+   "brake": 1
+  },
+  "gpsAbs": {
+   "steer": 0.97,
+   "thr": 1.07,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.71,
+   "thr": 1.15,
+   "brake": 1
+  },
+  "navCmd": {
+   "steer": 1.11,
+   "thr": 1,
+   "brake": 1
+  }
+ },
+ "noSteer2": {
+  "base": {
+   "steer": 0.012183810117424624,
+   "thr": 0.004271934761621097,
+   "brake": 0.002004873296157354,
+   "brakePredStd": 0.07924346622940674,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.03872400303360469,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.29,
+   "thr": 1.1,
+   "brake": 0.85
+  },
+  "ranging": {
+   "steer": 1.73,
+   "thr": 1.13,
+   "brake": 0.95
+  },
+  "speed": {
+   "steer": 1.06,
+   "thr": 1.38,
+   "brake": 1.13
+  },
+  "steerHist": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.09,
+   "thr": 1.06,
+   "brake": 0.96
+  },
+  "accel": {
+   "steer": 1.04,
+   "thr": 27.5,
+   "brake": 5.31
+  },
+  "latAccel": {
+   "steer": 0.96,
+   "thr": 1.08,
+   "brake": 1.04
+  },
+  "gpsAbs": {
+   "steer": 1.03,
+   "thr": 1.04,
+   "brake": 1.08
+  },
+  "route": {
+   "steer": 1.71,
+   "thr": 0.97,
+   "brake": 0.9
+  },
+  "navCmd": {
+   "steer": 1.19,
+   "thr": 1.01,
+   "brake": 1.02
+  }
+ },
+ "noAccel": {
+  "base": {
+   "steer": 0.0069177999061861345,
+   "thr": 0.061964847493086346,
+   "brake": 0.009681804907723095,
+   "brakePredStd": 0.000383746635635698,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.00013398149671382768,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.4,
+   "thr": 1.17,
+   "brake": 1
+  },
+  "ranging": {
+   "steer": 1.47,
+   "thr": 1.18,
+   "brake": 1
+  },
+  "speed": {
+   "steer": 1.07,
+   "thr": 1.09,
+   "brake": 1
+  },
+  "steerHist": {
+   "steer": 2.26,
+   "thr": 1,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.03,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "latAccel": {
+   "steer": 1.28,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "gpsAbs": {
+   "steer": 0.99,
+   "thr": 1.03,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.76,
+   "thr": 1.07,
+   "brake": 1
+  },
+  "navCmd": {
+   "steer": 1.24,
+   "thr": 1.03,
+   "brake": 1
+  }
+ },
+ "noAccel2": {
+  "base": {
+   "steer": 0.008353541453668775,
+   "thr": 0.060850695695032354,
+   "brake": 0.009681626536490786,
+   "brakePredStd": 0.0002633736547169692,
+   "brakeLabelStd": 0.08842932632197871,
+   "brakePredMean": 0.00010938805172727061,
+   "brakeLabelMean": 0.04334525722389353
+  },
+  "camera": {
+   "steer": 1.24,
+   "thr": 1.2,
+   "brake": 1
+  },
+  "ranging": {
+   "steer": 1.48,
+   "thr": 1.16,
+   "brake": 1
+  },
+  "speed": {
+   "steer": 1.05,
+   "thr": 1.05,
+   "brake": 1
+  },
+  "steerHist": {
+   "steer": 1.78,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "yawRate": {
+   "steer": 1.05,
+   "thr": 1.01,
+   "brake": 1
+  },
+  "accel": {
+   "steer": 1,
+   "thr": 1,
+   "brake": 1
+  },
+  "latAccel": {
+   "steer": 1.21,
+   "thr": 1,
+   "brake": 1
+  },
+  "gpsAbs": {
+   "steer": 0.99,
+   "thr": 1.04,
+   "brake": 1
+  },
+  "route": {
+   "steer": 1.41,
+   "thr": 1.1,
+   "brake": 1
+  },
+  "navCmd": {
+   "steer": 1.16,
+   "thr": 1.04,
+   "brake": 1
+  }
+ }
+}

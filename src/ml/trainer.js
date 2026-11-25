@@ -5,6 +5,7 @@
 //  - 실험용 AI: 제어 가중 MSE + 보조 인지 손실(회귀 MSE + 신호 교차 엔트로피) + 가속·제동 동시 출력 페널티
 // ============================================================================
 import * as tf from '@tensorflow/tfjs';
+import { maskVecInPlace } from './ablation.js';
 import { CONFIG } from '../config.js';
 import { rng } from '../util/math.js';
 import { IMG_W, IMG_H, RANGING_IN, VEC_N, SPEED_IDX } from '../sensors/sensorSuite.js';
@@ -23,6 +24,7 @@ function makeBuffers(dataset, B) {
 function toInputs(kind, buf, B) {
   if (kind === 'ai') {
     const img = tf.tensor4d(buf.img.subarray(0, B * IMG_W * IMG_H * 3), [B, IMG_H, IMG_W, 3]);
+    maskVecInPlace(buf.vec, B);                                   // 입력 제거 실험 (기본 비활성)
     const v = tf.tensor2d(buf.vec.subarray(0, B * VEC_N), [B, VEC_N]);
     const r = v.slice([0, 0], [B, RANGING_IN]);
     const s = v.slice([0, RANGING_IN], [B, VEC_N - RANGING_IN]);
@@ -77,16 +79,17 @@ export function balanceWeights(buf, B) {
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // 검증: 전체 손실 + 제어 손실(구버전과 비교 가능) + 보조 헤드 지표(신호 정확도, 차선 오차 MAE, TTC MAE)
-export async function evaluateLoss(model, kind, dataset, indices, steerW) {
+export async function evaluateLoss(model, kind, dataset, indices, steerW, opts = {}) {
   if (!indices.length) return { total: NaN };
-  const max = CONFIG.train.valMaxSamples;
+  const max = opts.maxSamples ?? CONFIG.train.valMaxSamples;
   const idx = indices.length > max ? shuffle(indices.slice()).slice(0, max) : indices;
   const B = Math.min(128, Math.max(32, CONFIG.train.batchSize * 4)), od = dataset.outDim;   // 모바일(배치 16)은 64로 메모리 절약
   const buf = makeBuffers(dataset, B);
-  const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0 };
+  const acc = { total: 0, ctrl: 0, lightOk: 0, lightN: 0, laneAE: 0, ttcAE: 0, n: 0, steerSE: 0, brakeSE: 0, thrSE: 0, bP: 0, bP2: 0, bY: 0, bY2: 0, conf: Array.from({ length: AI_LIGHT_N }, () => new Array(AI_LIGHT_N).fill(0)) };
   for (let i = 0; i < idx.length; i += B) {
     const part = idx.slice(i, i + B), n = part.length;
     dataset.fillBatch(part, buf, 0);
+    if (opts.perturb) opts.perturb(buf, n);                       // 실험: 특징 순열 등
     const t = tf.tidy(() => {
       const xs = toInputs(kind, buf, n);
       const pred = model.apply(kind === 'ai' ? xs : xs[0], { training: false });
@@ -103,7 +106,9 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW) {
         const o = b * od, L0 = AI_CTRL_N + AI_AUX_REG_N;
         let pm = 0, ym = 0;
         for (let k = 1; k < AI_LIGHT_N; k++) { if (p[o + L0 + k] > p[o + L0 + pm]) pm = k; if (buf.y[o + L0 + k] > buf.y[o + L0 + ym]) ym = k; }
-        acc.lightOk += pm === ym ? 1 : 0; acc.lightN++;
+        acc.lightOk += pm === ym ? 1 : 0; acc.lightN++; acc.conf[ym][pm]++;
+        acc.steerSE += (p[o] - buf.y[o]) ** 2; acc.brakeSE += (p[o + 2] - buf.y[o + 2]) ** 2; acc.thrSE += (p[o + 1] - buf.y[o + 1]) ** 2;
+        acc.bP += p[o + 2]; acc.bP2 += p[o + 2] ** 2; acc.bY += buf.y[o + 2]; acc.bY2 += buf.y[o + 2] ** 2;
         acc.laneAE += Math.abs(p[o + 3] - buf.y[o + 3]) * 1.5 * CONFIG.road.laneWidth * 0.5;   // m 단위로 환산
         acc.ttcAE += Math.abs(p[o + 5] - buf.y[o + 5]);
       }
@@ -115,6 +120,13 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW) {
     total: acc.total / acc.n, ctrl: acc.ctrl / acc.n,
     lightAcc: acc.lightN ? acc.lightOk / acc.lightN : null,
     laneMAE: acc.lightN ? acc.laneAE / acc.lightN : null, ttcMAE: acc.lightN ? acc.ttcAE / acc.lightN : null,
+    steerMSE: acc.lightN ? acc.steerSE / acc.lightN : null, brakeMSE: acc.lightN ? acc.brakeSE / acc.lightN : null,
+    lightConf: acc.lightN ? acc.conf : null,   // [정답][예측]
+    throttleMSE: acc.lightN ? acc.thrSE / acc.lightN : null,
+    // 제동 출력/정답의 표준편차: 출력 편차가 0에 가까우면 입력과 무관한 상수 출력(제동 헤드 붕괴)
+    brakePredStd: acc.lightN ? Math.sqrt(Math.max(0, acc.bP2 / acc.lightN - (acc.bP / acc.lightN) ** 2)) : null,
+    brakeLabelStd: acc.lightN ? Math.sqrt(Math.max(0, acc.bY2 / acc.lightN - (acc.bY / acc.lightN) ** 2)) : null,
+    brakePredMean: acc.lightN ? acc.bP / acc.lightN : null, brakeLabelMean: acc.lightN ? acc.bY / acc.lightN : null,
   };
 }
 

@@ -17,6 +17,7 @@ import { expertAction, planLaneChange, extractPerceptionLabels } from '../agents
 import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H } from '../sensors/sensorSuite.js';
+import { maskedVec } from '../ml/ablation.js';
 import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
 import { Dataset, SOURCE } from '../ml/dataset.js';
 import { train } from '../ml/trainer.js';
@@ -522,8 +523,9 @@ export class Lab {
   predictLegacy(obs) {
     return tf.tidy(() => {
       const img = tf.tensor4d(Float32Array.from(obs.image), [1, IMG_H, IMG_W, 3]).div(255);
-      const r = tf.tensor2d(obs.vec.subarray(0, RANGING_IN), [1, RANGING_IN]);
-      const s = tf.tensor2d(obs.vec.subarray(RANGING_IN), [1, STATE_IN]);
+      const vec = maskedVec(obs.vec);
+      const r = tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]);
+      const s = tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN]);
       const out = this.aiModel.predict([img, r, s]);
       return Array.from(out.dataSync());
     });
@@ -532,6 +534,7 @@ export class Lab {
   // (실험) 경량 추론 경로: predict()의 입력 검증/배치 분할 오버헤드 없이 그래프 실행
   _inputs(obs) { return this._inputsFrom(obs.image, obs.vec); }
   _inputsFrom(image, vec) {
+    vec = maskedVec(vec);
     if (!this._imgBuf) this._imgBuf = new Float32Array(IMG_H * IMG_W * 3);
     const f = this._imgBuf, k = 1 / 255;
     for (let i = 0; i < f.length; i++) f[i] = image[i] * k;
