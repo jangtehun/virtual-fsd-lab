@@ -238,6 +238,13 @@ export class EvoEpisode {
     return false;
   }
 
+  // 에피소드가 끝난 뒤 큰 참조 해제 (월드·센서·카메라 버퍼·추적 배열)
+  dispose() {
+    this.world = null; this.ego = null; this.sensors = null; this.nav = null; this.img = null; this.x = null; this.prevR = null; this.ranging = null;
+    this.brain = null; this.trace = null; this.vg = null;
+    if (this.st) { this.st.es = null; this.st.steers = null; this.st.ffres = null; }
+  }
+
   result() {
     const st = this.st;
     return {
@@ -296,10 +303,10 @@ export function graduationCheck(stage, sm) {
 
 // 브라우저 기본 평가기: 순차 실행 + 프레임 양보 (카메라 단계는 SceneView 필요)
 export function browserEvaluator(view, trainer) {
-  return async (jobs) => {
+  return async (jobs, onProgress) => {
     const out = [];
     for (const j of jobs) {
-      const ep = new EvoEpisode(j.params, j.seed, j.stage, view);
+      let ep = new EvoEpisode(j.params, j.seed, j.stage, view, j.opts || {});
       while (!ep.done) {
         while (trainer.paused && trainer.running) await sleep(100);
         if (!trainer.running) throw new StopSignal();
@@ -308,6 +315,8 @@ export function browserEvaluator(view, trainer) {
         await yieldFrame();
       }
       out.push(ep.result());
+      ep.dispose(); ep = null;            // 월드·센서·이미지 버퍼 참조 해제 (모바일 메모리 누수 방지)
+      onProgress && onProgress(out.length);
     }
     return out;
   };
@@ -343,8 +352,13 @@ export class EvoTrainer {
   get championParams() { return this.champion ? this.champion.params : this.theta; }
   get stageInfo() { return STAGES[this.stage]; }
 
-  trainSeeds(gen) { const E = CONFIG.evo; return Array.from({ length: E.scenarios }, (_, k) => (E.seedBase + gen * 7919 + k * 104729 + this.stage * 1000003) >>> 0); }
-  valSeeds() { return CONFIG.evo.valSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
+  // 실제 적용되는 세대 규모: 모바일 경량 모드면 개체 12(대칭 6쌍)·학습 시나리오 2·검증 시드 4 (졸업 시험 8·게이트 50은 그대로)
+  get eff() {
+    const E = CONFIG.evo, L = E.mobileLite ? E.lite : null;
+    return { population: L ? L.population : E.population, scenarios: L ? L.scenarios : E.scenarios, valSeeds: L ? E.valSeeds.slice(0, L.valSeeds) : E.valSeeds, restMs: L ? L.restMs : 0 };
+  }
+  trainSeeds(gen) { const E = CONFIG.evo; return Array.from({ length: this.eff.scenarios }, (_, k) => (E.seedBase + gen * 7919 + k * 104729 + this.stage * 1000003) >>> 0); }
+  valSeeds() { return this.eff.valSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
   testSeeds() { return CONFIG.evo.testSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
   // 졸업 게이트: 학습·검증·시험에 쓰지 않은 처음 보는 시드 50개
   gateSeeds() { return Array.from({ length: CONFIG.evo.gateSeeds }, (_, i) => (123457 + i * 7919 + this.stage * 1000003) >>> 0); }
@@ -353,7 +367,13 @@ export class EvoTrainer {
     if (this.running) { this.paused = false; return; }
     this.running = true; this.paused = false;
     const saved = rng.getState();
-    try { while (this.running) await this.generation(); }
+    try {
+      while (this.running) {
+        await this.generation();
+        // 모바일: 세대마다 짧은 휴식 → 발열 스로틀링·UI 멈춤 완화
+        if (this.eff.restMs) await sleep(this.eff.restMs);
+      }
+    }
     catch (e) { if (!(e instanceof StopSignal)) throw e; }
     finally { rng.setState(saved); this.running = false; this.progress = null; this.onUpdate && this.onUpdate(); }
   }
@@ -362,7 +382,7 @@ export class EvoTrainer {
   stop() { this.running = false; }
 
   async generation() {
-    const E = CONFIG.evo, N = E.population, half = N >> 1, sigma = E.sigma, T = this.idx.length, idx = this.idx;
+    const E = CONFIG.evo, N = this.eff.population, half = N >> 1, sigma = E.sigma, T = this.idx.length, idx = this.idx;
     const g = this.gen, stage = this.stage, seeds = this.trainSeeds(g);
     const tWall = performance.now();
     const gauss = makeGauss(E.noiseSeed + g * 1000003);

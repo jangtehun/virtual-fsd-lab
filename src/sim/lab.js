@@ -155,8 +155,9 @@ export class Lab {
     if (this.busy) { this.notify('다른 작업 중에는 진화를 시작할 수 없습니다.', 'warn'); return; }
     this.setMode('evolve');
     this.paused = true;
+    this._wakeLock(true);
     if (this.evo.running) this.evo.resume();
-    else this.evo.start().catch((e) => { this.notify('진화 오류: ' + e.message, 'err'); console.error(e); });
+    else this.evo.start().catch((e) => { this.notify('진화 오류: ' + e.message, 'err'); console.error(e); }).finally(() => this._wakeLock(false));
   }
   // 2단계 시작: 1단계 공식 챔피언(1차선 극악 코스, 세대 730: 처음 보는 50시드 이탈 0 · 4.6cm) 가중치 계승
   //  새 입력(회전 명령·카메라 16×16·망원 크롭 12×12) 가중치는 0 → 시작 직후 1단계와 같은 조향
@@ -168,7 +169,21 @@ export class Lab {
     this.evo.seedStage(2, params, '1단계 챔피언 세대 730');
     return true;
   }
-  pauseEvolution() { this.evo.pause(); this.notify(`진화 일시정지 (세대 ${this.evo.gen})`); }
+  pauseEvolution() { this.evo.pause(); this._wakeLock(false); this.notify(`진화 일시정지 (세대 ${this.evo.gen})`); }
+  // 화면 꺼짐 방지 (Screen Wake Lock): 진화 중에만 유지. 탭이 가려지면 브라우저가 자동 해제하므로 다시 보이면 재요청
+  async _wakeLock(on) {
+    try {
+      if (!on) { if (this._wl) { const w = this._wl; this._wl = null; await w.release(); } return; }
+      if (this._wl || typeof navigator === 'undefined' || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+      this._wl = await navigator.wakeLock.request('screen');
+      this._wl.addEventListener('release', () => { this._wl = null; });
+      if (!this._wlHooked) {
+        this._wlHooked = true;
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.mode === 'evolve' && this.evo.running && !this.evo.paused) this._wakeLock(true); });
+      }
+    } catch (e) { if (!this._wlWarned) { this._wlWarned = true; this.notify('화면 꺼짐 방지를 켜지 못했습니다 (' + e.message + '). 화면 자동 잠금을 끄고 진행하세요', 'warn'); } }
+  }
+
   // 현재 챔피언 관전: 진화는 일시정지, 메인 월드에서 챔피언 뇌가 운전
   // 관전: which = 'champion'(기본) | 'mean'(평균 θ = 기본 주행·계승 모델)
   watchChampion(which = 'champion') {
@@ -292,7 +307,7 @@ export class Lab {
       this.recorder.clear();
       this.respawnEgo(mode === 'collect');
     }
-    if (prev === 'evolve' && mode !== 'evolve' && this.evo.running && !this.evo.paused) this.evo.pause();
+    if (prev === 'evolve' && mode !== 'evolve') { if (this.evo.running && !this.evo.paused) this.evo.pause(); this._wakeLock(false); }
     if (mode === 'dagger') this.daggerAdded = 0;
     this.paused = false;
     this.notify(`모드: ${MODE_LABEL[mode]}`);

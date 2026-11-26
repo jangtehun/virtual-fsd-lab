@@ -273,7 +273,10 @@ export const CONFIG = {
     //  검증·졸업 시험은 항상 단계 기준(1). harshStart 1 + harshRamp false = 처음부터 엄격 (ES가 출발하지 못함: 실측)
     harshStart: 0, harshRamp: true, harshRampStep: 0.1, harshRampDist: 400, harshRampStreak: 10,   // 10세대 연속 통과 시에만 +0.1
     sliceMs: 30,             // 브라우저: 이 시간마다 화면에 양보
-    autosaveEvery: 5,        // 세대마다 진화 상태 자동 저장 (IndexedDB)
+    autosaveEvery: 2,        // 2세대마다 진화 상태 자동 저장 (IndexedDB: Safari localStorage 5MB 한도와 무관)
+    // 모바일 경량 모드 (iPhone 등): 세대당 연산 약 1/4 — 모바일 기기 접속 시 자동으로 켜짐
+    mobileLite: false,
+    lite: { population: 12, scenarios: 2, valSeeds: 4, restMs: 200 },
     // 2단계 이상 정체 판정 보조 (1단계는 STAGES[1].grade의 저속 규칙)
     stallSeconds: 3,
   },

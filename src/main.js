@@ -14,6 +14,7 @@ import { UI } from './ui/ui.js';
 async function boot() {
   // 모바일이면 메모리 한도를 낮춰 탭 강제 새로고침(OOM) 방지 — 월드/연구소 생성 전에 적용
   const mobile = applyMobileLimits();
+  if (isMobileDevice()) CONFIG.evo.mobileLite = true;   // 모바일: 자가진화 경량 모드 자동 켜짐 (대시보드에서 끌 수 있음)
   try { await tf.setBackend('webgl'); } catch { await tf.setBackend('cpu'); }
   await tf.ready();
   const world = new World(CONFIG.sim.seed);
