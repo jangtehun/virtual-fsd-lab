@@ -48,21 +48,21 @@ export const STAGES = {
     episodeSeconds: 60, npcCount: 0, pedCount: undefined, broken: true, dart: false, turns: true, stopLineSpawn: 0.5,
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
     // 차선 변경(장애물 회피·회전 차선 진입)이 가능하도록 이탈 지속 허용 2초, 저속 판정은 '전문가라면 달렸을 상황'에서만
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true },
+    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
     graduation: { laneErrCm: 35, dist: 400, redRunPerKm: 0, turnOkRate: 0.8 },
   },
   3: {
     id: 3, name: '3단계 · 러시아워 (급정거·끼어들기)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
     episodeSeconds: 60, npcCount: 20, broken: true, dart: true, turns: true, stopLineSpawn: 0.3, events: { suddenBrake: true, cutIn: true },
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true },
+    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
     graduation: { collisionsPerKm: 0.5, dist: 400 },
   },
   4: {
     id: 4, name: '4단계 · 지옥 모드 (사고 차로 폐쇄·꼬인 교차로)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
     episodeSeconds: 75, npcCount: 20, broken: true, dart: true, turns: true, stopLineSpawn: 0.3, events: { suddenBrake: true, cutIn: true, accident: true, gridlock: true },
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true },
+    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
     graduation: null,
   },
 };

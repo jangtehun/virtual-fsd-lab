@@ -155,13 +155,13 @@ export class EvoEpisode {
     if (this.departT > G.departSec) { this._end('departure'); return; }
     this.wrongT = Math.abs(err) > (100 * Math.PI) / 180 && ego.v > 0.5 ? this.wrongT + dt : 0;
     if (this.wrongT > 0.5) { this._end('wrongway'); return; }
-    // 저속·정체: 1단계는 무조건(속도 < 5m/s 1.5초), 2단계 이상은 '전문가라면 달렸을 상황'에서만
+    // 저속·정체: 1단계는 무조건(속도 < 5m/s 1.5초), 2단계 이상은 BC 벤치마크와 같은 기준 — 정지(< 0.5m/s)했는데 전문가라면 가속했을 상황이 3초
     if (ego.v < G.minSpeed) {
       let counts = true;
-      if (G.stallNeedsGo && sensorTick) this._wantsGo = expertAction(w, ego).targetSpeed > G.minSpeed + 1;
+      if (G.stallNeedsGo && sensorTick) this._wantsGo = expertAction(w, ego).throttle > 0.15;
       if (G.stallNeedsGo) counts = !!this._wantsGo;
       this.slowT = counts ? this.slowT + dt : 0;
-      if (this.slowT > G.minSpeedSec * (G.stallNeedsGo ? 2 : 1)) { this._end('stall'); return; }
+      if (this.slowT > G.minSpeedSec) { this._end('stall'); return; }
     } else this.slowT = 0;
     if (this.nav && this.nav.update(w, ego)) this.nav.newTrip(w, ego);
     if (w.time >= this.maxTime) this._end('timeout');
