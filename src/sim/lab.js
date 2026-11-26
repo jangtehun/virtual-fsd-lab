@@ -18,6 +18,8 @@ import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H, WIDE_SIZE, TELE_SIZE, TELE_W, TELE_H } from '../sensors/sensorSuite.js';
 import { dartStep, idleKeepProb } from '../agents/dartRecovery.js';
+import { EvoTrainer } from '../ai/evoTrainer.js';
+import { EvoBrain, EVO_IN, buildEvoInput } from '../ai/evoBrain.js';
 import { FutureLabeler } from '../ml/futureLabels.js';
 import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
 import { hasAccelHead } from '../ml/models.js';
@@ -46,6 +48,7 @@ export function decodePerception(out) {
 export const MODE_LABEL = {
   idle: '대기', expert: '전문가 시범 주행', collect: '전문가 데이터 수집', auto: '자율주행 (AI 단독)',
   dagger: 'DAgger 반복 학습 주행', replay: '사고 재연 · 전문가 시범', bench: '벤치마크 평가',
+  evowatch: '자가진화 챔피언 주행', evolve: '자가진화 진행 중',
 };
 
 export class Lab {
@@ -114,7 +117,45 @@ export class Lab {
     this.sensorTicks = 0;
     this.prof = prof;
     this._lastCamPreview = 0;
+    // 자가진화 엔진 (OpenAI-ES): 별도 월드 인스턴스에서 개체 평가, 같은 SceneView로 센서 카메라만 렌더
+    this.engine = CONFIG.engine;
+    this.evo = new EvoTrainer(view);
+    this.evo.onSave = (st) => db.put('kv', 'evo-state', st);
+    this.evoBrain = null;            // 챔피언 관전용 뇌
+    this._evoX = new Float32Array(EVO_IN);
+    this.evoWatch = { runs: 0, deaths: {}, dist: 0, best: 0 };
     this.respawnEgo(false);
+  }
+
+  // ------------------------------------------------------ 자가진화 제어 ----
+  setEngine(engine) {
+    if (engine === this.engine) return;
+    if (engine === 'bc' && this.evo.running) this.evo.pause();
+    if (this.mode === 'evowatch' || this.mode === 'evolve' || (engine === 'evo' && (AI_MODES.has(this.mode) || this.mode === 'collect' || this.mode === 'replay'))) this.setMode('expert');
+    this.engine = CONFIG.engine = engine;
+    this.notify(`엔진: ${engine === 'evo' ? '자가진화 AI (RL/ES)' : '기존 모방학습 (BC)'}`);
+  }
+  // 진화 시작/재개: 메인 시뮬레이션은 멈춤 (전역 센서 난수열을 진화 에피소드가 독점 → 같은 시드 = 같은 노이즈)
+  startEvolution() {
+    if (this.busy) { this.notify('다른 작업 중에는 진화를 시작할 수 없습니다.', 'warn'); return; }
+    this.setMode('evolve');
+    this.paused = true;
+    if (this.evo.running) this.evo.resume();
+    else this.evo.start().catch((e) => { this.notify('진화 오류: ' + e.message, 'err'); console.error(e); });
+  }
+  pauseEvolution() { this.evo.pause(); this.notify(`진화 일시정지 (세대 ${this.evo.gen})`); }
+  // 현재 챔피언 관전: 진화는 일시정지, 메인 월드에서 챔피언 뇌가 운전
+  watchChampion() {
+    if (this.evo.running && !this.evo.paused) this.evo.pause();
+    this.evoBrain = new EvoBrain(this.evo.championParams.slice());
+    this.evoWatch = { runs: 0, deaths: {}, dist: 0, best: 0, cur: 0 };
+    this.setMode('evowatch');
+    const c = this.evo.champion;
+    this.notify(c ? `챔피언 주행: 세대 ${c.gen} ${c.from} (검증 점수 ${c.score.toFixed(1)})` : '아직 챔피언 없음 → 현재 평균 가중치(무학습)로 주행');
+  }
+  loadEvoBrain(params, meta) {
+    this.evo.adoptChampion(params, meta);
+    if (this.mode === 'evowatch') this.evoBrain = new EvoBrain(params.slice());
   }
 
   notify(msg, kind = 'info') {
@@ -128,6 +169,10 @@ export class Lab {
   // ------------------------------------------------------------- 초기화 ----
   async init() {
     await requestPersistence();
+    try {
+      const es = await db.get('kv', 'evo-state');
+      if (es) { this.evo.deserialize(es); this.notify(`자가진화 상태 복원: 세대 ${this.evo.gen}${this.evo.champion ? ` · 챔피언 점수 ${this.evo.champion.score.toFixed(1)}` : ''}`, 'ok'); }
+    } catch (e) { this.notify('자가진화 상태 복원 실패: ' + e.message, 'warn'); }
     const st = await db.get('kv', 'lab-state');
     if (st) Object.assign(this.state, st);
     const r1 = await this.aiDS.load();
@@ -178,11 +223,12 @@ export class Lab {
     if (mode === 'collect' || prev === 'collect') { this.aiDS.newSegment(); this.npcDS.newSegment(); }
     if (mode === 'collect' && prev !== 'collect') this.dartStats = { total: 0, dart: 0 };
     this.futLabels.reset();
-    if (AI_MODES.has(mode) || mode === 'collect') {
+    if (AI_MODES.has(mode) || mode === 'collect' || mode === 'evowatch') {
       this.metrics.reset();
       this.recorder.clear();
       this.respawnEgo(mode === 'collect');
     }
+    if (prev === 'evolve' && mode !== 'evolve' && this.evo.running && !this.evo.paused) this.evo.pause();
     if (mode === 'dagger') this.daggerAdded = 0;
     this.paused = false;
     this.notify(`모드: ${MODE_LABEL[mode]}`);
@@ -217,7 +263,8 @@ export class Lab {
 
   // --------------------------------------------------------- 메인 루프 ----
   frame(realDt) {
-    if (!this.paused && !this.blocking) {
+    // 진화 중에는 메인 시뮬레이션 정지 (진화 에피소드가 센서 난수열을 독점해야 같은 시드 = 같은 노이즈)
+    if (!this.paused && !this.blocking && this.mode !== 'evolve') {
       // 프레임 시간 예산 안에서만 물리 스텝 실행 → 과부하여도 화면/UI가 멈추지 않음.
       // 밀린 시간은 최대 0.25초(시뮬)까지만 이월해 '따라잡기 폭주'를 막는다.
       this.acc = Math.min(this.acc + Math.min(realDt, 0.1) * this.timeScale, 0.25 * Math.max(1, this.timeScale));
@@ -271,19 +318,21 @@ export class Lab {
       // 카메라는 실제로 쓰일 때만 렌더: AI 주행(매 센서 틱), 데이터 기록 틱, 화면 미리보기(약 15fps)
       const now = performance.now();
       const previewMs = this.busy && this.busy.startsWith('train') ? 250 : CONFIG.ui.cameraPreviewMs; // 학습 중 미리보기 4fps
-      const needCam = isAI || (recordTick && (mode === 'collect' || mode === 'replay')) || now - this._lastCamPreview > previewMs || !this.lastObs;
+      const needCam = isAI || mode === 'evowatch' || (recordTick && (mode === 'collect' || mode === 'replay')) || now - this._lastCamPreview > previewMs || !this.lastObs;
       if (needCam && !isAI && !(recordTick && (mode === 'collect' || mode === 'replay'))) this._lastCamPreview = now;
       this.view.sync(world);
       this.lastObs = this.sensors.read(world, ego, this.nav, this.view, dt * this.sensorEvery, this.lastObs && this.lastObs.image, needCam);
       // 내비 차선 계획 (회전 차선 준비·정지 물체 회피·AI 모드 무작위 차선 변경) — 실험용 차량의 Radar만 사용
       const o = this.lastObs;
       this.nav.plan(world, ego, o, isAI && this.settings.aiLaneChanges ? 0.002 : 0);
+      // 자가진화 챔피언: 센서 → 신경망 → 제어 (훈련 에피소드와 같은 입력 구성)
+      if (mode === 'evowatch' && this.evoBrain) this._evoCtrl = this.evoBrain.act(buildEvoInput(o, this.nav.turnCmd, this._evoX));
       prof.add('sensors', performance.now() - ts);
       // AI 시선 히트맵: 실제 카메라 프레임을 새로 찍은 틱에만, 정해진 주기로 (학습 중에는 생략)
       // AI 주행: 설정 주기 (목표 배속 미달이면 절반). 전문가 주행·수집: 참고용이라 1Hz, 배속 미달이면 생략 (수집 속도 우선)
       const behind = !!(this.perf && this.perf.behind);
       const salHz = isAI ? CONFIG.ui.saliencyHz * (behind ? 0.5 : 1) : behind ? 0 : Math.min(1, CONFIG.ui.saliencyHz);
-      if (this.saliency.on && salHz > 0 && needCam && !this.busy && now - this._lastSal > 1000 / salHz) {
+      if (this.engine !== 'evo' && this.saliency.on && salHz > 0 && needCam && !this.busy && now - this._lastSal > 1000 / salHz) {
         this._lastSal = now;
         const t2 = performance.now();
         this.sal = this.saliencyFor(o.image, o.vec, this.saliency.target, isAI ? this.aiOut : null);
@@ -293,7 +342,14 @@ export class Lab {
     const obs = this.lastObs;
 
     // ---- 실험용 차량 제어 결정 ----
-    if (!isAI) {
+    if (mode === 'evowatch') {
+      ego.controls = this._evoCtrl || { steer: 0, throttle: 0, brake: 0 };
+      ego.driver = 'evo';
+      this.label = null;
+      // 정체 판정용 (훈련과 동일 기준: 정지했는데 전문가라면 출발했을 상황) — 제어에는 사용하지 않음
+      if (sensorTick && ego.v < 0.5) { const a = expertAction(world, ego); this._evoStall = a.throttle > 0.15 ? (this._evoStall || 0) + dt * this.sensorEvery : 0; }
+      else if (ego.v >= 0.5) this._evoStall = 0;
+    } else if (!isAI) {
       // 전문가가 운전 (expert / collect / replay)
       if (mode !== 'replay') planLaneChange(world, ego, CONFIG.npc.laneChangeProb * 0.6);
       const a = expertAction(world, ego);
@@ -431,6 +487,7 @@ export class Lab {
 
   _handleEgoEvents() {
     const world = this.world, ego = world.ego;
+    if (this.mode === 'evowatch') { this._evoWatchEvents(); return; }
     if (this._restoreNpcCtl) { world.npcController = this.npcCtl; this._restoreNpcCtl = false; }
     let terminal = null, other = null;
     for (const e of world.events) {
@@ -456,6 +513,28 @@ export class Lab {
     if (!AI_MODES.has(this.mode)) { this.respawnEgo(this.mode === 'collect'); return; }
     this.metrics.fail(terminal);
     this._incident(terminal, other, true);
+  }
+
+  // 챔피언 관전 중 즉사 이벤트 → 기록 후 리스폰 (훈련과 같은 종료 조건)
+  _evoWatchEvents() {
+    const world = this.world, ego = world.ego, W = this.evoWatch;
+    W.cur = (W.cur || 0) + Math.max(0, ego.v * CONFIG.sim.dt);
+    let death = null;
+    for (const e of world.events) {
+      if (e.car !== ego) continue;
+      if (e.type === 'turnDone') this.metrics.turnsOk++;
+      else if (e.type === 'turnAbort') this.nav.newTrip(world, ego);
+      else if (e.type === 'collision') death = e.kind === 'offroad' || e.kind === 'missedturn' ? 'offroad' : 'collision';
+      else if (e.type === 'centerline') death = 'wrongway';
+      else if (e.type === 'redlight') { death = 'redlight'; this.metrics.redLights++; }
+    }
+    if (!death && (this._evoStall || 0) > CONFIG.evo.stallSeconds) death = 'stall';
+    if (!death) return;
+    W.runs++; W.deaths[death] = (W.deaths[death] || 0) + 1; W.dist += W.cur; W.best = Math.max(W.best, W.cur);
+    this.notify(`챔피언 주행 종료: ${{ collision: '충돌', offroad: '도로 이탈', redlight: '신호 위반', wrongway: '역주행·중앙선', stall: '정체' }[death]} · ${W.cur.toFixed(0)}m 주행 → 재출발`, 'warn');
+    W.cur = 0; this._evoStall = 0;
+    if (death !== 'redlight') this.metrics.fail(death === 'wrongway' ? 'centerline' : death === 'offroad' ? 'offroad' : death === 'stall' ? 'stall' : 'vehicle');
+    this.respawnEgo(false);
   }
 
   // 사고 처리: 피드백 리포트 + (DAgger) 학습 데이터/재연 시범/즉시 교정

@@ -150,3 +150,16 @@ table.perc th { font-size: 10px; color: var(--dim); font-weight: 500; text-align
 .incimg { margin: 0; }
 .incimg img { width: 72px; height: 72px; image-rendering: auto; }
 .incimg figcaption { font-size: 10px; color: var(--amber); margin-top: 2px; }
+
+/* 엔진 선택: 자가진화 / 모방학습 버튼 묶음 전환 */
+#engineSel { font-weight: 600; border-color: #2c6e49; }
+body.engine-evo #bcButtons, body.engine-evo [data-act="pause"], body.engine-evo [data-act="save"], body.engine-evo [data-act="load"] { display: none; }
+body.engine-bc #evoButtons, body.engine-bc .evo-only { display: none; }
+/* 자가진화 엔진에는 Grad-CAM·보조 인지 헤드가 없음 (모방학습 모델 전용 패널) */
+body.engine-evo .salctl, body.engine-evo #salInfo, body.engine-evo #percPanel { display: none; }
+.evo-kv { border-collapse: collapse; margin-top: 4px; }
+.evo-kv td { padding: 2px 10px 2px 0; vertical-align: top; }
+.evo-kv td:first-child { color: var(--dim); white-space: nowrap; }
+.evo-set { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
+.evo-set label { color: var(--dim); font-size: 12px; }
+.evo-set input { width: 70px; padding: 2px 6px; }

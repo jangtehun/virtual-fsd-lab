@@ -232,3 +232,41 @@ export function drawSeries(ctx, s) {
   ctx.fillText('조향', 4, 10); ctx.fillText('제동', 4, half + 10);
   ctx.fillStyle = C.blue; ctx.fillText('AI', W - 40, 10); ctx.fillStyle = C.green; ctx.fillText('전문가', W - 26, 10);
 }
+
+// 자가진화 세대별 적합도: 세대 최고(Best)·세대 평균(Mean) = 그 세대의 학습 시드 점수, 챔피언 = 고정 검증 시드 점수
+export function drawEvo(ctx, hist) {
+  clear(ctx);
+  const W = ctx.canvas.width, H = ctx.canvas.height, L = 46, B = 20, T = 18, R = 10;
+  ctx.font = '10px sans-serif'; ctx.fillStyle = C.dim;
+  if (!hist.length) { ctx.fillText('아직 세대 기록이 없습니다. [진화 시작]을 누르면 세대마다 점이 찍힙니다.', L, H / 2); return; }
+  const data = hist.slice(-200);
+  const vals = data.flatMap((d) => [d.best, d.mean, d.champ]).filter(isFinite);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 10) { const c = (hi + lo) / 2; lo = c - 5; hi = c + 5; }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const x = (i) => L + ((W - L - R) * i) / Math.max(1, data.length - 1);
+  ctx.strokeStyle = C.grid; ctx.fillStyle = C.dim;
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + ((hi - lo) * k) / 4, yy = y(v);
+    ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke();
+    ctx.fillText(v.toFixed(0), 4, yy + 3);
+  }
+  if (lo < 0 && hi > 0) { ctx.strokeStyle = '#3a4252'; ctx.beginPath(); ctx.moveTo(L, y(0)); ctx.lineTo(W - R, y(0)); ctx.stroke(); }
+  ctx.fillStyle = C.dim; ctx.textAlign = 'center';
+  const step = Math.max(1, Math.ceil(data.length / 8));
+  data.forEach((d, i) => { if (i % step === 0 || i === data.length - 1) ctx.fillText(String(d.gen), x(i), H - 6); });
+  ctx.textAlign = 'left';
+  const line = (k, col, w, dots) => {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+    data.forEach((d, i) => { if (i) ctx.lineTo(x(i), y(d[k])); else ctx.moveTo(x(i), y(d[k])); });
+    ctx.stroke(); ctx.lineWidth = 1;
+    if (dots && data.length < 60) data.forEach((d, i) => { ctx.fillStyle = col; ctx.fillRect(x(i) - 1.5, y(d[k]) - 1.5, 3, 3); });
+  };
+  line('mean', C.blue, 2, true); line('best', C.amber, 2, true); line('champ', C.green, 1.5, false);
+  data.forEach((d, i) => { if (d.newChamp) { ctx.fillStyle = C.green; ctx.beginPath(); ctx.arc(x(i), y(d.champ), 3, 0, 7); ctx.fill(); } });
+  ctx.fillStyle = C.amber; ctx.fillText('— 세대 최고 Best', L, 11);
+  ctx.fillStyle = C.blue; ctx.fillText('— 세대 평균 Mean', L + 100, 11);
+  ctx.fillStyle = C.green; ctx.fillText('— 챔피언 (고정 검증 시드)', L + 200, 11);
+  ctx.fillStyle = C.dim; ctx.fillText('세대', W - R - 22, H - 6);
+}

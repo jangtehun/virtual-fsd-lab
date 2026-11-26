@@ -146,10 +146,11 @@ export class SensorSuite {
   }
 
   // 전체 관측 생성. view: SceneView (카메라 렌더 패스)
-  read(world, ego, nav, view, dt, imgOut, withCamera = true) {
+  // opts.wideOnly: 광각 카메라만 렌더 (자가진화 AI는 망원 미사용 → 렌더 1회 절약, 망원 부분은 0)
+  read(world, ego, nav, view, dt, imgOut, withCamera = true, opts = {}) {
     let t = performance.now();
     // withCamera=false: 기록/추론에 쓰이지 않는 틱 → 직전 이미지를 미리보기용으로 유지 (GPU 렌더·읽기 생략)
-    const image = withCamera || !imgOut ? view.renderSensorCamera(ego, imgOut) : imgOut;
+    const image = withCamera || !imgOut ? view.renderSensorCamera(ego, imgOut, !!opts.wideOnly) : imgOut;
     if (withCamera || !imgOut) prof.add('camera', performance.now() - t);
     t = performance.now();
     const lidar = this.lidar(world, ego);

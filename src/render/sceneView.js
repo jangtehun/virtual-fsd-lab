@@ -541,7 +541,7 @@ export class SceneView {
   }
 
   // 실험용 차량 전방 카메라 렌더 → RGB Uint8Array [광각 W×H×3 | 망원 TW×TH×3] (각각 행 0 = 이미지 상단)
-  renderSensorCamera(ego, out) {
+  renderSensorCamera(ego, out, wideOnly = false) {
     const cc = CONFIG.sensors.camera, tc = CONFIG.sensors.tele;
     const c = Math.cos(ego.h), s = Math.sin(ego.h);
     const fx = ego.x + c * (ego.hl + 0.1), fz = ego.z + s * (ego.hl + 0.1);
@@ -561,9 +561,11 @@ export class SceneView {
     this.renderer.setRenderTarget(this.sensorRT);
     this.renderer.render(this.scene, this.sensorCam);
     this.renderer.readRenderTargetPixels(this.sensorRT, 0, 0, cc.width, cc.height, this.sensorBuf);
-    this.renderer.setRenderTarget(this.teleRT);
-    this.renderer.render(this.scene, this.teleCam);
-    this.renderer.readRenderTargetPixels(this.teleRT, 0, 0, tc.width, tc.height, this.teleBuf);
+    if (!wideOnly) {
+      this.renderer.setRenderTarget(this.teleRT);
+      this.renderer.render(this.scene, this.teleCam);
+      this.renderer.readRenderTargetPixels(this.teleRT, 0, 0, tc.width, tc.height, this.teleBuf);
+    }
     this.renderer.setRenderTarget(null);
     this.scene.fog = fog;
     if (egoMesh) egoMesh.visible = wasVis;
@@ -579,7 +581,7 @@ export class SceneView {
       }
     };
     copy(this.sensorBuf, cc.width, cc.height, 0);
-    copy(this.teleBuf, tc.width, tc.height, cc.width * cc.height * 3);
+    if (!wideOnly) copy(this.teleBuf, tc.width, tc.height, cc.width * cc.height * 3);
     return out;
   }
 

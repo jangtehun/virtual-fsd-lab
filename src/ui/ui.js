@@ -15,7 +15,9 @@ const LIGHT_KO = ['없음', '적색', '황색', '녹색'];
 const LIGHT_CLS = ['', 'red', 'yellow', 'green'];
 const cm = (laneNorm) => `${laneNorm >= 0 ? '+' : ''}${(laneNorm * CONFIG.road.laneWidth * 50).toFixed(0)}cm`;   // 반차선 단위 → cm
 const ttcTxt = (p) => `${p < 0.05 ? '안전' : p < 0.5 ? '주의' : '위험'} <span class="mini"><i style="width:${(Math.max(0, Math.min(1, p)) * 100).toFixed(0)}%"></i></span>`;
-import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL, drawSaliency } from './panels.js';
+import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL, drawSaliency, drawEvo } from './panels.js';
+import { brainToJSON, brainFromJSON, paramCount, downsampleCamera, EVO_CAM, EVO_CAM_N } from '../ai/evoBrain.js';
+import { DEATH_LABEL } from '../ai/evoTrainer.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(0) + ' m');
@@ -33,13 +35,15 @@ export class UI {
   constructor(lab) {
     this.lab = lab;
     this.ctx = {};
-    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas']) this.ctx[id] = $(id).getContext('2d');
+    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas', 'evoCanvas']) this.ctx[id] = $(id).getContext('2d');
     this.labels = [];
     this.lastSlow = 0;
     this.lastSensor = 0;
     this._bindButtons();
     this._bindTabs();
     this._buildSettings();
+    this._bindEvo();
+    if (lab.engine === 'evo') this.showTab('evo');
     lab.onNotify = (msg, kind) => this.toast(msg, kind);
     lab.onIncident = () => { this._renderIncidents(); };
   }
@@ -95,6 +99,102 @@ export class UI {
     this.setViewport(saved !== 'off');
   }
 
+  // ------------------------------------------------------ 자가진화 UI ----
+  _bindEvo() {
+    const lab = this.lab;
+    const applyEngine = () => {
+      document.body.classList.toggle('engine-evo', lab.engine === 'evo');
+      document.body.classList.toggle('engine-bc', lab.engine === 'bc');
+      $('engineSel').value = lab.engine;
+    };
+    $('engineSel').addEventListener('change', (e) => {
+      lab.setEngine(e.target.value); applyEngine();
+      this.showTab(lab.engine === 'evo' ? 'evo' : 'train');
+    });
+    applyEngine();
+    lab.evo.onUpdate = () => { this._evoDirty = true; };
+    const act = {
+      toggle: () => {
+        const E = lab.evo;
+        if (E.running && !E.paused && lab.mode === 'evolve') { lab.pauseEvolution(); this.setViewport(this._vpBeforeEvo ?? true); return; }
+        this._vpBeforeEvo = lab.view.enabled !== false;
+        this.setViewport(false);              // 3D 렌더링 끄고 최고 속도로 진화
+        this.showTab('evo');
+        lab.startEvolution();
+      },
+      watch: () => { lab.watchChampion(); this.setViewport(true); },
+      save: () => {
+        const c = lab.evo.champion;
+        const params = lab.evo.championParams;
+        const meta = { gen: c ? c.gen : lab.evo.gen, score: c ? c.score : null, from: c ? c.from : '평균 가중치(챔피언 없음)', savedAt: new Date().toISOString(), generations: lab.evo.gen };
+        const blob = new Blob([JSON.stringify(brainToJSON(params, meta))], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = `evo-champion-gen${meta.gen}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        this.toast(`챔피언 저장: 세대 ${meta.gen} (${(blob.size / 1024).toFixed(0)} KB)`, 'ok');
+      },
+      load: () => $('evoFile').click(),
+    };
+    document.querySelectorAll('#toolbar button[data-evo]').forEach((b) => b.addEventListener('click', () => act[b.dataset.evo]()));
+    $('evoFile').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try {
+        const obj = JSON.parse(await f.text());
+        const params = brainFromJSON(obj);
+        lab.loadEvoBrain(params, { gen: obj.gen, score: obj.score ?? -Infinity });
+        this.toast(`챔피언 불러옴: ${f.name} (세대 ${obj.gen ?? '?'}) → 관전·진화 출발점으로 사용`, 'ok');
+        this._evoDirty = true;
+      } catch (err) { this.toast('불러오기 실패: ' + err.message, 'err'); }
+    });
+  }
+
+  _renderEvo() {
+    const lab = this.lab, E = lab.evo, C = CONFIG.evo;
+    drawEvo(this.ctx.evoCanvas, E.history);
+    const g = E.lastGen, c = E.champion, pr = E.progress;
+    const state = E.running ? (E.paused ? '일시정지' : '진화 중') : '정지';
+    const sps = E.totalWallSec > 0 ? E.totalSimSec / E.totalWallSec : 0;
+    const dl = (d) => Object.entries(d || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${DEATH_LABEL[k] || k} ${v}`).join(' · ');
+    const W = lab.evoWatch;
+    if (!this._evoSetBuilt) {
+      this._evoSetBuilt = true;
+      $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">변경한 설정은 다음 세대부터 적용됩니다. 입력: 카메라 16×16 RGB(768) + LiDAR·Radar(48) + 속도 + 회전 명령 = 818차원 · 신경망 818→64→32→3 (tanh) · 운전 규칙 코드 없음</p>';
+      const fields = [['population', '개체 수 N', 2, 2, 128], ['sigma', '변이 σ', 0.01, 0.005, 1], ['learningRate', '학습률', 0.005, 0.001, 1], ['scenarios', '세대당 시나리오', 1, 1, 6], ['episodeSeconds', '에피소드 최대(초)', 5, 10, 300]];
+      $('evoSet').innerHTML = fields.map(([k, l, st, mn, mx]) => `<label>${l} <input type="number" data-k="${k}" step="${st}" min="${mn}" max="${mx}" value="${C[k]}"></label>`).join('') + '<label><button id="evoReset" title="평균 가중치·챔피언·기록을 모두 지우고 백지 상태에서 다시 시작">진화 초기화</button></label>';
+      $('evoSet').querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
+        let v = Number(inp.value); const k = inp.dataset.k;
+        if (k === 'population') v = Math.max(2, Math.round(v / 2) * 2);
+        if (k === 'scenarios') v = Math.max(1, Math.round(v));
+        if (isFinite(v) && v > 0) C[k] = v;
+        inp.value = C[k];
+      }));
+      $('evoReset').addEventListener('click', (ev) => {
+        if (!armed(ev.target)) return;
+        if (E.running) { this.toast('진화를 일시정지/정지한 뒤 초기화하세요', 'warn'); return; }
+        E.reset(); lab.notify('자가진화 초기화: 백지 상태'); this._evoDirty = true;
+      });
+    }
+    $('evoStats').innerHTML = `
+      <h4>자가진화 엔진 (OpenAI-ES) — <b>${state}</b></h4>
+      <table class="evo-kv">
+        <tr><td>세대</td><td><b>${E.gen}</b>${pr ? ` · 세대 ${pr.gen} ${pr.phase} ${pr.done}/${pr.total}` : ''}</td></tr>
+        <tr><td>설정</td><td>개체 ${C.population} (대칭 쌍) · σ ${C.sigma} · 학습률 ${C.learningRate} · 시나리오 ${C.scenarios}개 × 최대 ${C.episodeSeconds}초 · 파라미터 ${paramCount().toLocaleString()}</td></tr>
+        ${g ? `<tr><td>최근 세대 ${g.gen}</td><td>최고 <b>${g.best.toFixed(1)}</b> · 평균 ${g.mean.toFixed(1)} · 평균 주행 ${g.dist}m · ${g.sec}초 소요</td></tr>
+        <tr><td>종료 원인</td><td>${dl(g.deaths)}</td></tr>` : ''}
+        <tr><td>챔피언</td><td>${c ? `검증 점수 <b>${c.score.toFixed(1)}</b> · 세대 ${c.gen} ${c.from}${c.runs ? ` · 검증 주행 ${c.runs.map((r) => `${r.dist.toFixed(0)}m(${DEATH_LABEL[r.death] || r.death})`).join(', ')}` : ''}` : '없음 (첫 세대 후 생성)'}</td></tr>
+        <tr><td>누적</td><td>에피소드 ${E.totalEpisodes.toLocaleString()} · 시뮬 ${(E.totalSimSec / 60).toFixed(1)}분 · 실제 ${(E.totalWallSec / 60).toFixed(1)}분 · 평균 ${sps.toFixed(1)}× 실시간</td></tr>
+        ${lab.mode === 'evowatch' ? `<tr><td>관전 기록</td><td>종료 ${W.runs}회 · 현재 ${(W.cur || 0).toFixed(0)}m · 최장 ${W.best.toFixed(0)}m${W.runs ? ' · ' + dl(W.deaths) : ''}</td></tr>` : ''}
+      </table>`;
+    const tb = document.querySelector('#toolbar button[data-evo="toggle"]');
+    const on = E.running && !E.paused && lab.mode === 'evolve';
+    tb.textContent = on ? '진화 일시정지' : E.running ? '진화 재개' : E.gen ? '진화 계속' : '진화 시작';
+    tb.classList.toggle('active', on);
+    document.querySelector('#toolbar button[data-evo="watch"]').classList.toggle('active', lab.mode === 'evowatch');
+    $('evoDeaths').textContent = g ? `세대 ${g.gen} 학습 시드 ${g.seeds.join(', ')} · 검증 시드 ${C.valSeeds.join(', ')} (평균 가중치 검증 ${g.valMean.toFixed(1)}, 최고 개체 검증 ${g.valBest.toFixed(1)})` : '';
+  }
+
   _bindTabs() {
     document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => this.showTab(b.dataset.tab)));
   }
@@ -106,6 +206,7 @@ export class UI {
     if (name === 'feedback') this._renderIncidents();
     if (name === 'records') this._renderRecords();
     if (name === 'log') this._renderLog();
+    if (name === 'evo') this._renderEvo();
   }
 
   _buildSettings() {
@@ -152,8 +253,17 @@ export class UI {
     // 센서 패널 (약 15fps)
     if (now - this.lastSensor > CONFIG.ui.sensorPanelMs && obs) {
       this.lastSensor = now;
-      drawCamera(this.ctx.camCanvas, obs.image, IMG_W, IMG_H);
-      if (obs.image.length > WIDE_SIZE) drawCamera(this.ctx.teleCanvas, obs.image.subarray(WIDE_SIZE), TELE_W, TELE_H);
+      if (lab.engine === 'evo') {
+        // 자가진화 AI가 실제로 받는 입력: 광각 64×64 → 16×16 블록 평균 (큰 화면), 작은 칸 = 원본 광각
+        if (!this._evoCam) { this._evoCamF = new Float32Array(EVO_CAM_N); this._evoCam = new Uint8Array(EVO_CAM_N); }
+        downsampleCamera(obs.image, this._evoCamF, 0);
+        for (let i = 0; i < EVO_CAM_N; i++) this._evoCam[i] = this._evoCamF[i] * 255;
+        drawCamera(this.ctx.camCanvas, this._evoCam, EVO_CAM, EVO_CAM);
+        drawCamera(this.ctx.teleCanvas, obs.image, IMG_W, IMG_H);
+      } else {
+        drawCamera(this.ctx.camCanvas, obs.image, IMG_W, IMG_H);
+        if (obs.image.length > WIDE_SIZE) drawCamera(this.ctx.teleCanvas, obs.image.subarray(WIDE_SIZE), TELE_W, TELE_H);
+      }
       const sal = lab.saliency.on ? lab.sal : null;
       if (sal) drawSaliency(this.ctx.camCanvas, sal);
       const si = !lab.saliency.on ? '' : sal ? `AI 시선 근거: ${sal.label}${lab.world.ego.driver === 'ai' ? '' : ' (전문가 주행 중 · 참고용)'}` : 'AI 시선 계산 대기 중…';
@@ -172,7 +282,7 @@ export class UI {
       if (L) { $('thrLbl').style.left = L.throttle * 100 + '%'; $('brkLbl').style.left = L.brake * 100 + '%'; }
       const c = ego.controls;
       $('ctrlTable').innerHTML = `
-        <tr><td>운전 주체</td><td>${isAI ? '<span class="tag ai">신경망 ' + lab.aiLabel + '</span>' : '<span class="tag ex">전문가 정책</span>'}</td></tr>
+        <tr><td>운전 주체</td><td>${isAI ? '<span class="tag ai">신경망 ' + lab.aiLabel + '</span>' : ego.driver === 'evo' ? '<span class="tag ai">자가진화 챔피언</span>' : '<span class="tag ex">전문가 정책</span>'}</td></tr>
         <tr><td>조향 / 가속 / 제동</td><td>${c.steer.toFixed(2)} / ${c.throttle.toFixed(2)} / ${c.brake.toFixed(2)}</td></tr>
         ${isAI && L ? `<tr><td>전문가 정답 (레이블만)</td><td>${L.steer.toFixed(2)} / ${L.throttle.toFixed(2)} / ${L.brake.toFixed(2)}</td></tr>` : ''}
         ${L ? `<tr><td>전문가 판단</td><td>${REASON_KO[L.reason] || L.reason}</td></tr>` : ''}
@@ -183,12 +293,15 @@ export class UI {
         <tr><td>종가속도</td><td>${obs.imu.accel.toFixed(2)} m/s²</td><td>횡가속도</td><td>${obs.imu.latAccel.toFixed(2)} m/s²</td></tr>
         <tr><td>헤딩</td><td>${((obs.imu.heading * 180) / Math.PI).toFixed(0)}°</td><td>경유점 방위</td><td>${((obs.route.b1 * 180) / Math.PI).toFixed(0)}° / ${((obs.route.b2 * 180) / Math.PI).toFixed(0)}°</td></tr>`;
       this._renderPerception(isAI);
-      $('camInfo').textContent = `광각 ${IMG_W}×${IMG_H} + 망원 ${TELE_W}×${TELE_H} @ ${CONFIG.sensors.sensorHz}Hz`;
+      $('camInfo').textContent = lab.engine === 'evo' ? `자가진화 AI 입력 ${EVO_CAM}×${EVO_CAM} RGB (광각 ${IMG_W}×${IMG_H} 다운샘플) @ ${CONFIG.sensors.sensorHz}Hz` : `광각 ${IMG_W}×${IMG_H} + 망원 ${TELE_W}×${TELE_H} @ ${CONFIG.sensors.sensorHz}Hz`;
+      const tl = document.querySelector('.telebox small'); if (tl) tl.textContent = lab.engine === 'evo' ? `원본 광각 ${IMG_W}×${IMG_H}` : `망원 ${TELE_W}×${TELE_H}`;
       if (lab.view.enabled !== false) this._radarLabels(obs);
     }
     if (lab.view.enabled === false && now - (this._lastOff || 0) > 250) {
       this._lastOff = now;
-      $('viewOffStats').textContent = `${MODE_LABEL[lab.mode]}${lab.paused ? ' (일시정지)' : ''} · 배속 ${lab.timeScale}× (실제 ${lab.perf ? lab.perf.speed.toFixed(1) : '-'}×) · 수집 ${lab.aiDS.count.toLocaleString()}프레임 / NPC ${lab.npcDS.count.toLocaleString()}`;
+      const E = lab.evo, pr = E.progress;
+      if (lab.mode === 'evolve') $('viewOffStats').textContent = `자가진화 ${E.paused ? '일시정지' : '진행 중'} · 세대 ${E.gen}${pr ? ` · ${pr.phase} ${pr.done}/${pr.total}` : ''} · 누적 에피소드 ${E.totalEpisodes.toLocaleString()} · 평균 ${(E.totalWallSec ? E.totalSimSec / E.totalWallSec : 0).toFixed(1)}× 실시간`;
+      else $('viewOffStats').textContent = `${MODE_LABEL[lab.mode]}${lab.paused ? ' (일시정지)' : ''} · 배속 ${lab.timeScale}× (실제 ${lab.perf ? lab.perf.speed.toFixed(1) : '-'}×) · 수집 ${lab.aiDS.count.toLocaleString()}프레임 / NPC ${lab.npcDS.count.toLocaleString()}`;
     }
     // HUD (배지·버튼 상태는 hudMs 간격으로만 갱신 → DOM 작업 절약)
     if (now - (this._lastHud || 0) < CONFIG.ui.hudMs) return;
@@ -197,8 +310,8 @@ export class UI {
     $('recBadge').classList.toggle('hidden', !(lab.mode === 'collect' || lab.mode === 'dagger' || lab.mode === 'replay'));
     $('recBadge').textContent = lab.mode === 'collect' ? '● REC 전문가 데이터' : lab.mode === 'dagger' ? `● REC DAgger 교정 ${lab.daggerAdded}` : lab.mode === 'replay' ? '● REC 재연 시범' : '';
     const db = $('driverBadge');
-    db.className = ego.driver === 'ai' ? 'ai' : 'expert';
-    db.textContent = ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : '조종: 전문가';
+    db.className = ego.driver === 'ai' || ego.driver === 'evo' ? 'ai' : 'expert';
+    db.textContent = ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : ego.driver === 'evo' ? `조종: 자가진화 챔피언 (세대 ${lab.evo.champion ? lab.evo.champion.gen : '-'})` : '조종: 전문가';
     const busy = lab.busy || (lab.loop ? 'loop' : null);
     $('busyBadge').classList.toggle('hidden', !busy && !lab.loop);
     $('busyBadge').textContent = lab.loop ? `자동 성장 루프 · ${lab.loop.phase}` : lab.busy === 'finetune' ? '전문가 피드백 반영 학습 중…' : lab.busy === 'train-ai' ? 'AI 학습 중 (시뮬레이션 일시정지)' : lab.busy === 'train-npc' ? 'NPC 학습 중 (시뮬레이션 일시정지)' : '';
@@ -285,6 +398,20 @@ export class UI {
     $('sRun').textContent = fmtM(m.runDist);
     $('sBest').textContent = fmtM(Math.max(s.best.distance, m.bestRun));
     $('sModel').textContent = lab.aiLabel;
+    if (lab.engine === 'evo') {
+      // 자가진화 엔진: 손실·데이터 대신 세대·적합도 표시 (라벨도 교체)
+      this._evoLabels = true;
+      const E = lab.evo, g = E.lastGen, lb = (id, t) => { const el = $(id).previousElementSibling; if (el && el.textContent !== t) el.textContent = t; };
+      lb('sFrames', '누적 에피소드'); lb('sEpoch', '세대'); lb('sTrain', '세대 최고 Best'); lb('sVal', '세대 평균 Mean'); lb('sModel', '챔피언');
+      $('sFrames').textContent = E.totalEpisodes.toLocaleString();
+      $('sEpoch').textContent = String(E.gen);
+      $('sTrain').textContent = g ? g.best.toFixed(1) : '-';
+      $('sVal').textContent = g ? g.mean.toFixed(1) : '-';
+      $('sModel').textContent = E.champion ? `세대 ${E.champion.gen} · ${E.champion.score.toFixed(0)}점` : '없음';
+    } else if (this._evoLabels !== false) {
+      this._evoLabels = false;
+      [['sFrames', '수집 프레임'], ['sEpoch', '학습 에포크'], ['sTrain', 'Train Loss'], ['sVal', 'Val Loss'], ['sModel', 'AI 모델']].forEach(([id, t]) => { $(id).previousElementSibling.textContent = t; });
+    }
     $('sNPC').textContent = lab.npcCtl.active ? `v${lab.npcVersion} 신경망` : '전문가';
     let prog = 0, lbl = '';
     if (p) { prog = ((p.epoch - 1) * p.batches + p.batch) / (p.epochs * p.batches); lbl = `${p.kind === 'npc' ? 'NPC' : p.kind === 'feedback' ? '피드백 교정' : 'AI'} 학습 ${(prog * 100).toFixed(0)}% · 배치 ${p.batch}/${p.batches}`; }
@@ -292,6 +419,7 @@ export class UI {
     else if (lab.mode === 'bench') { prog = 1 - lab.benchTimer / CONFIG.eval.seconds; lbl = `평가 ${(prog * 100).toFixed(0)}%`; }
     else if (lab.mode === 'dagger') { prog = Math.min(1, lab.daggerAdded / CONFIG.dagger.framesPerRound); lbl = `DAgger 교정 데이터 ${lab.daggerAdded}/${CONFIG.dagger.framesPerRound}`; }
     else if (lab.mode === 'replay') { prog = 1 - lab.replayTimer / CONFIG.feedback.replaySeconds; lbl = '사고 재연 시범'; }
+    if (lab.mode === 'evolve' && lab.evo.progress) { const q = lab.evo.progress; prog = q.done / q.total; lbl = `세대 ${q.gen} ${q.phase} ${q.done}/${q.total}`; }
     $('sProg').style.width = Math.min(100, prog * 100) + '%';
     $('sProgLbl').textContent = lbl;
 
@@ -306,6 +434,7 @@ export class UI {
     set('pause', lab.paused, lab.paused ? '재개' : '일시정지');
     $('setNPC').value = lab.npcCtl.active ? 'model' : 'expert';
 
+    if (this.tab === 'evo' || this._evoDirty) { this._evoDirty = false; if (this.tab === 'evo') this._renderEvo(); }
     if (this.tab === undefined || this.tab === 'train') this._renderTrain();
     if (this.tab === 'records') this._renderRecords();
   }

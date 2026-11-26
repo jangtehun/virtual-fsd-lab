@@ -10,7 +10,19 @@
   <div id="app">
     <header id="toolbar">
       <div class="brand"><span class="dot"></span>Virtual FSD Lab<small>가상 자율주행 연구소</small></div>
-      <div class="btn-group">
+      <select id="engineSel" title="AI 엔진 선택 (기존 모방학습 코드는 그대로 보존)">
+        <option value="evo">자가진화 AI (RL/ES)</option>
+        <option value="bc">기존 모방학습 (BC)</option>
+      </select>
+      <div class="btn-group" id="evoButtons">
+        <button data-act="expert" title="전문가 정책이 실험용 차량을 운전 (관전용)">전문가 시범 주행</button>
+        <button data-evo="toggle" class="accent" title="3D 화면을 끄고 개체 평가를 최고 속도로 실행 (OpenAI-ES)">진화 시작</button>
+        <button data-evo="watch" class="primary" title="지금까지 가장 높은 검증 점수를 받은 챔피언 뇌가 3D 화면에서 운전">현재 챔피언 주행 보기</button>
+        <button data-evo="save" title="챔피언 가중치를 JSON 파일로 다운로드">챔피언 저장</button>
+        <button data-evo="load" title="JSON 챔피언 파일 불러오기 (진화 출발점으로도 사용)">챔피언 불러오기</button>
+        <input type="file" id="evoFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="btn-group" id="bcButtons">
         <button data-act="expert" title="전문가 정책이 실험용 차량을 운전 (기록 없음)">전문가 시범 주행</button>
         <button data-act="collect" title="전문가 주행 + 센서/정답 기록 (노이즈·오프셋으로 복구 상황 포함)">데이터 수집</button>
         <button data-act="trainNPC" title="NPC 공통 행동 모방 모델 학습 → NPC 전환">NPC 학습</button>
@@ -118,6 +130,7 @@
 
     <section id="bottom">
       <nav id="tabs">
+        <button data-tab="evo" class="evo-only">자가진화</button>
         <button data-tab="train" class="on">학습</button>
         <button data-tab="records">성장 기록</button>
         <button data-tab="feedback">전문가 피드백</button>
@@ -125,6 +138,16 @@
         <button data-tab="settings">설정</button>
         <button data-tab="log">로그</button>
       </nav>
+      <div class="tab" id="tab-evo">
+        <div class="grid2">
+          <div>
+            <h4>세대별 적합도 (같은 세대 = 같은 시나리오 시드)</h4>
+            <canvas id="evoCanvas" width="560" height="200" role="img" aria-label="세대별 최고·평균 적합도와 챔피언 검증 점수 그래프"></canvas>
+            <div id="evoDeaths" class="hint" style="text-align:left"></div>
+          </div>
+          <div id="evoInfo"></div>
+        </div>
+      </div>
       <div class="tab on" id="tab-train">
         <div class="grid2">
           <div>
