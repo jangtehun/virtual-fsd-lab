@@ -9,7 +9,7 @@ import { STAGES } from '../src/ai/scenarios.js';
 assert.equal(EVO_IN, 1298);
 assert.deepEqual(EVO_LAYERS, [1298, 64, 32, 3]);
 assert.deepEqual(SEG.ranging, [0, 48]); assert.deepEqual(SEG.camera, [50, 818]); assert.deepEqual(SEG.tele, [818, 1250]); assert.deepEqual(SEG.delta, [1250, 1298]);
-assert.equal(trainableIndices(STAGES[1].inputs).length, 49 * 64 + 64 + 64 * 32 + 32 + 32 * 3 + 3);
+assert.equal(trainableIndices(STAGES[1].inputs).length, 97 * 64 + 64 + 64 * 32 + 32 + 32 * 3 + 3);   // 1단계: ranging 48 + speed 1 + delta 48
 console.log('입력', EVO_IN, '파라미터', paramCount(), '1단계 활성', trainableIndices(STAGES[1].inputs).length);
 
 // 2) 순전파 = 직접 계산 (활성 열만 계산해도 전체 계산과 같음: 비활성 입력은 0)
@@ -22,7 +22,7 @@ const y1 = Array.from(full.forward(x)), y2 = Array.from(part.forward(x));
 for (let j = 0; j < 3; j++) assert.ok(Math.abs(y1[j] - y2[j]) < 1e-5);
 // 비활성 입력 열의 초기 가중치 = 0
 const p1 = EvoBrain.randomParams(makeGauss(3), STAGES[1].inputs);
-for (let j = 0; j < 64; j++) for (let i = SEG.camera[0]; i < SEG.delta[1]; i++) if (i >= SEG.camera[0]) assert.equal(p1[j * EVO_IN + i], 0);
+for (let j = 0; j < 64; j++) for (let i = SEG.nav[0]; i < SEG.tele[1]; i++) assert.equal(p1[j * EVO_IN + i], 0);
 
 // 3) 다운샘플·입력 구성
 const img = new Uint8Array(64 * 64 * 3 + 32 * 32 * 3);
@@ -34,7 +34,7 @@ const xin = buildEvoInput({ ranging: r, prevRanging: pr, speed: 7.5, navTurn: -1
 assert.ok(Math.abs(xin[47] - 47 / 48) < 1e-6 && Math.abs(xin[48] - 0.5) < 1e-6 && xin[49] === -1);
 assert.ok(Math.abs(xin[SEG.delta[0] + 10] - (10 / 48 - 0.1)) < 1e-6);
 const x1 = buildEvoInput({ ranging: r, prevRanging: pr, speed: 7.5, navTurn: -1, image: img }, STAGES[1].inputs);
-assert.equal(x1[49], 0); assert.equal(x1[SEG.camera[0]], 0);
+assert.equal(x1[49], 0); assert.equal(x1[SEG.camera[0]], 0); assert.ok(Math.abs(x1[SEG.delta[0] + 10] - (10 / 48 - 0.1)) < 1e-6);
 
 // 4) 직렬화 왕복 + 구버전 파일 거부
 const back = brainFromJSON(JSON.parse(JSON.stringify(brainToJSON(p, { stage: 2 }))));

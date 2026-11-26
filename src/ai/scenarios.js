@@ -34,9 +34,10 @@ const BASE_GRADE = {
 };
 export const STAGES = {
   1: {
-    id: 1, name: '1단계 · 극악 코스 차선·코너링', inputs: ['ranging', 'speed'], camera: false, world: 'track',
+    id: 1, name: '1단계 · 극악 코스 차선·코너링', inputs: ['ranging', 'speed', 'delta'], camera: false, world: 'track',
     episodeSeconds: 60, lidarNoise: 0.005, randomizeDynamics: true,
-    spawn: { lat: 0.45, headingDeg: 15, outwardDeg: 6, speed: [9, 12] },
+    // trainInnerLane: 학습 시나리오의 안쪽 차선(중앙선 쪽) 출발 비율 — 바깥 연석만 따라가는 편법 차단 (검증·시험은 차선 무작위 그대로)
+    spawn: { lat: 0.45, headingDeg: 15, outwardDeg: 6, speed: [9, 12], trainInnerLane: 0.7 },
     grade: { ...BASE_GRADE },
     // 학습 시나리오 채점 엄격도 커리큘럼의 출발점 (엄격도 0). 엄격 기준에서 시작하면 모든 개체가 2~3초 안에 죽어 ES가 출발하지 못함 (실측)
     relaxedGrade: { departM: 1.3, departSec: 1.0, laneSigma: 0.8 },
@@ -44,25 +45,25 @@ export const STAGES = {
     graduation: { laneErrCm: 25, departures: 0, corr: -0.7, dist: 500 },
   },
   2: {
-    id: 2, name: '2단계 · 신호등·교차로 회전·정적 장애물', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele'], camera: true, world: 'city',
+    id: 2, name: '2단계 · 신호등·교차로 회전·정적 장애물', inputs: ['ranging', 'speed', 'delta', 'nav', 'camera', 'tele'], camera: true, world: 'city',
     episodeSeconds: 60, npcCount: 0, pedCount: undefined, broken: true, dart: false, turns: true, stopLineSpawn: 0.5,
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
     // 차선 변경(장애물 회피·회전 차선 진입)이 가능하도록 이탈 지속 허용 2초, 저속 판정은 '전문가라면 달렸을 상황'에서만
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
+    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3, overtakeSec: 6, overtakeLook: 35 },
     graduation: { laneErrCm: 35, dist: 400, redRunPerKm: 0, turnOkRate: 0.8 },
   },
   3: {
     id: 3, name: '3단계 · 러시아워 (급정거·끼어들기)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
     episodeSeconds: 60, npcCount: 20, broken: true, dart: true, turns: true, stopLineSpawn: 0.3, events: { suddenBrake: true, cutIn: true },
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
+    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3, overtakeSec: 6, overtakeLook: 35 },
     graduation: { collisionsPerKm: 0.5, dist: 400 },
   },
   4: {
     id: 4, name: '4단계 · 지옥 모드 (사고 차로 폐쇄·꼬인 교차로)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
     episodeSeconds: 75, npcCount: 20, broken: true, dart: true, turns: true, stopLineSpawn: 0.3, events: { suddenBrake: true, cutIn: true, accident: true, gridlock: true },
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
+    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3, overtakeSec: 6, overtakeLook: 35 },
     graduation: null,
   },
 };
@@ -112,10 +113,11 @@ export function buildTrackPath(seed, minR = 24) {
 }
 
 // 코스 도로망: RoadNetwork 인터페이스를 그대로 제공 (교차로·횡단보도·건물 없음, 양쪽 연석만 → LiDAR가 감지)
-export function buildTrackNetwork(seed) {
+export function buildTrackNetwork(seed, lanes = CONFIG.road.lanesPerDirection) {
   const net = Object.create(RoadNetwork.prototype);
   net.paths = [buildTrackPath(seed)];
-  net.halfRoad = CONFIG.road.halfRoad;
+  net.lanes = lanes;   // 방향당 차선 수 (진단용 1차선 코스 가능)
+  net.halfRoad = CONFIG.road.laneWidth * lanes;
   net.edge = net.halfRoad + CONFIG.road.shoulder;
   net.boxHalf = net.edge + 0.4;
   net.intersections = []; net.crosswalks = []; net.connectors = []; net._connIndex = new Map(); net.buildings = [];
@@ -124,12 +126,13 @@ export function buildTrackNetwork(seed) {
   return net;
 }
 const trackCache = new Map();
-export function getTrack(seed) {
-  if (!trackCache.has(seed)) {
+export function getTrack(seed, lanes = CONFIG.road.lanesPerDirection) {
+  const key = `${seed}:${lanes}`;
+  if (!trackCache.has(key)) {
     if (trackCache.size > 24) trackCache.delete(trackCache.keys().next().value);
-    trackCache.set(seed, buildTrackNetwork(seed));
+    trackCache.set(key, buildTrackNetwork(seed, lanes));
   }
-  return trackCache.get(seed);
+  return trackCache.get(key);
 }
 
 // ------------------------------------------------------------ 채점 도우미 ----
@@ -139,7 +142,7 @@ export function laneErrorNearest(world, car) {
   if (net.isConnector(car.route.path)) return car.d - car.refOffset;
   const dir = car.route.dir;
   let best = Infinity;
-  for (let l = 0; l < CONFIG.road.lanesPerDirection; l++) {
+  for (let l = 0; l < (net.lanes ?? CONFIG.road.lanesPerDirection); l++) {
     const e = (car.d - net.laneOffset(dir, l)) * dir;
     if (Math.abs(e) < Math.abs(best)) best = e;
   }
@@ -148,7 +151,7 @@ export function laneErrorNearest(world, car) {
 export function laneIndexNearest(world, car) {
   const net = world.network, dir = car.route.dir;
   let best = 0, bd = Infinity;
-  for (let l = 0; l < CONFIG.road.lanesPerDirection; l++) { const e = Math.abs(car.d - net.laneOffset(dir, l)); if (e < bd) { bd = e; best = l; } }
+  for (let l = 0; l < (net.lanes ?? CONFIG.road.lanesPerDirection); l++) { const e = Math.abs(car.d - net.laneOffset(dir, l)); if (e < bd) { bd = e; best = l; } }
   return best;
 }
 
@@ -176,7 +179,7 @@ export function makeStageWorld(stage, seed, mk = {}) {
   const S = STAGES[stage];
   const ctl = { ev: null };
   const opts = S.world === 'track'
-    ? { network: getTrack(seed), npcCount: 0, pedCount: 0, hazards: false }
+    ? { network: getTrack(seed, S.trackLanes ?? CONFIG.road.lanesPerDirection), npcCount: 0, pedCount: 0, hazards: false }
     : { npcCount: S.npcCount, pedCount: S.pedCount, broken: S.broken, dart: S.dart, controlOverride: S.events ? (w, dt) => stageEvents(w, dt, S, ctl) : null };
   const world = new World(seed, opts);
   world.npcController = null;
@@ -202,6 +205,13 @@ export function makeStageWorld(stage, seed, mk = {}) {
       placeCar(world, ego, { pathId, dir, lane, s, lat, headingErr, speed });
       placed = true;
     }
+  }
+  if (!placed && S.world === 'track' && mk.train && sp.trainInnerLane !== undefined) {
+    // 학습 시나리오: 안쪽 차선(lane 0) 출발 비율 강제
+    const net = world.network, path = net.paths[0], dir = r.chance(0.5) ? 1 : -1;
+    const lane = r.chance(sp.trainInnerLane) ? 0 : (net.lanes ?? CONFIG.road.lanesPerDirection) - 1;
+    placeCar(world, ego, { pathId: 0, dir, lane, s: r.range(0, path.length), lat, headingErr, speed });
+    placed = true;
   }
   if (!placed) world.spawnCar(ego, { offset: lat, headingErr, speed });
   if (S.randomizeDynamics) ego.dyn = { grip: r.range(0.7, 1.0), steerGain: r.range(0.9, 1.1), accelGain: r.range(0.85, 1.1) };

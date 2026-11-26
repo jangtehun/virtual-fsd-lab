@@ -7,6 +7,7 @@ import { STAGES } from '../src/ai/scenarios.js';
 if (process.env.DEPART) STAGES[1].grade.departM = Number(process.env.DEPART);
 if (process.env.DEPARTSEC) STAGES[1].grade.departSec = Number(process.env.DEPARTSEC);
 if (process.env.LANESIG) STAGES[1].grade.laneSigma = Number(process.env.LANESIG);
+if (process.env.TRACK_LANES) STAGES[1].trackLanes = Number(process.env.TRACK_LANES);   // 진단: 방향당 차선 수
 parentPort.on('message', (msg) => {
   const out = [];
   for (const j of msg.jobs) {

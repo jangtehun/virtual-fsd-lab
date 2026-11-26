@@ -46,8 +46,11 @@ import { STAGES as _ST } from '../src/ai/scenarios.js';
 if (process.env.DEPART) _ST[1].grade.departM = Number(process.env.DEPART);
 if (process.env.DEPARTSEC) _ST[1].grade.departSec = Number(process.env.DEPARTSEC);
 if (process.env.LANESIG) _ST[1].grade.laneSigma = Number(process.env.LANESIG);
+if (process.env.TRACK_LANES) _ST[1].trackLanes = Number(process.env.TRACK_LANES);
 const tr = new EvoTrainer(null, evaluator);
 tr.autoPromote = false;
+// RESUME=<state.json>: 저장된 진화 상태에서 이어서 / NOSTOP=1: 졸업 후에도 계속 (같은 단계)
+if (process.env.RESUME) tr.deserialize(JSON.parse(fs.readFileSync(process.env.RESUME, 'utf8')));
 tr.onLog = (m) => log(m);
 const fmt = (x, d = 1) => (x === null || x === undefined ? '-' : x.toFixed(d));
 (async () => {
@@ -63,8 +66,8 @@ const fmt = (x, d = 1) => (x === null || x === undefined ? '-' : x.toFixed(d));
     const v = r.vm;
     log(`세대 ${r.gen}${r.harsh < 1 ? ` [혹독도 ${r.harsh}]` : ''}: 최고 ${fmt(r.best, 0)} 평균 ${fmt(r.mean, 0)} | 검증θ 점수 ${fmt(r.valMean, 0)} 주행 ${fmt(v.dist, 0)}m 차선 ${fmt(v.laneErrCm)}cm 이탈 ${v.departures} corr ${fmt(v.corr, 2)}/${fmt(v.corrFF, 2)} 복귀 ${fmt(v.recoveryMax, 1)}s | 챔피언 ${fmt(r.champ, 0)}${r.newChamp ? '★' : ''} | ${r.sec}s`, JSON.stringify(v.deaths), r.grad ? `졸업시험 ${r.grad.testPass ? '통과' : '불합격'} ${JSON.stringify(r.grad.test.map((x) => [x.k, x.v === null ? null : +(+x.v).toFixed(2), x.ok]))}` : '');
     fs.writeFileSync(`${OUT}-log.json`, JSON.stringify({ ...meta, history: tr.history, graduations: tr.graduations.map((g) => ({ ...g, params: undefined })), totals: { ep: tr.totalEpisodes, sim: tr.totalSimSec, wall: tr.totalWallSec } }, null, 1));
-    if (i % 5 === 4 || tr.graduations.length) fs.writeFileSync(`${OUT}-state.json`, JSON.stringify(tr.serialize()));
-    if (tr.graduations.length) { log('1단계 졸업 → 중단'); break; }
+    if (i % 5 === 4 || (tr.graduations.length && !process.env.NOSTOP)) fs.writeFileSync(`${OUT}-state.json`, JSON.stringify(tr.serialize()));
+    if (tr.graduations.length && !process.env.NOSTOP) { log('1단계 졸업 → 중단'); break; }
   }
   fs.writeFileSync(`${OUT}-state.json`, JSON.stringify(tr.serialize()));
   fs.writeFileSync(`${OUT}-mean-theta.json`, JSON.stringify(brainToJSON(tr.theta, { stage: 1, gen: tr.gen, from: '평균 θ (Node 1단계 진화)', score: tr.lastGen && tr.lastGen.valMean })));

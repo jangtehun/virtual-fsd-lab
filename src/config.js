@@ -270,7 +270,7 @@ export const CONFIG = {
     initSeed: 1, noiseSeed: 2024,
     // 학습 채점 엄격도 커리큘럼: 0(완화: 이탈 1.3m·1초, σ 0.8)에서 시작해 학습 평균 주행 ≥ 400m마다 +0.1 → 1(단계 기준)
     //  검증·졸업 시험은 항상 단계 기준(1). harshStart 1 + harshRamp false = 처음부터 엄격 (ES가 출발하지 못함: 실측)
-    harshStart: 0, harshRamp: true, harshRampStep: 0.1, harshRampDist: 400,
+    harshStart: 0, harshRamp: true, harshRampStep: 0.1, harshRampDist: 400, harshRampStreak: 10,   // 10세대 연속 통과 시에만 +0.1
     sliceMs: 30,             // 브라우저: 이 시간마다 화면에 양보
     autosaveEvery: 5,        // 세대마다 진화 상태 자동 저장 (IndexedDB)
     // 2단계 이상 정체 판정 보조 (1단계는 STAGES[1].grade의 저속 규칙)

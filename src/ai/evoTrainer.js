@@ -45,7 +45,7 @@ export class EvoEpisode {
     this.maxTime = opts.seconds ?? S.episodeSeconds;
     this.brain = new EvoBrain(params, S.inputs);
     rng.setState((seed ^ 0x9e3779b9) >>> 0);                    // 센서 노이즈 열 고정
-    const { world, ego } = makeStageWorld(stage, seed, { harsh: opts.spawnHarsh });
+    const { world, ego } = makeStageWorld(stage, seed, { harsh: opts.spawnHarsh, train: !!opts.train });
     // 채점 엄격도 커리큘럼 (학습 시나리오 전용, 검증·졸업 시험은 항상 1 = 단계 기준 그대로)
     //  level 0: 이탈 1.3m·1.0초, 중앙 계수 σ 0.8 → level 1: 단계 기준 (1단계 0.75m·0.3초, σ 0.35)
     const lv = opts.strict ?? 1, G0 = S.grade, R = S.relaxedGrade;
@@ -152,7 +152,11 @@ export class EvoEpisode {
       if (ev.type === 'turnAbort') { this._end('turn'); return; }
     }
     this.departT = ae > G.departM && !net.isConnector(ego.route.path) ? this.departT + dt : 0;
-    if (this.departT > G.departSec) { this._end('departure'); return; }
+    // 우회 추월 예외 (2단계 이상): 같은 방향 전방 35m 안에 정지 장애물(고장·사고 차량)이 있거나 옆을 지나는 중이면
+    //  인접 차선 점유를 6초까지 허용. 구간을 지나 원래 차선으로 돌아오지 않거나 연석을 넘으면 기존대로 처리
+    let allow = G.departSec;
+    if (G.overtakeSec && this.departT > G.departSec && this._blockedNear()) allow = G.overtakeSec;
+    if (this.departT > allow) { this._end('departure'); return; }
     this.wrongT = Math.abs(err) > (100 * Math.PI) / 180 && ego.v > 0.5 ? this.wrongT + dt : 0;
     if (this.wrongT > 0.5) { this._end('wrongway'); return; }
     // 저속·정체: 1단계는 무조건(속도 < 5m/s 1.5초), 2단계 이상은 BC 벤치마크와 같은 기준 — 정지(< 0.5m/s)했는데 전문가라면 가속했을 상황이 3초
@@ -165,6 +169,17 @@ export class EvoEpisode {
     } else this.slowT = 0;
     if (this.nav && this.nav.update(w, ego)) this.nav.newTrip(w, ego);
     if (w.time >= this.maxTime) this._end('timeout');
+  }
+
+  _blockedNear() {
+    const w = this.world, ego = this.ego, path = w.network.paths[ego.route.path];
+    if (!path || w.network.isConnector(ego.route.path)) return false;
+    for (const c of w.cars) {
+      if (c === ego || !c.alive || !(c.broken || c.v < 0.3) || c.route.path !== ego.route.path || c.route.dir !== ego.route.dir) continue;
+      const a = path.ds(ego.s, c.s, ego.route.dir);
+      if (a > -8 && a < this.G.overtakeLook) return true;
+    }
+    return false;
   }
 
   result() {
@@ -283,7 +298,7 @@ export class EvoTrainer {
     this.progress = { gen: g, phase: '변이 개체 평가', done: 0, total: N * seeds.length };
     const jobs = [];
     const harsh = this.harsh;   // 학습 시나리오 채점 엄격도 (검증·졸업 시험은 항상 1)
-    for (let k = 0; k < N; k++) { const p = cand(k); for (const sd of seeds) jobs.push({ k, params: p, seed: sd, stage, opts: { strict: harsh } }); }
+    for (let k = 0; k < N; k++) { const p = cand(k); for (const sd of seeds) jobs.push({ k, params: p, seed: sd, stage, opts: { strict: harsh, train: true } }); }
     const res = await this._evalJobs(jobs);
     const fit = new Float64Array(N), byK = Array.from({ length: N }, () => []);
     res.forEach((r, i) => { fit[jobs[i].k] += r.score; byK[jobs[i].k].push(r); });
@@ -329,7 +344,9 @@ export class EvoTrainer {
     const sec = (performance.now() - tWall) / 1000; this.totalWallSec += sec;
     // 엄격도 상승: 학습 시나리오 평균 주행이 기준(harshRampDist)을 넘으면 채점을 조인다 → 최종 1 = 단계 기준 (검증은 처음부터 1)
     const trainDist = all.reduce((s, r) => s + r.dist, 0) / all.length;
-    if (this.harsh < 1 && CONFIG.evo.harshRamp && trainDist >= CONFIG.evo.harshRampDist) { this.harsh = Math.min(1, +(this.harsh + CONFIG.evo.harshRampStep).toFixed(3)); this.onLog && this.onLog(`학습 채점 엄격도 → ${this.harsh}`); }
+    //  현재 엄격도에서 최근 harshRampStreak 세대 연속 기준 통과 시에만 한 단계 조임 (급상승 방지)
+    this.rampStreak = trainDist >= CONFIG.evo.harshRampDist ? (this.rampStreak || 0) + 1 : 0;
+    if (this.harsh < 1 && CONFIG.evo.harshRamp && this.rampStreak >= CONFIG.evo.harshRampStreak) { this.harsh = Math.min(1, +(this.harsh + CONFIG.evo.harshRampStep).toFixed(3)); this.rampStreak = 0; this.onLog && this.onLog(`학습 채점 엄격도 → ${this.harsh}`); }
     const rec = {
       gen: g, stage, stageGen: this.stageGen, harsh, best: fit[bi], mean: fit.reduce((a, b) => a + b, 0) / N,
       valMean: vMean.score, valBest: vBest.score, champ: this.champion.score, newChamp,

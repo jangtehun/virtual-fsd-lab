@@ -53,7 +53,7 @@ export class World {
       const pathId = this.rng.int(net.paths.length);
       const path = net.paths[pathId];
       const dir = this.rng.chance(0.5) ? 1 : -1;
-      const lane = this.rng.int(CONFIG.road.lanesPerDirection);
+      const lane = this.rng.int(net.lanes ?? CONFIG.road.lanesPerDirection);
       const s = this.rng.range(0, path.length);
       const off = net.laneOffset(dir, lane);
       const pt = path.pointAt(s, off);
