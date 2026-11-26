@@ -44,6 +44,9 @@ export class SensorSuite {
   }
 
   reset() { this.gpsBias = [0, 0]; this.prevRadar.clear(); this.hist = []; }
+  // LiDAR 거리 비례 노이즈 (인스턴스별 덮어쓰기 가능: 자가진화 1단계 0.005)
+  get lidarNoise() { return this._lidarNoise ?? S.lidar.noise; }
+  set lidarNoise(v) { this._lidarNoise = v; }
 
   // ---------------------------------------------------------------- LiDAR ----
   lidar(world, ego) {
@@ -62,7 +65,7 @@ export class SensorSuite {
       for (const s of segs) { const r = raySegment(ox, oz, dx, dz, s[0], s[1], s[2], s[3]); if (r < t) t = r; }
       for (const c of cars) { const r = rayOBB(ox, oz, dx, dz, c.x, c.z, c.h, c.hl, c.hw); if (r < t) t = r; }
       for (const p of peds) { const r = rayCircle(ox, oz, dx, dz, p.x, p.z, CONFIG.pedestrians.radius); if (r < t) t = r; }
-      t = clamp(t * (1 + rng.gauss() * S.lidar.noise), 0, maxR);
+      t = clamp(t * (1 + rng.gauss() * this.lidarNoise), 0, maxR);
       ranges[i] = t;
     }
     return { ranges, dirs, ox, oz };

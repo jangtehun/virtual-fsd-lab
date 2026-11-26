@@ -19,7 +19,8 @@ import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H, WIDE_SIZE, TELE_SIZE, TELE_W, TELE_H } from '../sensors/sensorSuite.js';
 import { dartStep, idleKeepProb } from '../agents/dartRecovery.js';
 import { EvoTrainer } from '../ai/evoTrainer.js';
-import { EvoBrain, EVO_IN, buildEvoInput } from '../ai/evoBrain.js';
+import { EvoBrain, EVO_IN, EVO_RANGING_N, buildEvoInput } from '../ai/evoBrain.js';
+import { STAGES } from '../ai/scenarios.js';
 import { FutureLabeler } from '../ml/futureLabels.js';
 import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
 import { hasAccelHead } from '../ml/models.js';
@@ -50,6 +51,20 @@ export const MODE_LABEL = {
   dagger: 'DAgger 반복 학습 주행', replay: '사고 재연 · 전문가 시범', bench: '벤치마크 평가',
   evowatch: '자가진화 챔피언 주행', evolve: '자가진화 진행 중',
 };
+
+// 벤치마크 집계 (tests/rebench·BC 4단계 기준선과 같은 정의): 사건 = 충돌 + 신호 위반 + 도로 이탈 + 차선 이탈
+export function benchAggregate(runs) {
+  const km = runs.reduce((x, r) => x + r.distance, 0) / 1000 || 1e-9, sum = (k) => runs.reduce((x, r) => x + (r[k] || 0), 0);
+  const le = runs.map((r) => r.laneErrMean).filter((x) => x !== null && x !== undefined);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return {
+    runs: runs.length, km: r2(km), mPerRun: Math.round((km * 1000) / Math.max(1, runs.length)),
+    eventsKm: r2((sum('collisions') + sum('redLights') + sum('offroads') + sum('laneDepartures')) / km),
+    laneKm: r2(sum('laneDepartures') / km), offKm: r2(sum('offroads') / km), redKm: r2(sum('redLights') / km), colKm: r2(sum('collisions') / km),
+    laneErrCm: le.length ? Math.round((le.reduce((a, b) => a + b, 0) / le.length) * 1000) / 10 : null,
+    turns: `${sum('turnsOk')}/${sum('turnsOk') + sum('missedTurns')}`, stalls: sum('stalls'),
+  };
+}
 
 export class Lab {
   constructor(view) {
@@ -145,17 +160,56 @@ export class Lab {
   }
   pauseEvolution() { this.evo.pause(); this.notify(`진화 일시정지 (세대 ${this.evo.gen})`); }
   // 현재 챔피언 관전: 진화는 일시정지, 메인 월드에서 챔피언 뇌가 운전
-  watchChampion() {
+  // 관전: which = 'champion'(기본) | 'mean'(평균 θ = 기본 주행·계승 모델)
+  watchChampion(which = 'champion') {
     if (this.evo.running && !this.evo.paused) this.evo.pause();
-    this.evoBrain = new EvoBrain(this.evo.championParams.slice());
-    this.evoWatch = { runs: 0, deaths: {}, dist: 0, best: 0, cur: 0 };
+    this._setEvoBrain(which === 'mean' ? this.evo.theta : this.evo.championParams, this.evo.stage);
+    this.evoWatch = { runs: 0, deaths: {}, dist: 0, best: 0, cur: 0, which };
     this.setMode('evowatch');
     const c = this.evo.champion;
-    this.notify(c ? `챔피언 주행: 세대 ${c.gen} ${c.from} (검증 점수 ${c.score.toFixed(1)})` : '아직 챔피언 없음 → 현재 평균 가중치(무학습)로 주행');
+    this.notify(which === 'mean' ? `평균 θ 주행 (${STAGES[this.evo.stage].name}, 세대 ${this.evo.gen})` : c ? `챔피언 주행: ${STAGES[c.stage].name} 세대 ${c.gen} ${c.from} (검증 점수 ${c.score.toFixed(1)})` : '아직 챔피언 없음 → 현재 평균 θ로 주행');
   }
   loadEvoBrain(params, meta) {
     this.evo.adoptChampion(params, meta);
-    if (this.mode === 'evowatch') this.evoBrain = new EvoBrain(params.slice());
+    if (this.mode === 'evowatch') this._setEvoBrain(params, this.evo.stage);
+  }
+  // 자가진화 뇌 장착 (단계의 입력 묶음만 사용). 센서 입력 구성은 진화 에피소드와 동일
+  _setEvoBrain(params, stage) {
+    this.evoBrain = new EvoBrain(params.slice(), STAGES[stage].inputs);
+    this.evoInputs = STAGES[stage].inputs; this._evoPrevR = null;
+  }
+  _evoAct(o) {
+    const r = o.vec.subarray(0, EVO_RANGING_N);
+    buildEvoInput({ ranging: r, prevRanging: this._evoPrevR, speed: o.imu.speed, navTurn: this.nav.turnCmd, image: o.image }, this.evoInputs, this._evoX);
+    this._evoPrevR = Float32Array.from(r);
+    return this.evoBrain.act(this._evoX);
+  }
+  // BC 4단계 기준선과 같은 8개 시드(20261124 + k·7919)·90초·8배속 → 같은 집계(사건/km 등)
+  async evoBench8(which = 'mean') {
+    if (this.evoBenchRun && this.evoBenchRun.running) return;
+    if (this.evo.running && !this.evo.paused) this.evo.pause();
+    const seed0 = CONFIG.eval.seed, ts0 = this.timeScale, res = [];
+    this.evoBenchRun = { which, k: 0, n: 8, running: true, stage: this.evo.stage, gen: this.evo.gen };
+    try {
+      for (let k = 0; k < 8; k++) {
+        CONFIG.eval.seed = 20261124 + k * 7919; this.timeScale = 8; this.paused = false; this.lastBench = null;
+        this.startEvoBenchmark(which);
+        await this.waitFor(() => this.mode !== 'bench');
+        if (!this.lastBench) break;
+        res.push(this.lastBench); this.evoBenchRun.k = k + 1;
+      }
+    } finally { CONFIG.eval.seed = seed0; this.timeScale = ts0; this.evoBenchRun.running = false; }
+    const agg = benchAggregate(res);
+    this.evoBenchResults = [{ which, stage: this.evoBenchRun.stage, gen: this.evoBenchRun.gen, at: Date.now(), ...agg }, ...(this.evoBenchResults || [])].slice(0, 10);
+    this.notify(`BC 동일 벤치마크 (${which === 'mean' ? '평균 θ' : '챔피언'}, 8시드): 사건 ${agg.eventsKm}/km · 차선 이탈 ${agg.laneKm}/km · 도로 이탈 ${agg.offKm}/km (BC 4단계 기준 17.2/km)`, 'ok');
+    return agg;
+  }
+  // BC와 같은 8시드 벤치마크로 자가진화 정책 평가 (같은 지표: 사건/km 등). which = 'mean' | 'champion'
+  startEvoBenchmark(which = 'mean') {
+    const params = which === 'mean' ? this.evo.theta : this.evo.championParams;
+    this._setEvoBrain(params, this.evo.stage);
+    this.benchPolicy = { kind: 'evo', which, stage: this.evo.stage, gen: this.evo.gen };
+    this.startBenchmark();
   }
 
   notify(msg, kind = 'info') {
@@ -326,7 +380,7 @@ export class Lab {
       const o = this.lastObs;
       this.nav.plan(world, ego, o, isAI && this.settings.aiLaneChanges ? 0.002 : 0);
       // 자가진화 챔피언: 센서 → 신경망 → 제어 (훈련 에피소드와 같은 입력 구성)
-      if (mode === 'evowatch' && this.evoBrain) this._evoCtrl = this.evoBrain.act(buildEvoInput(o, this.nav.turnCmd, this._evoX));
+      if ((mode === 'evowatch' || (mode === 'bench' && this.benchPolicy)) && this.evoBrain) this._evoCtrl = this._evoAct(o);
       prof.add('sensors', performance.now() - ts);
       // AI 시선 히트맵: 실제 카메라 프레임을 새로 찍은 틱에만, 정해진 주기로 (학습 중에는 생략)
       // AI 주행: 설정 주기 (목표 배속 미달이면 절반). 전문가 주행·수집: 참고용이라 1Hz, 배속 미달이면 생략 (수집 속도 우선)
@@ -342,7 +396,12 @@ export class Lab {
     const obs = this.lastObs;
 
     // ---- 실험용 차량 제어 결정 ----
-    if (mode === 'evowatch') {
+    if (mode === 'bench' && this.benchPolicy) {
+      // 자가진화 정책 벤치마크: 제어 = 신경망 출력만. 전문가 판단은 BC 벤치마크와 같은 정체 판정용으로만 계산
+      ego.controls = this._evoCtrl || { steer: 0, throttle: 0, brake: 0 };
+      ego.driver = 'evo';
+      if (sensorTick) this.label = expertAction(world, ego);
+    } else if (mode === 'evowatch') {
       ego.controls = this._evoCtrl || { steer: 0, throttle: 0, brake: 0 };
       ego.driver = 'evo';
       this.label = null;
@@ -799,16 +858,19 @@ export class Lab {
     this.nav.reset();
     this.nav.newTrip(this.world, this.world.ego);
     this.benchTimer = CONFIG.eval.seconds;
-    this.benchModel = this.aiLabel;
-    this.notify(`벤치마크 평가 시작: 모델 ${this.aiLabel}, 고정 시드, ${CONFIG.eval.seconds}초`);
+    this._evoPrevR = null; this._evoCtrl = null;
+    const bp = this.benchPolicy;
+    this.benchModel = bp ? `자가진화 ${bp.which === 'mean' ? '평균 θ' : '챔피언'} (${bp.stage}단계 · 세대 ${bp.gen})` : this.aiLabel;
+    this.notify(`벤치마크 평가 시작: 모델 ${this.benchModel}, 고정 시드, ${CONFIG.eval.seconds}초`);
   }
   _endBenchmark(aborted) {
     if (this.mode !== 'bench') return;
     this.mode = 'expert';
+    const bp = this.benchPolicy; this.benchPolicy = null;
     if (aborted) { this.notify('벤치마크 중단 (기록 안 함)', 'warn'); this.restartWorld(); return; }
     const s = this.metrics.summary();
     const rec = {
-      at: Date.now(), aiVersion: this.aiVersion, model: this.benchModel, npcVersion: this.npcVersion,
+      at: Date.now(), aiVersion: bp ? null : this.aiVersion, model: this.benchModel, npcVersion: this.npcVersion, engine: bp ? 'evo' : 'bc', evo: bp || undefined,
       round: this.state.round, dataset: this.aiDS.count, ...s,
     };
     this.state.evalRecords.push(rec);

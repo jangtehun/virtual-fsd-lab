@@ -16,9 +16,9 @@ function blockedByCar(world, x, z) {
 
 const P = CONFIG.pedestrians;
 
-export function createPedestrians(network, rng) {
+export function createPedestrians(network, rng, count = P.count) {
   const peds = [];
-  for (let i = 0; i < P.count; i++) {
+  for (let i = 0; i < count; i++) {
     const cw = network.crosswalks[rng.int(network.crosswalks.length)];
     const ped = {
       id: 10000 + i, cw: cw.id, side: rng.chance(0.5) ? 1 : -1,

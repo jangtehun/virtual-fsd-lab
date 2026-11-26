@@ -1,23 +1,21 @@
 // ============================================================================
-//  자가진화 엔진: OpenAI-ES (진화 전략) + 결과 중심 보상
+//  자가진화 엔진 v2: OpenAI-ES + 4단계 커리큘럼 (scenarios.js) + 가중치 계승
 //
-//  - 정책 = EvoBrain (순수 센서 입력 → MLP → [조향, 가속, 제동]). 운전 규칙 코드 없음.
-//  - 세대마다 평균 가중치 θ 주변에 가우시안 변이 N개(대칭 쌍 θ ± σε)를 만들고,
-//    모든 개체를 '완전히 같은' 시나리오 시드 S개(맵 위치·신호·NPC·돌발 상황·센서 노이즈 동일)에서 주행시킨다.
-//  - 적합도 순위(centered rank) 가중합으로 θ를 갱신 (Adam). 역대 최고 개체(챔피언)는 고정 검증 시드로 따로 평가해 보관.
-//
-//  보상은 시뮬레이터 정답값(경로 진행, 차선 오차, 신호 상태)으로 계산하지만 이는 '채점'일 뿐,
-//  AI 입력에는 절대 들어가지 않는다.
+//  - 세대당 대칭 변이 쌍 N/2개 (θ + σε, θ − σε), 활성 파라미터만 변이·갱신 (단계별 입력 묶음)
+//  - 세대의 모든 개체가 '같은' 학습 시나리오 4개(코스·출발 자세·마찰·교통·센서 노이즈 동일)에서 주행, 점수 합산
+//  - 순위 정형화(centered rank) + Adam. 기본 주행·계승 모델은 평균 가중치 θ, 챔피언은 별도 보관
+//  - 매 세대 평균 θ와 세대 최고 개체를 고정 검증 시드 8개로 평가 → 챔피언 선정·졸업 판정
+//    졸업 후보는 학습·검증에 한 번도 쓰지 않은 시험 시드 8개로 재확인한 뒤에만 졸업
+//  채점은 시뮬레이터 정답값(차선 오차·경로·신호 상태)으로 하지만 AI 입력에는 절대 들어가지 않는다.
 // ============================================================================
 import { CONFIG } from '../config.js';
-import { World } from '../world/world.js';
-import { SensorSuite } from '../sensors/sensorSuite.js';
+import { SensorSuite, LIDAR_N } from '../sensors/sensorSuite.js';
 import { Navigator } from '../agents/navigator.js';
 import { expertAction, nextSignal } from '../agents/expert.js';
 import { rng, wrapAngle } from '../util/math.js';
-import { EvoBrain, EVO_IN, buildEvoInput, paramCount, f32ToB64, b64ToF32 } from './evoBrain.js';
+import { EvoBrain, EVO_IN, EVO_RANGING_N, EVO_LAYERS, SEG, buildEvoInput, paramCount, trainableIndices, f32ToB64, b64ToF32 } from './evoBrain.js';
+import { STAGES, MAX_STAGE, makeStageWorld, laneErrorNearest } from './scenarios.js';
 
-// 시드 고정 가우시안 난수 (변이 노이즈 재현용)
 export function makeGauss(seed) {
   let s = seed >>> 0, spare = null;
   const u = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296; };
@@ -29,277 +27,383 @@ export function makeGauss(seed) {
   };
 }
 
-export const DEATH_LABEL = { collision: '충돌', offroad: '도로 이탈', redlight: '신호 위반', wrongway: '역주행·중앙선', stall: '정체', timeout: '시간 종료' };
+export const DEATH_LABEL = { collision: '충돌', offroad: '도로 이탈', departure: '차선 이탈', redlight: '신호 위반', wrongway: '역주행·중앙선', stall: '정체·저속', turn: '회전 명령 위반', timeout: '시간 종료' };
+
+function corr(a, b) {
+  const n = a.length; if (n < 10) return null;
+  let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+  let ab = 0, aa = 0, bb = 0; for (let i = 0; i < n; i++) { const x = a[i] - ma, y = b[i] - mb; ab += x * y; aa += x * x; bb += y * y; }
+  return aa > 1e-12 && bb > 1e-12 ? ab / Math.sqrt(aa * bb) : null;
+}
 
 // ------------------------------------------------------------ 한 에피소드 ----
-// 결정론: 같은 시드 → 같은 월드(맵 위치·신호 위상·NPC·보행자·돌발 상황)와 같은 센서 노이즈 열
 export class EvoEpisode {
-  constructor(params, seed, view, opts = {}) {
-    const E = CONFIG.evo;
-    this.seed = seed; this.view = view;
-    this.maxTime = opts.seconds ?? E.episodeSeconds;
-    this.brain = new EvoBrain(params);
-    rng.setState(seed ^ 0x9e3779b9);                 // 센서 노이즈 열 고정
-    this.world = new World(seed);
-    this.world.npcController = null;                  // NPC = 전문가 운전 (모든 개체에 동일한 교통 환경)
-    this.ego = this.world.ego;
+  constructor(params, seed, stage, view = null, opts = {}) {
+    const S = (this.S = STAGES[stage]);
+    this.stage = stage; this.seed = seed; this.view = view;
+    if (S.camera && !view) throw new Error(`${S.name}는 카메라 렌더(SceneView)가 필요합니다`);
+    this.maxTime = opts.seconds ?? S.episodeSeconds;
+    this.brain = new EvoBrain(params, S.inputs);
+    rng.setState((seed ^ 0x9e3779b9) >>> 0);                    // 센서 노이즈 열 고정
+    const { world, ego } = makeStageWorld(stage, seed, { harsh: opts.spawnHarsh });
+    // 채점 엄격도 커리큘럼 (학습 시나리오 전용, 검증·졸업 시험은 항상 1 = 단계 기준 그대로)
+    //  level 0: 이탈 1.3m·1.0초, 중앙 계수 σ 0.8 → level 1: 단계 기준 (1단계 0.75m·0.3초, σ 0.35)
+    const lv = opts.strict ?? 1, G0 = S.grade, R = S.relaxedGrade;
+    this.G = lv >= 1 || !R ? G0 : { ...G0, departM: R.departM + (G0.departM - R.departM) * lv, departSec: R.departSec + (G0.departSec - R.departSec) * lv, laneSigma: R.laneSigma + (G0.laneSigma - R.laneSigma) * lv };
+    this.world = world; this.ego = ego;
     this.sensors = new SensorSuite(); this.sensors.reset();
-    this.nav = new Navigator(); this.nav.reset(); this.nav.newTrip(this.world, this.ego);
+    if (S.lidarNoise !== undefined) this.sensors.lidarNoise = S.lidarNoise;
+    this.nav = null;
+    if (S.world === 'city') { this.nav = new Navigator(); this.nav.reset(); this.nav.newTrip(world, ego); }
     this.x = new Float32Array(EVO_IN);
-    this.img = null;
-    this.ctrl = { steer: 0, throttle: 0, brake: 0 };
+    this.img = null; this.prevR = null;
+    this.ranging = new Float32Array(EVO_RANGING_N);
+    this.ctrl = { steer: 0, throttle: 0, brake: 0 }; this.prevSteer = null;
     this.sensorEvery = Math.max(1, Math.round(CONFIG.sim.physicsHz / CONFIG.sensors.sensorHz));
     this.tick = 0;
-    this.score = 0; this.dist = 0; this.redWait = 0; this.stallT = 0; this.wrongT = 0;
-    this.parts = { progress: 0, lane: 0, red: 0, death: 0 };
+    this.score = 0; this.dist = 0; this.redWait = 0;
+    this.departT = 0; this.slowT = 0; this.wrongT = 0;
+    this.parts = { progress: 0, jerk: 0, red: 0, death: 0 };
+    this.st = { laneAbs: 0, laneN: 0, laneMax: 0, es: [], steers: [], ffres: [], recovered: null, turnsOk: 0, redApproach: 0 };
     this.done = false; this.death = null;
+    this.trace = opts.trace || null;
   }
 
-  // 물리 스텝 n번 진행. 끝나면 true
-  run(n) {
-    for (let i = 0; i < n && !this.done; i++) this._step();
-    return this.done;
-  }
+  run(n) { for (let i = 0; i < n && !this.done; i++) this._step(); return this.done; }
 
   _end(reason) {
     this.done = true; this.death = reason;
-    if (reason !== 'timeout') { this.score += CONFIG.evo.deathPenalty; this.parts.death += CONFIG.evo.deathPenalty; }
+    if (reason === 'timeout') return;
+    const pen = reason === 'turn' ? this.G.turnPenalty : this.G.deathPenalty;
+    this.score += pen; this.parts.death += pen;
+  }
+
+  _sense() {
+    const S = this.S, w = this.world, ego = this.ego, dtS = CONFIG.sim.dt * this.sensorEvery;
+    let image = null, speed;
+    if (S.world === 'track') {
+      // 1단계: 카메라 렌더 없음 → LiDAR·Radar·휠 속도만 직접 측정 (센서 노이즈 포함)
+      const lid = this.sensors.lidar(w, ego), rad = this.sensors.radar(w, ego, dtS);
+      for (let i = 0; i < LIDAR_N; i++) this.ranging[i] = lid.ranges[i] / CONFIG.sensors.lidar.maxRange;
+      this.ranging.set(rad.feat, LIDAR_N);
+      speed = Math.max(0, ego.v + rng.gauss() * 0.05);
+    } else {
+      this.view.sync(w);
+      const obs = this.sensors.read(w, ego, this.nav, this.view, dtS, this.img, true, { wideOnly: !S.inputs.includes('tele') });
+      this.img = image = obs.image;
+      this.ranging.set(obs.vec.subarray(0, EVO_RANGING_N));
+      speed = obs.imu.speed;
+      this.nav.plan(w, ego, obs, 0);
+    }
+    buildEvoInput({ ranging: this.ranging, prevRanging: this.prevR, speed, navTurn: this.nav ? this.nav.turnCmd : 0, image }, S.inputs, this.x);
+    this.prevR = this.prevR || new Float32Array(EVO_RANGING_N);
+    this.prevR.set(this.ranging);
   }
 
   _step() {
-    const E = CONFIG.evo, w = this.world, ego = this.ego, dt = CONFIG.sim.dt, net = w.network;
+    const S = this.S, G = this.G, w = this.world, ego = this.ego, dt = CONFIG.sim.dt, net = w.network;
     const sensorTick = this.tick % this.sensorEvery === 0;
     this.tick++;
     if (sensorTick) {
-      // 센서 읽기: 광각 카메라만 렌더(망원 생략), LiDAR/Radar/IMU — AI 입력은 이것뿐
-      this.view.sync(w);
-      const obs = this.sensors.read(w, ego, this.nav, this.view, dt * this.sensorEvery, this.img, true, { wideOnly: true });
-      this.img = obs.image; this.obs = obs;
-      this.nav.plan(w, ego, obs, 0);                  // 내비: 회전 차선 준비 (경로 안내 — 운전 규칙 아님)
-      buildEvoInput(obs, this.nav.turnCmd, this.x);
+      this._sense();
       this.ctrl = this.brain.act(this.x);
-      // ---- 보상: 차선 중앙 유지 보너스 (주행 중일 때만) ----
-      if (ego.v > 1.0) {
-        const le = ego.d - ego.refOffset;
-        const b = E.laneBonus * Math.exp(-((le / 0.8) ** 2));
-        this.score += b; this.parts.lane += b;
+      // 조향 떨림 페널티
+      if (this.prevSteer !== null) { const j = -G.steerJerk * Math.abs(this.ctrl.steer - this.prevSteer); this.score += j; this.parts.jerk += j; }
+      this.prevSteer = this.ctrl.steer;
+      // 지표 기록 (조향 vs 차선 오차, 곡률 피드포워드 제거 성분)
+      const onConn = net.isConnector(ego.route.path);
+      if (!onConn && ego.v > 1) {
+        const e = laneErrorNearest(w, ego);
+        const kap = net.paths[ego.route.path].curvatureAt(ego.s) * ego.route.dir;
+        const ff = Math.atan(CONFIG.vehicle.wheelBase * kap) / CONFIG.vehicle.maxSteerAngle;
+        this.st.es.push(e); this.st.steers.push(this.ctrl.steer); this.st.ffres.push(this.ctrl.steer - ff);
+        if (this.trace) this.trace.push({ t: w.time, e, steer: this.ctrl.steer, v: ego.v, kap });
       }
-      // ---- 보상: 적색 신호 정지선 앞 정상 정지 ----
-      const sig = nextSignal(w, ego);
-      const atRed = !!(sig && sig.state === 'red' && sig.stopDist > -0.5 && sig.stopDist < E.redStopZone);
-      if (atRed && ego.v < 0.5 && this.redWait < E.redWaitMaxTicks) { this.redWait++; this.score += E.redWaitReward; this.parts.red += E.redWaitReward; }
-      // ---- 정체 판정: 정지했는데 전문가라면 출발했을 상황 (적색 신호 대기·앞차 대기·보행자 양보는 제외) ----
-      if (ego.v < 0.5) {
-        const a = expertAction(w, ego);
-        this.stallT = a.throttle > 0.15 ? this.stallT + dt * this.sensorEvery : 0;
-        if (this.stallT > E.stallSeconds) { this._end('stall'); return; }
-      } else this.stallT = 0;
+      // 신호 대기 보상 (2단계 이상: 적색 신호 정지선 앞 정지)
+      if (S.world === 'city') {
+        const sig = nextSignal(w, ego);
+        const atRed = !!(sig && sig.state === 'red' && sig.stopDist > -0.5 && sig.stopDist < G.redStopZone);
+        if (sig && sig.state === 'red' && sig.stopDist < 30 && sig.stopDist > 0) this.st.redApproach++;
+        if (atRed && ego.v < 0.5 && this.redWait < G.redWaitMaxTicks) { this.redWait++; this.score += G.redWaitReward; this.parts.red += G.redWaitReward; }
+      }
     }
     ego.controls = this.ctrl;
     ego.driver = 'evo';
     w.step(dt);
-    // ---- 보상: 경로 방향 전진 거리 ----
+    // ---- 전진 보상 × 차선 중앙 계수 (과속 상한) ----
     const path = net.path(ego.route.path);
     const pt = path.pointAt(ego.s);
     const tangent = ego.route.dir < 0 ? pt.heading + Math.PI : pt.heading;
     const err = wrapAngle(ego.h - tangent);
-    const prog = ego.v * dt * Math.cos(err);
-    this.score += E.progressReward * prog; this.parts.progress += E.progressReward * prog;
-    this.dist += Math.max(0, prog);
-    this.wrongT = Math.abs(err) > (100 * Math.PI) / 180 && ego.v > 0.5 ? this.wrongT + dt : 0;
-    // ---- 즉사 이벤트 ----
-    for (const e of w.events) {
-      if (e.car !== ego) continue;
-      if (e.type === 'collision') { this._end(e.kind === 'offroad' || e.kind === 'missedturn' ? 'offroad' : 'collision'); return; }
-      if (e.type === 'centerline') { this._end('wrongway'); return; }
-      if (e.type === 'redlight') { this._end('redlight'); return; }
-      if (e.type === 'turnAbort') this.nav.newTrip(w, ego);
+    const e = laneErrorNearest(w, ego), ae = Math.abs(e);
+    const fwd = Math.min(ego.v, G.vCap) * dt * Math.cos(err);
+    const prog = G.progress * fwd * Math.exp(-((e / G.laneSigma) ** 2));
+    this.score += prog; this.parts.progress += prog;
+    this.dist += Math.max(0, ego.v * dt * Math.cos(err));
+    if (ego.v > 1 && !net.isConnector(ego.route.path)) { this.st.laneAbs += ae; this.st.laneN++; this.st.laneMax = Math.max(this.st.laneMax, ae); }
+    if (this.st.recovered === null && ae < 0.15) this.st.recovered = w.time;
+    // ---- 즉사 판정 ----
+    for (const ev of w.events) {
+      if (ev.car !== ego) continue;
+      if (ev.type === 'collision') { this._end(ev.kind === 'offroad' || ev.kind === 'missedturn' ? 'offroad' : 'collision'); return; }
+      if (ev.type === 'centerline') { this._end('wrongway'); return; }
+      if (ev.type === 'redlight') { this._end('redlight'); return; }
+      if (ev.type === 'turnDone') this.st.turnsOk++;
+      if (ev.type === 'turnAbort') { this._end('turn'); return; }
     }
+    this.departT = ae > G.departM && !net.isConnector(ego.route.path) ? this.departT + dt : 0;
+    if (this.departT > G.departSec) { this._end('departure'); return; }
+    this.wrongT = Math.abs(err) > (100 * Math.PI) / 180 && ego.v > 0.5 ? this.wrongT + dt : 0;
     if (this.wrongT > 0.5) { this._end('wrongway'); return; }
-    if (this.nav.update(w, ego)) this.nav.newTrip(w, ego);
+    // 저속·정체: 1단계는 무조건(속도 < 5m/s 1.5초), 2단계 이상은 '전문가라면 달렸을 상황'에서만
+    if (ego.v < G.minSpeed) {
+      let counts = true;
+      if (G.stallNeedsGo && sensorTick) this._wantsGo = expertAction(w, ego).targetSpeed > G.minSpeed + 1;
+      if (G.stallNeedsGo) counts = !!this._wantsGo;
+      this.slowT = counts ? this.slowT + dt : 0;
+      if (this.slowT > G.minSpeedSec * (G.stallNeedsGo ? 2 : 1)) { this._end('stall'); return; }
+    } else this.slowT = 0;
+    if (this.nav && this.nav.update(w, ego)) this.nav.newTrip(w, ego);
     if (w.time >= this.maxTime) this._end('timeout');
   }
 
   result() {
-    return { seed: this.seed, score: this.score, dist: this.dist, time: this.world.time, death: this.death, redWait: this.redWait, parts: this.parts };
+    const st = this.st;
+    return {
+      seed: this.seed, stage: this.stage, score: this.score, dist: this.dist, time: this.world.time, death: this.death, parts: this.parts,
+      laneErr: st.laneN ? st.laneAbs / st.laneN : null, laneMax: st.laneMax, departure: this.death === 'departure' ? 1 : 0,
+      corr: corr(st.steers, st.es), corrFF: corr(st.ffres, st.es),
+      recovery: st.recovered, turnsOk: st.turnsOk, redWait: this.redWait, redApproach: st.redApproach,
+      minRadius: this.world.network.isTrack ? this.world.network.paths[0].minRadius : null,
+    };
   }
+}
+
+// 결과 묶음 요약 (검증·졸업 판정·보고용)
+export function summarize(rs) {
+  const n = rs.length, km = rs.reduce((s, r) => s + r.dist, 0) / 1000;
+  const mean = (k) => { const v = rs.map((r) => r[k]).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+  const deaths = {}; for (const r of rs) deaths[r.death] = (deaths[r.death] || 0) + 1;
+  return {
+    n, score: rs.reduce((s, r) => s + r.score, 0), dist: mean('dist'), laneErrCm: mean('laneErr') === null ? null : mean('laneErr') * 100,
+    laneMaxCm: Math.max(...rs.map((r) => r.laneMax)) * 100, departures: rs.reduce((s, r) => s + r.departure, 0),
+    corr: mean('corr'), corrFF: mean('corrFF'), recoveryMax: Math.max(...rs.map((r) => (r.recovery === null ? 99 : r.recovery))),
+    recoveryMean: mean('recovery'), deaths, km, redRuns: deaths.redlight || 0, turnsOk: rs.reduce((s, r) => s + r.turnsOk, 0), turnFails: deaths.turn || 0,
+    collisions: deaths.collision || 0,
+  };
+}
+
+// 졸업 판정 (1단계: 차선 오차·이탈·주행 거리·복귀 시간. 상관 −0.7은 보고만 — 전문가도 미달하는 지표라 졸업 조건에서 제외)
+export function graduationCheck(stage, sm) {
+  const g = STAGES[stage].graduation;
+  if (!g) return { pass: false, items: [] };
+  const items = [];
+  if (g.laneErrCm !== undefined) items.push({ k: `평균 차선 오차 ≤ ${g.laneErrCm}cm`, v: sm.laneErrCm, ok: sm.laneErrCm !== null && sm.laneErrCm <= g.laneErrCm });
+  if (g.departures !== undefined) items.push({ k: '차선 이탈 0회', v: sm.departures, ok: sm.departures <= g.departures });
+  if (g.dist !== undefined) items.push({ k: `평균 주행 ≥ ${g.dist}m`, v: sm.dist, ok: sm.dist >= g.dist });
+  if (stage === 1) items.push({ k: '비스듬한 출발 후 3초 내 ±15cm 복귀 (전 시드)', v: sm.recoveryMax, ok: sm.recoveryMax <= 3 });
+  if (g.redRunPerKm !== undefined) items.push({ k: '신호 위반 0', v: sm.redRuns, ok: sm.redRuns === 0 });
+  if (g.turnOkRate !== undefined) { const t = sm.turnsOk + sm.turnFails; items.push({ k: `회전 성공률 ≥ ${g.turnOkRate * 100}%`, v: t ? sm.turnsOk / t : null, ok: t > 0 && sm.turnsOk / t >= g.turnOkRate }); }
+  if (g.collisionsPerKm !== undefined) items.push({ k: `충돌 ≤ ${g.collisionsPerKm}/km`, v: sm.collisions / Math.max(1e-6, sm.km), ok: sm.collisions / Math.max(1e-6, sm.km) <= g.collisionsPerKm });
+  return { pass: items.every((i) => i.ok), items };
+}
+
+// 브라우저 기본 평가기: 순차 실행 + 프레임 양보 (카메라 단계는 SceneView 필요)
+export function browserEvaluator(view, trainer) {
+  return async (jobs) => {
+    const out = [];
+    for (const j of jobs) {
+      const ep = new EvoEpisode(j.params, j.seed, j.stage, view);
+      while (!ep.done) {
+        while (trainer.paused && trainer.running) await sleep(100);
+        if (!trainer.running) throw new StopSignal();
+        const t0 = performance.now();
+        while (!ep.done && performance.now() - t0 < CONFIG.evo.sliceMs) ep.run(8);
+        await yieldFrame();
+      }
+      out.push(ep.result());
+    }
+    return out;
+  };
 }
 
 // --------------------------------------------------------------- ES 엔진 ----
 export class EvoTrainer {
-  constructor(view) {
+  constructor(view = null, evaluator = null) {
     this.view = view;
-    this.running = false;
-    this.paused = false;
-    this.onUpdate = null;          // UI 갱신 콜백
-    this.onSave = null;            // 자동 저장 콜백 (state) => Promise
+    this.evaluate = evaluator || browserEvaluator(view, this);
+    this.running = false; this.paused = false;
+    this.onUpdate = null; this.onSave = null; this.onLog = null;
+    this.autoPromote = true;
     this.reset();
   }
 
-  reset() {
+  reset(stage = 1) {
     const E = CONFIG.evo;
     this.n = paramCount();
-    this.theta = EvoBrain.randomParams(makeGauss(E.initSeed));
-    this.m = new Float32Array(this.n); this.v = new Float32Array(this.n); this.t = 0;
-    this.gen = 0;
-    this.history = [];             // { gen, best, mean, valMean, valBest, champ, sec, dist, deaths }
-    this.champion = null;          // { params, score(검증), gen, from }
-    this.progress = null;          // 현재 세대 진행 { gen, done, total }
-    this.lastGen = null;
+    this.stage = stage;
+    this.theta = EvoBrain.randomParams(makeGauss(E.initSeed), STAGES[stage].inputs);
+    this._setStageState();
+    this.gen = 0; this.stageGen = 0; this.harsh = CONFIG.evo.harshStart ?? 1;
+    this.history = []; this.archive = []; this.graduations = [];
+    this.champion = null; this.lastGen = null; this.progress = null;
     this.totalEpisodes = 0; this.totalSimSec = 0; this.totalWallSec = 0;
   }
-
-  get championParams() { return this.champion ? this.champion.params : this.theta; }
-
-  trainSeeds(gen) { const E = CONFIG.evo; return Array.from({ length: E.scenarios }, (_, k) => E.seedBase + gen * 7919 + k * 104729); }
-
-  // 여러 시드 연속 평가 (프레임을 양보하며 실행). 반환: 시드별 결과
-  async evalParams(params, seeds) {
-    const out = [];
-    for (const sd of seeds) {
-      const ep = new EvoEpisode(params, sd, this.view);
-      while (!ep.done) {
-        while (this.paused && this.running) await sleep(100);
-        if (!this.running) throw new StopSignal();
-        const t0 = performance.now();
-        while (!ep.done && performance.now() - t0 < CONFIG.evo.sliceMs) ep.run(4);
-        await yieldFrame();
-      }
-      const r = ep.result();
-      this.totalEpisodes++; this.totalSimSec += r.time;
-      out.push(r);
-    }
-    return out;
+  _setStageState() {
+    this.harsh = CONFIG.evo.harshStart ?? 1;
+    this.idx = trainableIndices(STAGES[this.stage].inputs);
+    this.m = new Float32Array(this.idx.length); this.v = new Float32Array(this.idx.length); this.t = 0;
   }
+  get championParams() { return this.champion ? this.champion.params : this.theta; }
+  get stageInfo() { return STAGES[this.stage]; }
+
+  trainSeeds(gen) { const E = CONFIG.evo; return Array.from({ length: E.scenarios }, (_, k) => (E.seedBase + gen * 7919 + k * 104729 + this.stage * 1000003) >>> 0); }
+  valSeeds() { return CONFIG.evo.valSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
+  testSeeds() { return CONFIG.evo.testSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
 
   async start() {
     if (this.running) { this.paused = false; return; }
     this.running = true; this.paused = false;
     const saved = rng.getState();
-    try {
-      while (this.running) await this._generation();
-    } catch (e) {
-      if (!(e instanceof StopSignal)) throw e;
-    } finally {
-      rng.setState(saved);
-      this.running = false; this.progress = null;
-      this.onUpdate && this.onUpdate();
-    }
+    try { while (this.running) await this.generation(); }
+    catch (e) { if (!(e instanceof StopSignal)) throw e; }
+    finally { rng.setState(saved); this.running = false; this.progress = null; this.onUpdate && this.onUpdate(); }
   }
   pause() { this.paused = true; this.onUpdate && this.onUpdate(); }
   resume() { this.paused = false; this.onUpdate && this.onUpdate(); }
   stop() { this.running = false; }
 
-  async _generation() {
-    const E = CONFIG.evo, n = this.n, N = E.population, half = N >> 1, sigma = E.sigma;
-    const g = this.gen, seeds = this.trainSeeds(g);
+  async generation() {
+    const E = CONFIG.evo, N = E.population, half = N >> 1, sigma = E.sigma, T = this.idx.length, idx = this.idx;
+    const g = this.gen, stage = this.stage, seeds = this.trainSeeds(g);
     const tWall = performance.now();
     const gauss = makeGauss(E.noiseSeed + g * 1000003);
-    // 대칭 변이 쌍: ε_k, 개체 2k = θ + σε_k, 2k+1 = θ − σε_k
-    const eps = Array.from({ length: half }, () => { const e = new Float32Array(n); for (let i = 0; i < n; i++) e[i] = gauss(); return e; });
-    const fit = new Float64Array(N), res = [];
-    const cand = new Float32Array(n);
-    this.progress = { gen: g, done: 0, total: N + 2, phase: '변이 개체 평가' };
-    for (let k = 0; k < N; k++) {
-      const e = eps[k >> 1], sgn = k & 1 ? -1 : 1;
-      for (let i = 0; i < n; i++) cand[i] = this.theta[i] + sgn * sigma * e[i];
-      const r = await this.evalParams(cand, seeds);
-      fit[k] = r.reduce((s, x) => s + x.score, 0);
-      res.push(r);
-      this.progress.done = k + 1;
-      this.onUpdate && this.onUpdate();
-    }
-    // 세대 최고 개체 (재구성용 인덱스)
+    const eps = Array.from({ length: half }, () => { const e = new Float32Array(T); for (let i = 0; i < T; i++) e[i] = gauss(); return e; });
+    const cand = (k) => { const p = this.theta.slice(), e = eps[k >> 1], sg = k & 1 ? -sigma : sigma; for (let i = 0; i < T; i++) p[idx[i]] += sg * e[i]; return p; };
+    this.progress = { gen: g, phase: '변이 개체 평가', done: 0, total: N * seeds.length };
+    const jobs = [];
+    const harsh = this.harsh;   // 학습 시나리오 채점 엄격도 (검증·졸업 시험은 항상 1)
+    for (let k = 0; k < N; k++) { const p = cand(k); for (const sd of seeds) jobs.push({ k, params: p, seed: sd, stage, opts: { strict: harsh } }); }
+    const res = await this._evalJobs(jobs);
+    const fit = new Float64Array(N), byK = Array.from({ length: N }, () => []);
+    res.forEach((r, i) => { fit[jobs[i].k] += r.score; byK[jobs[i].k].push(r); });
     let bi = 0; for (let k = 1; k < N; k++) if (fit[k] > fit[bi]) bi = k;
-    const bestParams = new Float32Array(n);
-    { const e = eps[bi >> 1], sgn = bi & 1 ? -1 : 1; for (let i = 0; i < n; i++) bestParams[i] = this.theta[i] + sgn * sigma * e[i]; }
-
-    // 순위 기반 적합도 정형화 (centered rank, -0.5 ~ +0.5): 점수 크기·이상치에 둔감
+    const bestParams = cand(bi);
+    // 순위 정형화 → 대칭 쌍 기울기 → Adam
     const order = Array.from({ length: N }, (_, k) => k).sort((a, b) => fit[a] - fit[b]);
-    const util = new Float64Array(N);
-    order.forEach((k, r) => { util[k] = r / (N - 1) - 0.5; });
-    // 기울기 추정 ĝ = 1/(Nσ) Σ u_k·(±ε) → Adam 상승 + L2 감쇠
-    const grad = new Float32Array(n);
-    for (let p = 0; p < half; p++) {
-      const c = (util[2 * p] - util[2 * p + 1]) / (N * sigma), e = eps[p];
-      for (let i = 0; i < n; i++) grad[i] += c * e[i];
-    }
+    const util = new Float64Array(N); order.forEach((k, r) => { util[k] = r / (N - 1) - 0.5; });
+    const grad = new Float32Array(T);
+    for (let p = 0; p < half; p++) { const c = (util[2 * p] - util[2 * p + 1]) / (N * sigma), e = eps[p]; for (let i = 0; i < T; i++) grad[i] += c * e[i]; }
     this.t++;
-    const b1 = 0.9, b2 = 0.999, lr = E.learningRate, l2 = E.l2;
-    const c1 = 1 - b1 ** this.t, c2 = 1 - b2 ** this.t;
-    for (let i = 0; i < n; i++) {
-      const gi = grad[i] - l2 * this.theta[i];
-      this.m[i] = b1 * this.m[i] + (1 - b1) * gi;
-      this.v[i] = b2 * this.v[i] + (1 - b2) * gi * gi;
-      this.theta[i] += (lr * (this.m[i] / c1)) / (Math.sqrt(this.v[i] / c2) + 1e-8);
+    const b1 = 0.9, b2 = 0.999, lr = E.learningRate, l2 = E.l2, c1 = 1 - b1 ** this.t, c2 = 1 - b2 ** this.t;
+    for (let i = 0; i < T; i++) {
+      const th = this.theta[idx[i]], gi = grad[i] - l2 * th;
+      this.m[i] = b1 * this.m[i] + (1 - b1) * gi; this.v[i] = b2 * this.v[i] + (1 - b2) * gi * gi;
+      this.theta[idx[i]] = th + (lr * (this.m[i] / c1)) / (Math.sqrt(this.v[i] / c2) + 1e-8);
     }
-
-    // 챔피언 후보 검증: 세대 최고 개체 & 갱신된 평균 θ를 '고정' 검증 시드에서 평가 (세대 간 공정 비교)
-    this.progress.phase = '챔피언 검증';
-    const vBest = await this.evalParams(bestParams, E.valSeeds);
-    this.progress.done = N + 1;
-    const thetaCopy = this.theta.slice();
-    const vMean = await this.evalParams(thetaCopy, E.valSeeds);
-    this.progress.done = N + 2;
-    const sum = (r) => r.reduce((s, x) => s + x.score, 0);
-    const sB = sum(vBest), sM = sum(vMean);
+    // 고정 검증 시드 8개: 갱신된 평균 θ (기본 모델) + 세대 최고 개체
+    this.progress.phase = '검증 (평균 θ · 최고 개체)';
+    const vs = this.valSeeds(), thetaCopy = this.theta.slice();
+    const vres = await this._evalJobs([...vs.map((sd) => ({ params: thetaCopy, seed: sd, stage })), ...vs.map((sd) => ({ params: bestParams, seed: sd, stage }))]);
+    const vMean = summarize(vres.slice(0, vs.length)), vBest = summarize(vres.slice(vs.length));
     let newChamp = false;
-    const consider = (score, params, from, runs) => {
-      if (!this.champion || score > this.champion.score) { this.champion = { params, score, gen: g, from, runs }; newChamp = true; }
-    };
-    consider(sB, bestParams, '세대 최고 개체', vBest);
-    consider(sM, thetaCopy, '평균 가중치', vMean);
-
-    const all = res.flat();
-    const deaths = {};
-    for (const r of all) deaths[r.death] = (deaths[r.death] || 0) + 1;
-    const sec = (performance.now() - tWall) / 1000;
-    this.totalWallSec += sec;
-    const mean = fit.reduce((a, b) => a + b, 0) / N;
+    for (const [sm, params, from] of [[vMean, thetaCopy, '평균 θ'], [vBest, bestParams, '세대 최고 개체']]) {
+      if (!this.champion || sm.score > this.champion.score) { this.champion = { params, score: sm.score, gen: g, stage, from, val: sm }; newChamp = true; }
+    }
+    // 졸업 판정: 평균 θ가 검증 기준을 넘으면 → 처음 보는 시험 시드 8개로 재확인
+    let grad8 = null;
+    const gc = graduationCheck(stage, vMean);
+    if (gc.pass) {
+      this.progress.phase = '졸업 시험 (처음 보는 시드 8개)';
+      const ts = summarize(await this._evalJobs(this.testSeeds().map((sd) => ({ params: thetaCopy, seed: sd, stage }))));
+      const tc = graduationCheck(stage, ts);
+      grad8 = { val: gc, test: tc, testSummary: ts };
+      if (tc.pass) {
+        const gr = { stage, gen: g, stageGen: this.stageGen, at: Date.now(), val: vMean, test: ts, params: thetaCopy };
+        this.graduations.push(gr);
+        this.onLog && this.onLog(`🎓 ${STAGES[stage].name} 졸업 (세대 ${g}): 시험 시드 차선 오차 ${ts.laneErrCm.toFixed(1)}cm · 이탈 ${ts.departures} · 평균 ${ts.dist.toFixed(0)}m`);
+      }
+    }
+    const all = res;
+    const deaths = {}; for (const r of all) deaths[r.death] = (deaths[r.death] || 0) + 1;
+    const sec = (performance.now() - tWall) / 1000; this.totalWallSec += sec;
+    // 엄격도 상승: 학습 시나리오 평균 주행이 기준(harshRampDist)을 넘으면 채점을 조인다 → 최종 1 = 단계 기준 (검증은 처음부터 1)
+    const trainDist = all.reduce((s, r) => s + r.dist, 0) / all.length;
+    if (this.harsh < 1 && CONFIG.evo.harshRamp && trainDist >= CONFIG.evo.harshRampDist) { this.harsh = Math.min(1, +(this.harsh + CONFIG.evo.harshRampStep).toFixed(3)); this.onLog && this.onLog(`학습 채점 엄격도 → ${this.harsh}`); }
     const rec = {
-      gen: g, best: fit[bi], mean, valBest: sB, valMean: sM, champ: this.champion.score, newChamp,
-      sec: +sec.toFixed(1), simSec: +all.reduce((s, r) => s + r.time, 0).toFixed(1),
-      dist: +(all.reduce((s, r) => s + r.dist, 0) / all.length).toFixed(1), deaths, seeds,
-      valDist: +(vMean.reduce((s, r) => s + r.dist, 0) / vMean.length).toFixed(1),
+      gen: g, stage, stageGen: this.stageGen, harsh, best: fit[bi], mean: fit.reduce((a, b) => a + b, 0) / N,
+      valMean: vMean.score, valBest: vBest.score, champ: this.champion.score, newChamp,
+      vm: { dist: vMean.dist, laneErrCm: vMean.laneErrCm, departures: vMean.departures, corr: vMean.corr, corrFF: vMean.corrFF, recoveryMax: vMean.recoveryMax, deaths: vMean.deaths, redRuns: vMean.redRuns, turnsOk: vMean.turnsOk, turnFails: vMean.turnFails, collisions: vMean.collisions, km: vMean.km },
+      dist: all.reduce((s, r) => s + r.dist, 0) / all.length, deaths, sec: +sec.toFixed(1), simSec: +all.reduce((s, r) => s + r.time, 0).toFixed(1), seeds,
+      gradCheck: gc.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })), grad: grad8 ? { testPass: grad8.test.pass, test: grad8.test.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })) } : null,
     };
-    this.history.push(rec);
-    this.lastGen = rec;
-    this.gen++;
+    this.history.push(rec); this.lastGen = rec;
+    this.gen++; this.stageGen++;
     this.progress = null;
+    if (grad8 && grad8.test.pass && this.autoPromote && stage < MAX_STAGE) this.promote();
     this.onUpdate && this.onUpdate();
     if (this.onSave && (this.gen % CONFIG.evo.autosaveEvery === 0 || newChamp)) { try { await this.onSave(this.serialize()); } catch { /* 저장 실패는 학습을 막지 않음 */ } }
+    return rec;
   }
 
-  // ------------------------------------------------------------ 저장 ----
+  async _evalJobs(jobs) {
+    const out = await this.evaluate(jobs, (d) => { if (this.progress) { this.progress.done = d; this.onUpdate && this.onUpdate(); } });
+    for (const r of out) { this.totalEpisodes++; this.totalSimSec += r.time; }
+    return out;
+  }
+
+  // 다음 단계로 승격: 평균 θ 그대로 계승 (새 입력 묶음의 첫 층 가중치는 0 → 승격 직후 행동 동일)
+  promote(toStage = this.stage + 1) {
+    if (toStage > MAX_STAGE || toStage <= this.stage) return false;
+    this.archive.push({ stage: this.stage, gen: this.gen, champion: this.champion ? { score: this.champion.score, gen: this.champion.gen, params: this.champion.params } : null, theta: this.theta.slice() });
+    const prev = new Set(STAGES[this.stage].inputs);
+    for (const k of STAGES[toStage].inputs) if (!prev.has(k)) zeroInputColumns(this.theta, k);   // 이미 0이지만 명시적으로 보장
+    this.stage = toStage; this.stageGen = 0; this.champion = null;
+    this._setStageState();
+    this.onLog && this.onLog(`⬆ ${STAGES[toStage].name} 시작: 평균 θ 계승, 새 입력 ${STAGES[toStage].inputs.filter((k) => !prev.has(k)).join(', ')} 가중치 0에서 출발`);
+    return true;
+  }
+
   serialize() {
     return {
-      gen: this.gen, t: this.t, theta: f32ToB64(this.theta), m: f32ToB64(this.m), v: f32ToB64(this.v),
+      v: 2, harsh: this.harsh, gen: this.gen, stage: this.stage, stageGen: this.stageGen, t: this.t, theta: f32ToB64(this.theta), m: f32ToB64(this.m), v2: f32ToB64(this.v),
       history: this.history, totals: { ep: this.totalEpisodes, sim: this.totalSimSec, wall: this.totalWallSec },
       champion: this.champion ? { ...this.champion, params: f32ToB64(this.champion.params) } : null,
+      graduations: this.graduations.map((g) => ({ ...g, params: f32ToB64(g.params) })),
+      archive: this.archive.map((a) => ({ ...a, theta: f32ToB64(a.theta), champion: a.champion ? { ...a.champion, params: f32ToB64(a.champion.params) } : null })),
     };
   }
   deserialize(s) {
+    if (s.v !== 2) throw new Error('구버전(v1) 진화 상태라 v2 엔진에서 이어갈 수 없습니다 (백지에서 시작)');
     const th = b64ToF32(s.theta);
     if (th.length !== this.n) throw new Error('저장된 진화 상태의 신경망 구조가 다릅니다');
-    this.theta = th; this.m = b64ToF32(s.m); this.v = b64ToF32(s.v); this.t = s.t; this.gen = s.gen;
-    this.history = s.history || [];
-    this.lastGen = this.history[this.history.length - 1] || null;
+    this.stage = s.stage; this._setStageState(); this.harsh = s.harsh ?? 1;
+    this.theta = th; this.m = b64ToF32(s.m); this.v = b64ToF32(s.v2); this.t = s.t; this.gen = s.gen; this.stageGen = s.stageGen || 0;
+    this.history = s.history || []; this.lastGen = this.history[this.history.length - 1] || null;
     this.champion = s.champion ? { ...s.champion, params: b64ToF32(s.champion.params) } : null;
+    this.graduations = (s.graduations || []).map((g) => ({ ...g, params: b64ToF32(g.params) }));
+    this.archive = (s.archive || []).map((a) => ({ ...a, theta: b64ToF32(a.theta), champion: a.champion ? { ...a.champion, params: b64ToF32(a.champion.params) } : null }));
     const T = s.totals || {}; this.totalEpisodes = T.ep || 0; this.totalSimSec = T.sim || 0; this.totalWallSec = T.wall || 0;
   }
-  // 외부 챔피언 불러오기: 챔피언 + 진화 평균의 출발점으로 사용
   adoptChampion(params, meta = {}) {
-    this.champion = { params, score: meta.score ?? -Infinity, gen: meta.gen ?? this.gen, from: '불러온 파일' };
-    this.theta = params.slice(); this.m.fill(0); this.v.fill(0); this.t = 0;
+    const st = meta.stage && STAGES[meta.stage] ? meta.stage : this.stage;
+    if (st !== this.stage) { this.stage = st; }
+    this.champion = { params, score: meta.score ?? -Infinity, gen: meta.gen ?? this.gen, stage: st, from: '불러온 파일' };
+    this.theta = params.slice(); this._setStageState();
   }
+}
+
+// 새 입력 묶음의 첫 층 가중치 열을 0으로 (첫 층 [64 × 1298] 행 우선)
+function zeroInputColumns(theta, seg) {
+  const L0 = EVO_IN, H = EVO_LAYERS[1], [a, b] = SEG[seg];
+  for (let j = 0; j < H; j++) for (let i = a; i < b; i++) theta[j * L0 + i] = 0;
 }
 
 class StopSignal extends Error {}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// 다음 이벤트 루프 턴으로 양보 (setTimeout 4ms 최소 지연 없이): 화면·입력이 멈추지 않게
 let ch = null, queue = [];
 function yieldFrame() {
-  if (typeof MessageChannel === 'undefined') return new Promise((r) => setTimeout(r, 0));
+  if (typeof MessageChannel === 'undefined' || typeof window === 'undefined') return new Promise((r) => setTimeout(r, 0));
   if (!ch) { ch = new MessageChannel(); ch.port1.onmessage = () => { const q = queue; queue = []; q.forEach((f) => f()); }; }
   return new Promise((r) => { queue.push(r); ch.port2.postMessage(0); });
 }

@@ -18,6 +18,7 @@ const ttcTxt = (p) => `${p < 0.05 ? '안전' : p < 0.5 ? '주의' : '위험'} <s
 import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL, drawSaliency, drawEvo } from './panels.js';
 import { brainToJSON, brainFromJSON, paramCount, downsampleCamera, EVO_CAM, EVO_CAM_N } from '../ai/evoBrain.js';
 import { DEATH_LABEL } from '../ai/evoTrainer.js';
+import { STAGES, MAX_STAGE } from '../ai/scenarios.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(0) + ' m');
@@ -122,11 +123,11 @@ export class UI {
         this.showTab('evo');
         lab.startEvolution();
       },
-      watch: () => { lab.watchChampion(); this.setViewport(true); },
+      watch: () => { lab.watchChampion('champion'); this.setViewport(true); },
       save: () => {
         const c = lab.evo.champion;
         const params = lab.evo.championParams;
-        const meta = { gen: c ? c.gen : lab.evo.gen, score: c ? c.score : null, from: c ? c.from : '평균 가중치(챔피언 없음)', savedAt: new Date().toISOString(), generations: lab.evo.gen };
+        const meta = { stage: c ? c.stage : lab.evo.stage, gen: c ? c.gen : lab.evo.gen, score: c ? c.score : null, from: c ? c.from : '평균 θ (챔피언 없음)', savedAt: new Date().toISOString(), generations: lab.evo.gen };
         const blob = new Blob([JSON.stringify(brainToJSON(params, meta))], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = `evo-champion-gen${meta.gen}.json`;
@@ -143,7 +144,7 @@ export class UI {
       try {
         const obj = JSON.parse(await f.text());
         const params = brainFromJSON(obj);
-        lab.loadEvoBrain(params, { gen: obj.gen, score: obj.score ?? -Infinity });
+        lab.loadEvoBrain(params, { gen: obj.gen, score: obj.score ?? -Infinity, stage: obj.stage });
         this.toast(`챔피언 불러옴: ${f.name} (세대 ${obj.gen ?? '?'}) → 관전·진화 출발점으로 사용`, 'ok');
         this._evoDirty = true;
       } catch (err) { this.toast('불러오기 실패: ' + err.message, 'err'); }
@@ -151,18 +152,26 @@ export class UI {
   }
 
   _renderEvo() {
-    const lab = this.lab, E = lab.evo, C = CONFIG.evo;
+    const lab = this.lab, E = lab.evo, C = CONFIG.evo, S = STAGES[E.stage];
     drawEvo(this.ctx.evoCanvas, E.history);
     const g = E.lastGen, c = E.champion, pr = E.progress;
     const state = E.running ? (E.paused ? '일시정지' : '진화 중') : '정지';
     const sps = E.totalWallSec > 0 ? E.totalSimSec / E.totalWallSec : 0;
     const dl = (d) => Object.entries(d || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${DEATH_LABEL[k] || k} ${v}`).join(' · ');
+    const f = (x, d = 1) => (x === null || x === undefined || !isFinite(x) ? '-' : (+x).toFixed(d));
     const W = lab.evoWatch;
     if (!this._evoSetBuilt) {
       this._evoSetBuilt = true;
-      $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">변경한 설정은 다음 세대부터 적용됩니다. 입력: 카메라 16×16 RGB(768) + LiDAR·Radar(48) + 속도 + 회전 명령 = 818차원 · 신경망 818→64→32→3 (tanh) · 운전 규칙 코드 없음</p>';
-      const fields = [['population', '개체 수 N', 2, 2, 128], ['sigma', '변이 σ', 0.01, 0.005, 1], ['learningRate', '학습률', 0.005, 0.001, 1], ['scenarios', '세대당 시나리오', 1, 1, 6], ['episodeSeconds', '에피소드 최대(초)', 5, 10, 300]];
-      $('evoSet').innerHTML = fields.map(([k, l, st, mn, mx]) => `<label>${l} <input type="number" data-k="${k}" step="${st}" min="${mn}" max="${mx}" value="${C[k]}"></label>`).join('') + '<label><button id="evoReset" title="평균 가중치·챔피언·기록을 모두 지우고 백지 상태에서 다시 시작">진화 초기화</button></label>';
+      $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoActs"></div><div id="evoBench"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">입력은 단계별로 확장됩니다: 1단계 LiDAR·Radar·속도 → 2단계 + 회전 명령·카메라 16×16·신호등 망원 크롭 12×12 → 3단계 + LiDAR/Radar 변화량. 승격 시 평균 θ를 그대로 계승하고, 새 입력의 가중치는 0에서 시작합니다. 운전 규칙 코드는 없습니다.</p>';
+      $('evoActs').innerHTML = '<button id="evoWatchMean" title="평균 θ(기본 주행·계승 모델)로 3D 주행">평균 θ 주행 보기</button><button id="evoBenchMean" title="BC 4단계 기준선과 같은 8시드·90초 벤치마크">BC 동일 벤치마크 (평균 θ)</button><button id="evoBenchChamp">BC 동일 벤치마크 (챔피언)</button><button id="evoPromote" title="졸업 전이라도 다음 단계로 (평균 θ 계승)">다음 단계로 승격</button><label><input type="checkbox" id="evoAuto" checked> 졸업 시 자동 승격</label>';
+      $('evoWatchMean').addEventListener('click', () => { lab.watchChampion('mean'); this.setViewport(true); });
+      $('evoBenchMean').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('mean'); });
+      $('evoBenchChamp').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('champion'); });
+      $('evoPromote').addEventListener('click', (ev) => { if (!armed(ev.target)) return; if (E.running && !E.paused) { this.toast('진화를 일시정지한 뒤 승격하세요', 'warn'); return; } if (!E.promote()) this.toast('마지막 단계입니다', 'warn'); this._evoDirty = true; });
+      $('evoAuto').addEventListener('change', (ev) => { E.autoPromote = ev.target.checked; });
+      E.onLog = (m) => lab.notify(m, 'ok');
+      const fields = [['population', '개체 수 N', 2, 2, 256], ['sigma', '변이 σ', 0.005, 0.001, 1], ['learningRate', '학습률', 0.005, 0.001, 1], ['scenarios', '세대당 시나리오', 1, 1, 8]];
+      $('evoSet').innerHTML = fields.map(([k, l, st, mn, mx]) => `<label>${l} <input type="number" data-k="${k}" step="${st}" min="${mn}" max="${mx}" value="${C[k]}"></label>`).join('') + '<label><button id="evoReset" title="평균 θ·챔피언·기록을 모두 지우고 1단계 백지 상태에서 다시 시작">진화 초기화</button></label>';
       $('evoSet').querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
         let v = Number(inp.value); const k = inp.dataset.k;
         if (k === 'population') v = Math.max(2, Math.round(v / 2) * 2);
@@ -172,27 +181,33 @@ export class UI {
       }));
       $('evoReset').addEventListener('click', (ev) => {
         if (!armed(ev.target)) return;
-        if (E.running) { this.toast('진화를 일시정지/정지한 뒤 초기화하세요', 'warn'); return; }
-        E.reset(); lab.notify('자가진화 초기화: 백지 상태'); this._evoDirty = true;
+        if (E.running) { this.toast('진화를 정지한 뒤 초기화하세요', 'warn'); return; }
+        E.reset(); lab.notify('자가진화 초기화: 1단계 백지 상태'); this._evoDirty = true;
       });
     }
+    const vm = g && g.stage === E.stage ? g.vm : null;
+    const crit = g && g.stage === E.stage ? g.gradCheck : [];
     $('evoStats').innerHTML = `
-      <h4>자가진화 엔진 (OpenAI-ES) — <b>${state}</b></h4>
+      <h4>자가진화 엔진 v2 (OpenAI-ES) — <b>${state}</b> · <b>${S.name}</b></h4>
       <table class="evo-kv">
-        <tr><td>세대</td><td><b>${E.gen}</b>${pr ? ` · 세대 ${pr.gen} ${pr.phase} ${pr.done}/${pr.total}` : ''}</td></tr>
-        <tr><td>설정</td><td>개체 ${C.population} (대칭 쌍) · σ ${C.sigma} · 학습률 ${C.learningRate} · 시나리오 ${C.scenarios}개 × 최대 ${C.episodeSeconds}초 · 파라미터 ${paramCount().toLocaleString()}</td></tr>
-        ${g ? `<tr><td>최근 세대 ${g.gen}</td><td>최고 <b>${g.best.toFixed(1)}</b> · 평균 ${g.mean.toFixed(1)} · 평균 주행 ${g.dist}m · ${g.sec}초 소요</td></tr>
-        <tr><td>종료 원인</td><td>${dl(g.deaths)}</td></tr>` : ''}
-        <tr><td>챔피언</td><td>${c ? `검증 점수 <b>${c.score.toFixed(1)}</b> · 세대 ${c.gen} ${c.from}${c.runs ? ` · 검증 주행 ${c.runs.map((r) => `${r.dist.toFixed(0)}m(${DEATH_LABEL[r.death] || r.death})`).join(', ')}` : ''}` : '없음 (첫 세대 후 생성)'}</td></tr>
-        <tr><td>누적</td><td>에피소드 ${E.totalEpisodes.toLocaleString()} · 시뮬 ${(E.totalSimSec / 60).toFixed(1)}분 · 실제 ${(E.totalWallSec / 60).toFixed(1)}분 · 평균 ${sps.toFixed(1)}× 실시간</td></tr>
-        ${lab.mode === 'evowatch' ? `<tr><td>관전 기록</td><td>종료 ${W.runs}회 · 현재 ${(W.cur || 0).toFixed(0)}m · 최장 ${W.best.toFixed(0)}m${W.runs ? ' · ' + dl(W.deaths) : ''}</td></tr>` : ''}
+        <tr><td>세대</td><td><b>${E.gen}</b> (이 단계 ${E.stageGen}세대)${pr ? ` · 세대 ${pr.gen} ${pr.phase} ${pr.done}/${pr.total}` : ''}</td></tr>
+        <tr><td>설정</td><td>개체 ${C.population} (대칭 ${C.population / 2}쌍) · σ ${C.sigma} · 학습률 ${C.learningRate} · 시나리오 ${C.scenarios} · 검증 ${C.valSeeds.length} · 활성 파라미터 ${E.idx.length.toLocaleString()} / ${paramCount().toLocaleString()}</td></tr>
+        ${g ? `<tr><td>최근 세대 ${g.gen}</td><td>최고 <b>${f(g.best, 0)}</b> · 평균 ${f(g.mean, 0)} · 학습 평균 주행 ${f(g.dist, 0)}m · ${g.sec}초</td></tr><tr><td>학습 종료 원인</td><td>${dl(g.deaths)}</td></tr>` : ''}
+        ${vm ? `<tr><td>평균 θ 검증 (8시드)</td><td>주행 <b>${f(vm.dist, 0)}m</b> · 차선 오차 <b>${f(vm.laneErrCm)}cm</b> · 이탈 ${vm.departures} · 조향-차선 상관 ${f(vm.corr, 2)} (곡률 제거 ${f(vm.corrFF, 2)}) · 복귀 최대 ${vm.recoveryMax >= 99 ? '실패' : f(vm.recoveryMax, 1) + '초'}<br><span class="hint">${dl(vm.deaths)}</span></td></tr>` : ''}
+        ${crit && crit.length ? `<tr><td>졸업 기준</td><td>${crit.map((i) => `${i.ok ? '✅' : '⬜'} ${i.k} (${i.v === null ? '-' : f(i.v, i.k.includes('주행') ? 0 : 1)})`).join('<br>')}<br><span class="hint">조향-차선 상관 −0.7은 보고만 합니다 (차선 오차 8cm의 전문가도 +0.65 → 졸업 조건에서 제외)</span></td></tr>` : ''}
+        <tr><td>챔피언</td><td>${c ? `검증 점수 <b>${f(c.score, 0)}</b> · ${STAGES[c.stage].name.split(' ·')[0]} 세대 ${c.gen} ${c.from}` : '없음'}</td></tr>
+        ${E.graduations.length ? `<tr><td>졸업</td><td>${E.graduations.map((x) => `🎓 ${x.stage}단계 세대 ${x.gen} (시험 차선 ${f(x.test.laneErrCm)}cm · ${f(x.test.dist, 0)}m)`).join('<br>')}</td></tr>` : ''}
+        <tr><td>누적</td><td>에피소드 ${E.totalEpisodes.toLocaleString()} · 시뮬 ${(E.totalSimSec / 3600).toFixed(2)}시간 · 실제 ${(E.totalWallSec / 60).toFixed(1)}분 · ${sps.toFixed(0)}× 실시간</td></tr>
+        ${lab.mode === 'evowatch' ? `<tr><td>관전 (${W.which === 'mean' ? '평균 θ' : '챔피언'})</td><td>종료 ${W.runs}회 · 현재 ${(W.cur || 0).toFixed(0)}m · 최장 ${W.best.toFixed(0)}m${W.runs ? ' · ' + dl(W.deaths) : ''}</td></tr>` : ''}
       </table>`;
+    const br = lab.evoBenchRun, bres = lab.evoBenchResults || [];
+    $('evoBench').innerHTML = (br && br.running ? `<p class="hint" style="text-align:left">BC 동일 벤치마크 진행 중: ${br.which === 'mean' ? '평균 θ' : '챔피언'} ${br.k}/8 시드</p>` : '') + (bres.length ? `<h4>BC 동일 벤치마크 (8시드 · 90초)</h4><table class="evo-kv"><tr><td>모델</td><td>사건/km</td><td>차선 이탈/km</td><td>도로 이탈/km</td><td>신호 위반/km</td><td>충돌/km</td><td>차선 오차</td><td>시드당</td></tr><tr><td>BC 4단계 기준</td><td>17.2</td><td>12.31</td><td>0.49</td><td>3.08</td><td>1.38</td><td>101cm</td><td>515m</td></tr>${bres.map((b) => `<tr><td>${b.which === 'mean' ? '평균 θ' : '챔피언'} ${b.stage}단계·세대 ${b.gen}</td><td><b>${b.eventsKm}</b></td><td>${b.laneKm}</td><td>${b.offKm}</td><td>${b.redKm}</td><td>${b.colKm}</td><td>${b.laneErrCm ?? '-'}cm</td><td>${b.mPerRun}m</td></tr>`).join('')}</table>` : '');
     const tb = document.querySelector('#toolbar button[data-evo="toggle"]');
     const on = E.running && !E.paused && lab.mode === 'evolve';
     tb.textContent = on ? '진화 일시정지' : E.running ? '진화 재개' : E.gen ? '진화 계속' : '진화 시작';
     tb.classList.toggle('active', on);
     document.querySelector('#toolbar button[data-evo="watch"]').classList.toggle('active', lab.mode === 'evowatch');
-    $('evoDeaths').textContent = g ? `세대 ${g.gen} 학습 시드 ${g.seeds.join(', ')} · 검증 시드 ${C.valSeeds.join(', ')} (평균 가중치 검증 ${g.valMean.toFixed(1)}, 최고 개체 검증 ${g.valBest.toFixed(1)})` : '';
+    $('evoDeaths').textContent = g ? `세대 ${g.gen} 학습 시드 ${g.seeds.join(', ')} · 고정 검증 시드 8개 · 최대 단계 ${MAX_STAGE}` : '';
   }
 
   _bindTabs() {

@@ -39,13 +39,16 @@ export function createVehicle(kind, opts = {}) {
 export function stepVehicle(car, dt) {
   const c = car.controls;
   const steer = clamp(c.steer, -1, 1), thr = clamp(c.throttle, 0, 1), brk = clamp(c.brake, 0, 1);
-  const target = steer * V.maxSteerAngle;
+  // car.dyn (자가진화 도메인 무작위화, 없으면 기존과 동일): steerGain 조향 응답, accelGain 구동·제동력, grip 노면 마찰(횡가속도 한계)
+  const D = car.dyn;
+  const target = steer * V.maxSteerAngle * (D ? D.steerGain : 1);
   const maxD = V.steerRate * dt;
   car.steerAngle += clamp(target - car.steerAngle, -maxD, maxD);
 
   const v0 = car.v;
-  let a = thr * V.maxAccel - V.drag * v0 - (v0 > 0.05 ? 0.15 : 0);
-  if (v0 > 0) a -= brk * V.maxBrake;
+  const ag = D ? D.accelGain : 1;
+  let a = thr * V.maxAccel * ag - V.drag * v0 - (v0 > 0.05 ? 0.15 : 0);
+  if (v0 > 0) a -= brk * V.maxBrake * ag;
   let v = v0 + a * dt;
   if (v < 0) v = 0;
   if (v > V.maxSpeed * 1.15) v = V.maxSpeed * 1.15;
@@ -53,6 +56,7 @@ export function stepVehicle(car, dt) {
   car.accel = (v - v0) / dt;
   const vm = (v0 + v) / 2;
   car.yawRate = (vm / V.wheelBase) * Math.tan(car.steerAngle);
+  if (D && vm > 0.5) { const lim = (D.grip * 9.81 * 0.9) / vm; if (car.yawRate > lim) car.yawRate = lim; else if (car.yawRate < -lim) car.yawRate = -lim; }   // 마찰 한계 초과 → 언더스티어
   car.h = wrapAngle(car.h + car.yawRate * dt);
   car.x += vm * Math.cos(car.h) * dt;
   car.z += vm * Math.sin(car.h) * dt;

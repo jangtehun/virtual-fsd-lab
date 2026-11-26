@@ -12,9 +12,13 @@ const STYLE_KEYS = ['safe', 'normal', 'fast'];
 let sharedNetwork = null;
 
 export class World {
-  constructor(seed = CONFIG.sim.seed) {
-    if (!sharedNetwork) sharedNetwork = new RoadNetwork();
-    this.network = sharedNetwork;
+  // opts (자가진화 커리큘럼용, 기본값 = 기존 도시 월드 그대로):
+  //  network: 다른 도로망(극악 코스 등), npcCount / pedCount: 교통량, hazards: false면 돌발 상황 끔,
+  //  controlOverride(world, dt): NPC 제어 계산 직후 호출 (급정거·끼어들기 시나리오)
+  constructor(seed = CONFIG.sim.seed, opts = {}) {
+    this.opts = opts;
+    if (opts.network) this.network = opts.network;
+    else { if (!sharedNetwork) sharedNetwork = new RoadNetwork(); this.network = sharedNetwork; }
     this.npcController = null; // { computeAll(world, npcs) } - 없으면 전문가가 운전
     this.reset(seed);
   }
@@ -24,14 +28,14 @@ export class World {
     this.rng = new RNG(seed);
     this.time = 0;
     this.lights = new TrafficLights(this.network, this.rng);
-    this.peds = createPedestrians(this.network, this.rng);
+    this.peds = this.opts.pedCount === 0 || !this.network.crosswalks.length ? [] : createPedestrians(this.network, this.rng, this.opts.pedCount);
     this.cars = [];
     this.events = [];
     // 롱테일 돌발 상황 상태 (스냅샷에 포함)
     this.hazards = { nextBroken: CONFIG.hazards.brokenCar.interval * this.rng.range(0.4, 1.0), dartCooldown: 0, triggered: [], nextPedId: 20000 };
     this.ego = createVehicle('ego', { cruise: 11.5, headway: 1.5, minGap: 3, color: 0xffffff });
     this.cars.push(this.ego);
-    for (let i = 0; i < CONFIG.npc.count; i++) {
+    for (let i = 0; i < (this.opts.npcCount ?? CONFIG.npc.count); i++) {
       const style = STYLE_KEYS[i % 3];
       const st = CONFIG.npc.styles[style];
       const car = createVehicle('npc', {
@@ -91,7 +95,7 @@ export class World {
     this.lights.step(dt);
     stepPedestrians(this, dt);
     const net = this.network;
-    if (CONFIG.hazards.enabled) this._stepHazards(dt);
+    if (CONFIG.hazards.enabled && this.opts.hazards !== false) this._stepHazards(dt);
 
     // 플래너 상태: 대기 중 차선 변경 실행, 기준 오프셋 이동, 회전 경로 전환, 방향지시등
     for (const car of this.cars) {
@@ -120,6 +124,7 @@ export class World {
     for (const c of npcs) { this._planNpcTurn(c); this._npcLanePlanner(c); planLaneChange(this, c, CONFIG.npc.laneChangeProb); }
     if (this.npcController && this.npcController.active) this.npcController.computeAll(this, npcs, dt);
     else for (const c of npcs) { const a = expertAction(this, c); c.controls = { steer: a.steer, throttle: a.throttle, brake: a.brake }; c.driver = 'expert'; }
+    if (this.opts.controlOverride) this.opts.controlOverride(this, dt);
 
     for (const car of this.cars) {
       if (!car.alive) {
@@ -230,14 +235,14 @@ export class World {
         passed = net.paths[ego.route.path].ds(ego.s, broken.s, ego.route.dir) < -25;
       }
       if (passed || broken.life <= 0) this.cars.splice(this.cars.indexOf(broken), 1);
-    } else if (H.brokenCar.enabled && ego.alive) {
+    } else if (H.brokenCar.enabled && this.opts.broken !== false && ego.alive) {
       hz.nextBroken -= dt;
       if (hz.nextBroken <= 0) {
         if (this._spawnBroken()) hz.nextBroken = H.brokenCar.interval * this.rng.range(0.6, 1.4);
         else hz.nextBroken = 1.0;
       }
     }
-    if (H.dartPed.enabled && ego.alive && hz.dartCooldown <= 0 && ego.v > 4 && !onConnector(this, ego)) this._maybeDartPed();
+    if (H.dartPed.enabled && this.opts.dart !== false && ego.alive && hz.dartCooldown <= 0 && ego.v > 4 && !onConnector(this, ego)) this._maybeDartPed();
     // 다 건넌 돌발 보행자 제거
     for (let i = this.peds.length - 1; i >= 0; i--) if (this.peds[i].done) this.peds.splice(i, 1);
   }
