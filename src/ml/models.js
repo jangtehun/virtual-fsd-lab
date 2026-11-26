@@ -65,6 +65,10 @@ export function aiModelLegacyStage4(model) {
 }
 export function aiModelCompatible(model) {
   try {
+    if (model.inputs.length === 3) {   // 망원 입력 없는 현행 모델 (CONFIG.train.teleInput = false)
+      const [, r, s] = model.inputs.map((x) => x.shape);
+      return r[1] === RANGING_IN && s[1] === STATE_IN && model.outputs[0].shape[1] === AI_OUT_N;
+    }
     if (model.inputs.length !== 4) return false;
     const [, r, s, t] = model.inputs.map((x) => x.shape);
     return r[1] === RANGING_IN && s[1] === STATE_IN && t[1] === TELE_H && t[2] === TELE_W && model.outputs[0].shape[1] === AI_OUT_N;
@@ -75,7 +79,8 @@ export function createAIModel() {
   const img = tf.input({ shape: [IMG_H, IMG_W, 3], name: 'camera' });
   const rng = tf.input({ shape: [RANGING_IN], name: 'lidar_radar' });
   const st = tf.input({ shape: [STATE_IN], name: 'gps_imu_nav' });
-  const tele = tf.input({ shape: [TELE_H, TELE_W, 3], name: 'tele' });
+  const useTele = CONFIG.train.teleInput !== false;
+  const tele = useTele ? tf.input({ shape: [TELE_H, TELE_W, 3], name: 'tele' }) : null;
 
   // 카메라 CNN (3 Conv)
   let x = tf.layers.conv2d({ filters: 16, kernelSize: 5, strides: 2, padding: 'same', activation: 'relu', name: 'cam_conv1' }).apply(img);
@@ -93,12 +98,15 @@ export function createAIModel() {
   let s = tf.layers.dense({ units: 32, activation: 'relu', name: 'st_d1' }).apply(st);
 
   // 망원 카메라 (신호등·원거리 확대): 경량 Conv 2층 16 → 24 (표준 conv2d/dense만 사용: 모바일 WebGL 셰이더 안정성)
-  let t = tf.layers.conv2d({ filters: 16, kernelSize: 3, strides: 2, padding: 'same', activation: 'relu', name: 'tele_conv1' }).apply(tele);
-  t = tf.layers.conv2d({ filters: 24, kernelSize: 3, strides: 2, padding: 'same', activation: 'relu', name: 'tele_conv2' }).apply(t);
-  t = tf.layers.flatten({ name: 'tele_flat' }).apply(t);
-  t = tf.layers.dense({ units: 48, activation: 'relu', name: 'tele_feat' }).apply(t);
+  let t = null;
+  if (useTele) {
+    t = tf.layers.conv2d({ filters: 16, kernelSize: 3, strides: 2, padding: 'same', activation: 'relu', name: 'tele_conv1' }).apply(tele);
+    t = tf.layers.conv2d({ filters: 24, kernelSize: 3, strides: 2, padding: 'same', activation: 'relu', name: 'tele_conv2' }).apply(t);
+    t = tf.layers.flatten({ name: 'tele_flat' }).apply(t);
+    t = tf.layers.dense({ units: 48, activation: 'relu', name: 'tele_feat' }).apply(t);
+  }
 
-  let h = tf.layers.concatenate({ name: 'fusion' }).apply([x, r, s, t]);
+  let h = tf.layers.concatenate({ name: 'fusion' }).apply(useTele ? [x, r, s, t] : [x, r, s]);
   h = tf.layers.dense({ units: 128, activation: 'relu', name: 'fuse_d1' }).apply(h);
   h = tf.layers.dense({ units: 64, activation: 'relu', name: 'fuse_d2' }).apply(h);
   const steer = tf.layers.dense({ units: 1, activation: 'tanh', name: 'steer' }).apply(h);
@@ -113,7 +121,7 @@ export function createAIModel() {
   // 미래 조향 보조 타깃: 0.4초·0.8초 뒤 전문가 조향 → 전방 곡률에 대한 선제적 조향 표현 학습
   const steerFut = tf.layers.dense({ units: AI_FUT_N, activation: 'tanh', name: 'steer_future' }).apply(h);
   const out = tf.layers.concatenate({ name: 'multitask' }).apply([controls, auxReg, auxLight, steerFut]);
-  return tf.model({ inputs: [img, rng, st, tele], outputs: out, name: 'experimental_ai' });
+  return tf.model({ inputs: useTele ? [img, rng, st, tele] : [img, rng, st], outputs: out, name: 'experimental_ai' });
 }
 
 export const NPC_FEAT_N = 20;

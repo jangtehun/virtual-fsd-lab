@@ -186,6 +186,7 @@ export const CONFIG = {
     //  accelHist: IMU 종가속도 ×3프레임 — 직전 페달 조작의 '결과'라서 가속 ×21~27, 제동 ×5~10배 의존(1단계 실험)
     //  steerHist: 조향각 센서 ×3프레임 — DART 복귀 데이터에서 조향 ×6.4~9.9배 베끼기(5단계). 입력에서 0으로 가려 제거
     blockedInputs: ['accelHist', 'steerHist'],
+    teleInput: true,         // 새 모델에 망원 카메라 입력 가지 포함 여부 (false = 광각·LiDAR/Radar·상태 3입력, 데이터 형식은 그대로: 망원 분리 실험)
     viewFPSWhileTraining: 20, // 학습 중 메인 3D 화면 갱신 주기 (GPU를 학습에 양보)
     syncEveryBatches: 8,     // N배치마다 손실을 읽고 브라우저에 제어권 반환 (GPU 동기화 감소, 멈춤 방지)
     valMaxSamples: 1500,     // 검증 손실 계산에 쓰는 최대 샘플

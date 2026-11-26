@@ -26,7 +26,7 @@ function makeBuffers(dataset, B) {
 }
 
 // 데이터셋 배치를 모델 입력 텐서로 변환
-function toInputs(kind, buf, B) {
+function toInputs(kind, buf, B, model = null) {
   if (kind === 'ai') {
     const img = tf.tensor4d(buf.img.subarray(0, B * IMG_W * IMG_H * 3), [B, IMG_H, IMG_W, 3]);
     maskVecInPlace(buf.vec, B);                                   // 입력 제거 실험 (기본 비활성)
@@ -34,7 +34,7 @@ function toInputs(kind, buf, B) {
     const r = v.slice([0, 0], [B, RANGING_IN]);
     const s = v.slice([0, RANGING_IN], [B, VEC_N - RANGING_IN]);
     v.dispose();
-    if (buf.tele) return [img, r, s, tf.tensor4d(buf.tele.subarray(0, B * TELE_W * TELE_H * 3), [B, TELE_H, TELE_W, 3])];
+    if (buf.tele && !(model && model.inputs.length === 3)) return [img, r, s, tf.tensor4d(buf.tele.subarray(0, B * TELE_W * TELE_H * 3), [B, TELE_H, TELE_W, 3])];
     return [img, r, s];
   }
   return [tf.tensor2d(buf.vec.subarray(0, B * buf.vec.length / buf.w.length), [B, buf.vec.length / buf.w.length])];
@@ -138,7 +138,7 @@ export async function evaluateLoss(model, kind, dataset, indices, steerW, opts =
     dataset.fillBatch(part, buf, 0);
     if (opts.perturb) opts.perturb(buf, n);                       // 실험: 특징 순열 등
     const t = tf.tidy(() => {
-      const xs = toInputs(kind, buf, n);
+      const xs = toInputs(kind, buf, n, model);
       const pred = model.apply(kind === 'ai' ? xs : xs[0], { training: false });
       const y = tf.tensor2d(buf.y.subarray(0, n * od), [n, od]);
       const out = [weightedLoss(pred, y, null, steerW, kind, lossModeFor(model, kind)), tf.mean(lossParts(pred, y, steerW).ctrl)];
@@ -244,7 +244,7 @@ export async function train(opts) {
       }
       if (kind === 'ai') balanceWeights(buf, B);
       const lossT = tf.tidy(() => {
-        const xs = toInputs(kind, buf, B);
+        const xs = toInputs(kind, buf, B, model);
         const y = tf.tensor2d(buf.y, [B, dataset.outDim]);
         const w = tf.tensor1d(buf.w);
         return optimizer.minimize(() => {

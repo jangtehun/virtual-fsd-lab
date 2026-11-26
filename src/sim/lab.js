@@ -587,7 +587,7 @@ export class Lab {
     for (let i = 0; i < f.length; i++) f[i] = image[i] * k;
     for (let i = 0; i < ft.length; i++) ft[i] = image[WIDE_SIZE + i] * k;
     const base = [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN])];
-    if (this.aiModel && this.aiModel.inputs.length === 3) return base;   // 4단계 모델 (망원 입력 없음)
+    if (this.aiModel && this.aiModel.inputs.length === 3) return base;   // 망원 입력 없는 모델 (4단계 또는 teleInput=false)
     return [...base, tf.tensor4d(ft, [1, TELE_H, TELE_W, 3])];
   }
   // Grad-CAM 히트맵 (표시용 분석, 제어에 영향 없음)
@@ -685,7 +685,7 @@ export class Lab {
         train: last.train, val: last.val, valCtrl: last.valCtrl, lightAcc: last.lightAcc, laneMAE: last.laneMAE,
         parent, round: this.state.round, feedbackTunes: this.aiFineTunes, note, format: AI_MODEL_FORMAT,
         blockedInputs: getInputAblation(), pedalLoss: CONFIG.train.pedalLoss, longitudinal: hasAccelHead(this.aiModel) ? 'accel' : 'pedals',
-        bestEpoch: res.bestEpoch, restoredFrom: res.restored,
+        bestEpoch: res.bestEpoch, restoredFrom: res.restored, teleInput: this.aiModel.inputs.length === 4,
       });
       for (const h of this.state.lossHistory) if (h.model === 'ai' && h.version === tag) h.version = entry.version;
       this.aiVersion = entry.version; this.aiFineTunes = 0;
