@@ -196,7 +196,9 @@ export async function train(opts) {
   const lmode = lossModeFor(opts.model, kind);
   const optimizer = tf.train.adam(opts.lr ?? CONFIG.train.learningRate);
   const vars = model.trainableWeights.map((w) => w.read());
-  const { train: trainIdx, val: valIdx } = dataset.splitIndices();
+  const split = dataset.splitIndices();
+  const trainIdx = kind === 'ai' && dataset.withoutDart ? dataset.withoutDart(split.train) : split.train;
+  const valIdx = kind === 'ai' && dataset.withoutDart ? dataset.withoutDart(split.val) : split.val;
   if (trainIdx.length < B) { optimizer.dispose(); throw new Error(`학습 데이터 부족 (${trainIdx.length}개). 최소 ${B}개 이상 필요`); }
   const buf = makeBuffers(dataset, B);
   const aug = kind === 'ai' ? { brightness: CONFIG.train.augmentBrightness, contrast: CONFIG.train.augmentContrast || 0 } : 0;

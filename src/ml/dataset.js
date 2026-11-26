@@ -75,6 +75,10 @@ export class Dataset {
     if (val.length === 0 && train.length > 20) for (let j = 0; j < Math.ceil(train.length * 0.1); j++) val.push(train.pop());
     return { train, val };
   }
+  // DART 복귀 샘플 여부: 전문가 시범 중 가중치가 수집 설정 dartWeight와 같은 프레임 (다른 전문가 프레임은 1.0 또는 1.5)
+  isDart(i) { const [c, k] = this._loc(i); const ch = this.chunks[c]; return ch.src[k] === SOURCE.EXPERT && ch.w[k] === Math.fround(CONFIG.data.dartWeight); }
+  // CONFIG.train.dartTrainWeight === 0이면 DART 복귀 샘플을 뺀 인덱스
+  withoutDart(indices) { return CONFIG.train.dartTrainWeight === 0 ? indices.filter((i) => !this.isDart(i)) : indices; }
   indicesBySource(src) {
     const out = [];
     for (let i = 0; i < this.count; i++) { const [c, k] = this._loc(i); if (this.chunks[c].src[k] === src) out.push(i); }
@@ -116,7 +120,7 @@ export class Dataset {
       }
       out.vec.set(ch.vec.subarray(k * vecDim, (k + 1) * vecDim), b * vecDim);
       out.y.set(ch.y.subarray(k * outDim, (k + 1) * outDim), b * outDim);
-      out.w[b] = ch.w[k];
+      out.w[b] = CONFIG.train.dartTrainWeight != null && this.isDart(indices[b]) ? CONFIG.train.dartTrainWeight : ch.w[k];
     }
   }
   // 저장된 샘플의 정답 일부 수정 (미래 조향 레이블을 나중에 채울 때)

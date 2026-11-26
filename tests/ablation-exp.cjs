@@ -14,11 +14,13 @@ const OUT = `${SP}/${SET === 'ablation' ? 'ablation' : SET}-result.json`;
 // SET=map: 4단계(지도 전방 정보: 정지선 거리·커브 권장속도 입력) — 상태 차원이 바뀌어 새 데이터 수집
 // SET=v2: 5단계(DART 복귀 수집 + 망원 카메라 + 최적 체크포인트·증강 + 미래 조향) — 새 데이터 형식이라 새 프로필에서 수집
 // SET=v2fix: 같은 v2 데이터, 조향각 이력(steerHist)도 차단 — v2 모델이 DART 복귀 구간에서 조향각 이력을 베낀 것(×6~10) 확인 후
-const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : SET === 'v2' || SET === 'v2fix' || SET === 'p2' || SET === 'notele' ? 'profile-v2' : 'profile-ablate';
+const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : SET === 'v2' || SET === 'v2fix' || SET === 'p2' || SET === 'notele' || SET === 'nodart' ? 'profile-v2' : 'profile-ablate';
 // Phase 2: LiDAR 노이즈 0.004 + 미래 조향 타깃 제거(가중치 0·블렌딩 0) + 조향각 이력 차단, 망원·최적 체크포인트 유지
 const P2_VARIANTS = [1, 2].map((k) => ({ name: `p2${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce' }));
 // 망원 분리: Phase 2와 완전히 같은 조건(데이터·손실·클래스 가중치·최적 체크포인트·8에폭)에서 망원 카메라 입력 가지만 제거
 const NOTELE_VARIANTS = [1, 2].map((k) => ({ name: `notele${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce', tele: false }));
+// DART 분리: Phase 2와 같은 조건(망원 유지)에서 DART 복귀 샘플(가중치 2.5)을 학습·검증 배치에서 완전히 제외
+const NODART_VARIANTS = [1, 2].map((k) => ({ name: `nodart${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce', dartW: 0 }));
 const V2FIX_VARIANTS = [1, 2, 3].map((k) => ({ name: `v2fix${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce' }));
 const PORT = process.env.PORT || 5173;
 const V2_VARIANTS = [1, 2, 3].map((k) => ({ name: `v2${k > 1 ? '_' + k : ''}`, groups: ['accelHist'], loss: 'bce' }));
@@ -44,7 +46,7 @@ const ABL_VARIANTS = [
   { name: 'noAccel', groups: ['accelHist'] },
   { name: 'noAccel2', groups: ['accelHist'] },
 ];
-const VARIANTS = (SET === 'notele' ? NOTELE_VARIANTS : SET === 'p2' ? P2_VARIANTS : SET === 'v2fix' ? V2FIX_VARIANTS : SET === 'v2' ? V2_VARIANTS : SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
+const VARIANTS = (SET === 'nodart' ? NODART_VARIANTS : SET === 'notele' ? NOTELE_VARIANTS : SET === 'p2' ? P2_VARIANTS : SET === 'v2fix' ? V2FIX_VARIANTS : SET === 'v2' ? V2_VARIANTS : SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
   .map((v) => ({ longi: 'pedals', ...v }));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -79,7 +81,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
     if (res.variants[v.name] && res.variants[v.name].bench) { log(v.name, '이미 완료 → 건너뜀'); continue; }
     log(`=== ${v.name} [${v.groups.join(',') || '가림 없음'}] 학습 시작`);
     const t0 = Date.now();
-    const r = await ev(async ([groups, epochs, isBase, loss, set, longi, tele]) => {
+    const r = await ev(async ([groups, epochs, isBase, loss, set, longi, tele, dartW]) => {
       const ab = await import('/src/ml/ablation.js');
       const { evaluateLoss } = await import('/src/ml/trainer.js');
       const { CONFIG } = await import('/src/config.js');
@@ -89,7 +91,8 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
       CONFIG.train.longitudinal = longi;          // 처음부터 학습하는 새 모델의 종방향 구조
       if (loss !== 'accel') CONFIG.train.pedalLoss = loss;
       CONFIG.train.teleInput = tele !== false;
-      if ((set === 'p2' || set === 'notele') && (CONFIG.train.rangingNoise !== 0.004 || CONFIG.train.futureSteerWeight !== 0 || CONFIG.train.steerBlend !== 0)) throw new Error('Phase 2 설정 미적용: ' + JSON.stringify({ n: CONFIG.train.rangingNoise, f: CONFIG.train.futureSteerWeight, b: CONFIG.train.steerBlend }));
+      CONFIG.train.dartTrainWeight = dartW ?? null;
+      if ((set === 'p2' || set === 'notele' || set === 'nodart') && (CONFIG.train.rangingNoise !== 0.004 || CONFIG.train.futureSteerWeight !== 0 || CONFIG.train.steerBlend !== 0)) throw new Error('Phase 2 설정 미적용: ' + JSON.stringify({ n: CONFIG.train.rangingNoise, f: CONFIG.train.futureSteerWeight, b: CONFIG.train.steerBlend }));
       rng.setState(12345);                       // 셔플 순서 고정 (가중치 초기화는 무작위)
       lab.setMode('expert');
       await lab.trainAI(epochs, `${set === 'ablation' ? 'ablation' : set + ' ' + loss} ${groups.join('+') || 'base'}`, { blockedInputs: groups });
@@ -100,11 +103,14 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
       if (!meta || JSON.stringify(meta.blockedInputs || []) !== JSON.stringify(groups) || (meta.longitudinal || 'pedals') !== longi) throw new Error(`저장된 모델 설정 불일치: ${JSON.stringify(meta && { b: meta.blockedInputs, l: meta.longitudinal })}`);
       if (applied.length !== groups.length) throw new Error('가림 그룹 미적용(구 모듈?): ' + groups.join(',') + ' → ' + applied.join(','));
       const hist = lab.state.lossHistory.filter((h) => h.model === 'ai').slice(-epochs).map((h) => ({ train: +h.train.toFixed(4), val: +h.val.toFixed(4), valCtrl: +h.valCtrl.toFixed(4) }));
-      const val = lab.aiDS.splitIndices().val;
+      const val = lab.aiDS.withoutDart(lab.aiDS.splitIndices().val);
+      const dartCount = (() => { let n = 0; for (let i = 0; i < lab.aiDS.count; i++) if (lab.aiDS.isDart(i)) n++; return n; })();
+      const nTrainUsed = lab.aiDS.withoutDart(lab.aiDS.splitIndices().train).length;
+      CONFIG.train.dartTrainWeight = null;
       const sw = CONFIG.train.steerLossWeight;
       const evalWith = async (perturb) => { rng.setState(999); return evaluateLoss(lab.aiModel, 'ai', lab.aiDS, val, sw, { maxSamples: 100000, perturb }); };
       const base = await evalWith(null);
-      const out = { hist, offline: base, bestEpoch: meta.bestEpoch ?? null, restoredFrom: meta.restoredFrom ?? null, inputs: lab.aiModel.inputs.length, params: lab.aiModel.countParams() };
+      const out = { hist, offline: base, bestEpoch: meta.bestEpoch ?? null, restoredFrom: meta.restoredFrom ?? null, inputs: lab.aiModel.inputs.length, params: lab.aiModel.countParams(), dartCount, nTrainUsed, nValUsed: val.length };
       if (isBase) {
         // 특징 순열 중요도: 그룹 특징을 배치 안 샘플끼리 섞음 (분포는 유지, 해당 샘플과의 대응만 깨뜨림)
         const stIdx = (js) => { const o = []; for (const j of js) for (let k = 0; k < STACK; k++) o.push(RANGING_IN + k * STATE_N + j); return o; };
@@ -135,7 +141,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
         }
       }
       return out;
-    }, [v.groups, EPOCHS, v.name === 'base', v.loss, SET, v.longi, v.tele]);
+    }, [v.groups, EPOCHS, v.name === 'base', v.loss, SET, v.longi, v.tele, v.dartW]);
     r.trainSec = Math.round((Date.now() - t0) / 1000);
     log(v.name, '학습', r.trainSec + 's', '오프라인', { ctrl: r.offline.ctrl.toFixed(4), steer: r.offline.steerMSE.toFixed(4), brake: r.offline.brakeMSE.toFixed(4), light: (r.offline.lightAcc * 100).toFixed(1) + '%', accelR2: r.offline.accelR2 && r.offline.accelR2.toFixed(3), accelRMSE: r.offline.accelRMSE && r.offline.accelRMSE.toFixed(2) });
     res.variants[v.name] = { groups: v.groups, loss: v.loss, longi: v.longi, ...r };
@@ -143,7 +149,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
     // 폐루프 벤치마크: 여러 고정 시드 (가림 설정은 추론에도 그대로 적용)
     // Phase 2: 같은 모델을 hybrid → end2end 순으로 평가 (bench = end2end, bench_hybrid = hybrid)
-    for (const lat of SET === 'p2' || SET === 'notele' ? ['hybrid', 'end2end'] : [null]) {
+    for (const lat of SET === 'p2' || SET === 'notele' || SET === 'nodart' ? ['hybrid', 'end2end'] : [null]) {
     const bench = [];
     for (let k = 0; k < NSEEDS; k++) {
       const seed = 20261124 + k * 7919;
