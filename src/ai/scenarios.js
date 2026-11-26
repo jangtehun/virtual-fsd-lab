@@ -34,23 +34,39 @@ const BASE_GRADE = {
 };
 export const STAGES = {
   1: {
-    id: 1, name: '1단계 · 극악 코스 차선·코너링', inputs: ['ranging', 'speed', 'delta'], camera: false, world: 'track',
+    id: 1, name: '1단계 · 극악 코스 차선·코너링 (1차선)', inputs: ['ranging', 'speed', 'delta'], camera: false, world: 'track',
+    // 방향당 1차선 코스 (공식): LiDAR는 차선 페인트를 볼 수 없어 2차선에서는 차선 선택이 학습되지 않음 (실측) → 차선 선택은 카메라가 있는 2단계로
+    trackLanes: 1,
     episodeSeconds: 60, lidarNoise: 0.005, randomizeDynamics: true,
-    // trainInnerLane: 학습 시나리오의 안쪽 차선(중앙선 쪽) 출발 비율 — 바깥 연석만 따라가는 편법 차단 (검증·시험은 차선 무작위 그대로)
     spawn: { lat: 0.45, headingDeg: 15, outwardDeg: 6, speed: [9, 12], trainInnerLane: 0.7 },
     grade: { ...BASE_GRADE },
     // 학습 시나리오 채점 엄격도 커리큘럼의 출발점 (엄격도 0). 엄격 기준에서 시작하면 모든 개체가 2~3초 안에 죽어 ES가 출발하지 못함 (실측)
     relaxedGrade: { departM: 1.3, departSec: 1.0, laneSigma: 0.8 },
-    // 졸업: 처음 보는 검증 시드 8개 평균
-    graduation: { laneErrCm: 25, departures: 0, corr: -0.7, dist: 500 },
+    // 졸업: 검증 8 → 시험 8 → 처음 보는 50시드 게이트 (이탈 0)
+    graduation: { laneErrCm: 25, departures: 0, corr: -0.7, dist: 500 }, gate50: true,
   },
   2: {
-    id: 2, name: '2단계 · 신호등·교차로 회전·정적 장애물', inputs: ['ranging', 'speed', 'delta', 'nav', 'camera', 'tele'], camera: true, world: 'city',
-    episodeSeconds: 60, npcCount: 0, pedCount: undefined, broken: true, dart: false, turns: true, stopLineSpawn: 0.5,
-    spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
-    // 차선 변경(장애물 회피·회전 차선 진입)이 가능하도록 이탈 지속 허용 2초, 저속 판정은 '전문가라면 달렸을 상황'에서만
-    grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3, overtakeSec: 6, overtakeLook: 35 },
-    graduation: { laneErrCm: 35, dist: 400, redRunPerKm: 0, turnOkRate: 0.8 },
+    id: 2, name: '2단계 · 극한 신호·교차로 (2차선 · 딜레마 존)', inputs: ['ranging', 'speed', 'delta', 'nav', 'camera', 'tele'], camera: true, world: 'city',
+    episodeSeconds: 60, npcCount: 0, pedCount: undefined, broken: true, dart: false, turns: true,
+    lightTiming: { yellow: 1.5 },          // 황색 1.5초 (딜레마 존)
+    innerLane: 0.6,                        // 안쪽 차선 출발 비율 (차선 페인트를 읽어야 생존)
+    stopLineSpawn: 0.65, stopLineDist: [25, 45],
+    dilemma: 0.5,                          // 정지선 출발 중 정지선 도달 0.3~2.5초 전에 초록→황색으로 바뀌도록 위상 설정하는 비율
+    curveApproach: 0.2,                    // 급커브를 빠져나오자마자 교차로가 나오는 위치에서 출발
+    laneObstacle: 0.2,                     // 자차 차로 전방 50~90m 고장 차량 점유
+    visualDR: { brightness: 0.2, contrast: 0.2, pixelNoise: 0.02 },   // 시드별 조명 밝기·대비 ±20%, 프레임별 픽셀 노이즈
+    lidarNoise: 0.005, randomizeDynamics: true,
+    spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] },
+    // 엄격 기준 (검증·졸업 시험은 항상 이 값). 신호: 적색 중 앞범퍼가 정지선을 0.1m 넘으면 −60 즉사 (세계의 '중심 통과' 판정 대신)
+    grade: {
+      ...BASE_GRADE, deathPenalty: -50, turnPenalty: -60, redPenalty: -60, redRule: true, redLineTol: 0.1,
+      stopZone: [0.5, 3.5], greenStartSec: 1.5, greenStartSpeed: 3.0,
+      overtakeSec: 6, overtakeLook: 35, navLaneChangeSec: 3,
+      stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3,
+    },
+    relaxedGrade: { departM: 1.3, departSec: 1.0, laneSigma: 0.8, redLineTol: 1.5, greenStartSec: 3.0 },
+    rampDist: 250,                         // 엄격도 상승 조건: 학습 시나리오 평균 주행 ≥ 250m (신호 대기로 1단계보다 짧음) 10세대 연속
+    graduation: { laneErrCm: 28, stopDistM: 3.0, reactionSec: 1.0, noFailures: true }, gate50: true,
   },
   3: {
     id: 3, name: '3단계 · 러시아워 (급정거·끼어들기)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
@@ -180,7 +196,7 @@ export function makeStageWorld(stage, seed, mk = {}) {
   const ctl = { ev: null };
   const opts = S.world === 'track'
     ? { network: getTrack(seed, S.trackLanes ?? CONFIG.road.lanesPerDirection), npcCount: 0, pedCount: 0, hazards: false }
-    : { npcCount: S.npcCount, pedCount: S.pedCount, broken: S.broken, dart: S.dart, controlOverride: S.events ? (w, dt) => stageEvents(w, dt, S, ctl) : null };
+    : { npcCount: S.npcCount, pedCount: S.pedCount, broken: S.broken, dart: S.dart, lightTiming: S.lightTiming, controlOverride: S.events ? (w, dt) => stageEvents(w, dt, S, ctl) : null };
   const world = new World(seed, opts);
   world.npcController = null;
   const ego = world.ego, r = world.rng, sp = S.spawn;
@@ -190,19 +206,54 @@ export function makeStageWorld(stage, seed, mk = {}) {
   //  (−0.45m + 바깥 15° @ 9.5m/s → 0.1초 만에 0.75m 초과: 조향 속도 한계상 누구도 회복 불가 — 전문가로 확인)
   if (lat * headingErr > 0) headingErr *= Math.min(1, sp.outwardDeg / sp.headingDeg);
   let placed = false;
-  if (S.stopLineSpawn && r.chance(S.stopLineSpawn)) {
-    // 신호 교차로 정지선 30~50m 전방 출발
-    const net = world.network;
+  const net = world.network, nL = net.lanes ?? CONFIG.road.lanesPerDirection;
+  const pickLane = () => (S.innerLane !== undefined ? (r.chance(S.innerLane) ? 0 : nL - 1) : r.int(nL));
+  const freeAt = (p, R = 15) => !world.cars.some((o) => o !== ego && o.alive && Math.hypot(o.x - p.x, o.z - p.z) < R);
+  world.scn = { kind: 'random' };
+  if (S.world === 'city' && S.curveApproach && r.chance(S.curveApproach)) {
+    // 급커브 직후 교차로: 정지선 30~150m 전 구간에서 곡률 반경 < 50m인 지점(커브 안)에서 출발
+    for (let t = 0; t < 30 && !placed; t++) {
+      const pathId = r.int(net.paths.length), path = net.paths[pathId], dir = r.chance(0.5) ? 1 : -1;
+      if (!path.intersections.length) continue;
+      const it = path.intersections[r.int(path.intersections.length)], stopS = net.stopLineS(path, it.s, dir);
+      for (let back = 40; back < 150; back += 5) {
+        const s0 = path.wrapS(stopS - dir * back);
+        if (Math.abs(path.curvatureAt(s0)) < 1 / 50) continue;
+        const lane = pickLane(), p = path.pointAt(s0, net.laneOffset(dir, lane));
+        if (net.nearIntersection(p.x, p.z, 22) || !freeAt(p)) continue;
+        placeCar(world, ego, { pathId, dir, lane, s: s0, lat, headingErr, speed });
+        placed = true; world.scn = { kind: 'curveApproach', toStop: back }; break;
+      }
+    }
+  }
+  if (!placed && S.stopLineSpawn && r.chance(S.stopLineSpawn)) {
+    // 신호 교차로 정지선 전방 출발 (2단계 25~45m)
+    const [d0, d1] = S.stopLineDist || [30, 50];
     for (let t = 0; t < 20 && !placed; t++) {
       const pathId = r.int(net.paths.length), path = net.paths[pathId], dir = r.chance(0.5) ? 1 : -1;
       if (!path.intersections.length) continue;
       const it = path.intersections[r.int(path.intersections.length)];
-      const stopS = net.stopLineS(path, it.s, dir), s = path.wrapS(stopS - dir * r.range(30, 50));
-      const lane = r.int(CONFIG.road.lanesPerDirection);
-      const p = path.pointAt(s, net.laneOffset(dir, lane));
-      if (net.nearIntersection(p.x, p.z, 22)) continue;
-      if (world.cars.some((o) => o !== ego && o.alive && Math.hypot(o.x - p.x, o.z - p.z) < 15)) continue;
-      placeCar(world, ego, { pathId, dir, lane, s, lat, headingErr, speed });
+      const D = r.range(d0, d1), stopS = net.stopLineS(path, it.s, dir), s0 = path.wrapS(stopS - dir * D);
+      const lane = pickLane();
+      const p = path.pointAt(s0, net.laneOffset(dir, lane));
+      if (net.nearIntersection(p.x, p.z, 22) || !freeAt(p)) continue;
+      placeCar(world, ego, { pathId, dir, lane, s: s0, lat, headingErr, speed });
+      placed = true; world.scn = { kind: 'stopLine', toStop: D };
+      // 딜레마 존 함정: 정지선 도달 예상 0.3~2.5초 전에 초록 → 황색(1.5초) → 적색
+      if (S.dilemma && r.chance(S.dilemma)) {
+        const tArrive = D / Math.max(1, speed), tYellow = Math.max(0.2, tArrive - r.range(0.3, 2.5));
+        world.lights.setLocal(it.inter.id, pathId, world.lights.L.green - tYellow);
+        world.scn = { kind: 'dilemma', toStop: D, yellowIn: tYellow };
+      }
+    }
+  }
+  if (!placed && S.world === 'city' && S.innerLane !== undefined) {
+    // 일반 출발도 안쪽 차선 비율 적용
+    for (let t = 0; t < 40 && !placed; t++) {
+      const pathId = r.int(net.paths.length), path = net.paths[pathId], dir = r.chance(0.5) ? 1 : -1, lane = pickLane(), s0 = r.range(0, path.length);
+      const p = path.pointAt(s0, net.laneOffset(dir, lane));
+      if (net.nearIntersection(p.x, p.z, 22) || !freeAt(p, 25)) continue;
+      placeCar(world, ego, { pathId, dir, lane, s: s0, lat, headingErr, speed });
       placed = true;
     }
   }
@@ -215,6 +266,19 @@ export function makeStageWorld(stage, seed, mk = {}) {
   }
   if (!placed) world.spawnCar(ego, { offset: lat, headingErr, speed });
   if (S.randomizeDynamics) ego.dyn = { grip: r.range(0.7, 1.0), steerGain: r.range(0.9, 1.1), accelGain: r.range(0.85, 1.1) };
+  if (S.visualDR) { const V = S.visualDR; world.visual = { b: 1 + r.range(-V.brightness, V.brightness), c: 1 + r.range(-V.contrast, V.contrast), noise: V.pixelNoise, seed: (seed * 2246822519) >>> 0 }; }
+  if (S.laneObstacle && S.world === 'city' && r.chance(S.laneObstacle) && !net.isConnector(ego.route.path)) {
+    // 정적 장애물 차로 점유: 자차 차로 전방 50~90m에 비상등 켠 고장 차량
+    const path = net.paths[ego.route.path], dir = ego.route.dir, lane = ego.route.lane;
+    for (let t = 0; t < 8; t++) {
+      const sO = path.wrapS(ego.s + dir * r.range(50, 90)), off = net.laneOffset(dir, lane), p = path.pointAt(sO, off);
+      if (net.nearIntersection(p.x, p.z, 30)) continue;
+      const car = createVehicle('npc', { style: 'normal', cruise: 0 });
+      Object.assign(car, { x: p.x, z: p.z, h: dir > 0 ? p.heading : p.heading + Math.PI, v: 0, broken: true, blinker: 2, life: 120, route: { path: path.id, dir, lane }, refOffset: off, controls: { steer: 0, throttle: 0, brake: 1 }, driver: 'broken' });
+      world.updateProjection(car); world.cars.push(car);
+      world.scn.obstacle = true; break;
+    }
+  }
   ctl.ev = { t: 0, brakeCd: r.range(4, 9), cutCd: r.range(5, 10), accidentAt: r.range(3, 10), accidentDone: false, gridDone: new Set(), forced: new Map() };
   return { world, ego, stage: S };
 }

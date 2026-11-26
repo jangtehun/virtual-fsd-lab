@@ -19,7 +19,7 @@ import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H, WIDE_SIZE, TELE_SIZE, TELE_W, TELE_H } from '../sensors/sensorSuite.js';
 import { dartStep, idleKeepProb } from '../agents/dartRecovery.js';
 import { EvoTrainer } from '../ai/evoTrainer.js';
-import { EvoBrain, EVO_IN, EVO_RANGING_N, buildEvoInput } from '../ai/evoBrain.js';
+import { EvoBrain, EVO_IN, EVO_RANGING_N, buildEvoInput, brainFromJSON } from '../ai/evoBrain.js';
 import { STAGES } from '../ai/scenarios.js';
 import { FutureLabeler } from '../ml/futureLabels.js';
 import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
@@ -157,6 +157,16 @@ export class Lab {
     this.paused = true;
     if (this.evo.running) this.evo.resume();
     else this.evo.start().catch((e) => { this.notify('진화 오류: ' + e.message, 'err'); console.error(e); });
+  }
+  // 2단계 시작: 1단계 공식 챔피언(1차선 극악 코스, 세대 730: 처음 보는 50시드 이탈 0 · 4.6cm) 가중치 계승
+  //  새 입력(회전 명령·카메라 16×16·망원 크롭 12×12) 가중치는 0 → 시작 직후 1단계와 같은 조향
+  async startStage2FromChampion() {
+    if (this.evo.running && !this.evo.paused) { this.notify('진화를 일시정지한 뒤 시작하세요', 'warn'); return false; }
+    const res = await fetch('evo/stage1-champion-gen730.json');
+    if (!res.ok) throw new Error('1단계 챔피언 파일을 불러오지 못했습니다 (' + res.status + ')');
+    const params = brainFromJSON(await res.json());
+    this.evo.seedStage(2, params, '1단계 챔피언 세대 730');
+    return true;
   }
   pauseEvolution() { this.evo.pause(); this.notify(`진화 일시정지 (세대 ${this.evo.gen})`); }
   // 현재 챔피언 관전: 진화는 일시정지, 메인 월드에서 챔피언 뇌가 운전

@@ -50,6 +50,10 @@ export class SceneView {
     this.teleRT = new THREE.WebGLRenderTarget(tc.width, tc.height, { depthBuffer: true });
     this.teleRT.texture.colorSpace = THREE.SRGBColorSpace;
     this.teleBuf = new Uint8Array(tc.width * tc.height * 4);
+    // 자가진화 전용 망원 크롭 렌더 (12×12): 망원 32×32 프레임의 상단 중앙 창만 setViewOffset으로 직접 렌더 → 같은 픽셀, 읽기 1/7
+    this.cropCam = this.teleCam.clone();
+    this.cropCam.layers.set(0);
+    this.cropRT = null; this.cropBuf = null;
 
     this.scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x111111, 1.4));
     const sun = new THREE.DirectionalLight(0xffffff, 1.3);
@@ -541,7 +545,10 @@ export class SceneView {
   }
 
   // 실험용 차량 전방 카메라 렌더 → RGB Uint8Array [광각 W×H×3 | 망원 TW×TH×3] (각각 행 0 = 이미지 상단)
-  renderSensorCamera(ego, out, wideOnly = false) {
+  // mode: false/'full' = 광각 + 망원 32×32, true/'wide' = 광각만, { crop: [r0, c0, n] } = 광각 + 망원 n×n 크롭만 (자가진화 2단계)
+  renderSensorCamera(ego, out, mode = false) {
+    const wideOnly = mode === true || mode === 'wide';
+    const crop = mode && typeof mode === 'object' && mode.crop ? mode.crop : null;
     const cc = CONFIG.sensors.camera, tc = CONFIG.sensors.tele;
     const c = Math.cos(ego.h), s = Math.sin(ego.h);
     const fx = ego.x + c * (ego.hl + 0.1), fz = ego.z + s * (ego.hl + 0.1);
@@ -552,6 +559,7 @@ export class SceneView {
     };
     aim(this.sensorCam, cc.pitchDeg);
     aim(this.teleCam, tc.pitchDeg);
+    if (crop) aim(this.cropCam, tc.pitchDeg);
     // 시각화용 오버레이/자차 메시는 센서에 보이지 않도록 숨김
     const egoMesh = this.egoMesh;
     const wasVis = egoMesh ? egoMesh.visible : false;
@@ -561,7 +569,19 @@ export class SceneView {
     this.renderer.setRenderTarget(this.sensorRT);
     this.renderer.render(this.scene, this.sensorCam);
     this.renderer.readRenderTargetPixels(this.sensorRT, 0, 0, cc.width, cc.height, this.sensorBuf);
-    if (!wideOnly) {
+    if (crop) {
+      const [r0, c0, n] = crop;
+      if (!this.cropRT || this.cropN !== n) {
+        if (this.cropRT) this.cropRT.dispose();
+        this.cropRT = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true });
+        this.cropRT.texture.colorSpace = THREE.SRGBColorSpace;
+        this.cropBuf = new Uint8Array(n * n * 4); this.cropN = n;
+        this.cropCam.setViewOffset(tc.width, tc.height, c0, r0, n, n);
+      }
+      this.renderer.setRenderTarget(this.cropRT);
+      this.renderer.render(this.scene, this.cropCam);
+      this.renderer.readRenderTargetPixels(this.cropRT, 0, 0, n, n, this.cropBuf);
+    } else if (!wideOnly) {
       this.renderer.setRenderTarget(this.teleRT);
       this.renderer.render(this.scene, this.teleCam);
       this.renderer.readRenderTargetPixels(this.teleRT, 0, 0, tc.width, tc.height, this.teleBuf);
@@ -581,7 +601,14 @@ export class SceneView {
       }
     };
     copy(this.sensorBuf, cc.width, cc.height, 0);
-    if (!wideOnly) copy(this.teleBuf, tc.width, tc.height, cc.width * cc.height * 3);
+    if (crop) {
+      // 크롭 픽셀을 망원 32×32 버퍼의 같은 위치에 기록 (나머지 망원 픽셀은 쓰지 않음 → 입력 구성은 동일)
+      const [r0, c0, n] = crop, base = cc.width * cc.height * 3;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const sp = ((n - 1 - y) * n + x) * 4, dp = base + ((r0 + y) * tc.width + c0 + x) * 3;
+        out[dp] = this.cropBuf[sp]; out[dp + 1] = this.cropBuf[sp + 1]; out[dp + 2] = this.cropBuf[sp + 2];
+      }
+    } else if (!wideOnly) copy(this.teleBuf, tc.width, tc.height, cc.width * cc.height * 3);
     return out;
   }
 

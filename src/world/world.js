@@ -27,7 +27,7 @@ export class World {
     this.seed = seed;
     this.rng = new RNG(seed);
     this.time = 0;
-    this.lights = new TrafficLights(this.network, this.rng);
+    this.lights = new TrafficLights(this.network, this.rng, this.opts.lightTiming);
     this.peds = this.opts.pedCount === 0 || !this.network.crosswalks.length ? [] : createPedestrians(this.network, this.rng, this.opts.pedCount);
     this.cars = [];
     this.events = [];

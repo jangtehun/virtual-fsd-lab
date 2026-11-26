@@ -9,12 +9,12 @@
 //  채점은 시뮬레이터 정답값(차선 오차·경로·신호 상태)으로 하지만 AI 입력에는 절대 들어가지 않는다.
 // ============================================================================
 import { CONFIG } from '../config.js';
-import { SensorSuite, LIDAR_N } from '../sensors/sensorSuite.js';
+import { SensorSuite, LIDAR_N, IMG_W, IMG_H, TELE_W } from '../sensors/sensorSuite.js';
 import { Navigator } from '../agents/navigator.js';
 import { expertAction, nextSignal } from '../agents/expert.js';
 import { rng, wrapAngle } from '../util/math.js';
-import { EvoBrain, EVO_IN, EVO_RANGING_N, EVO_LAYERS, SEG, buildEvoInput, paramCount, trainableIndices, f32ToB64, b64ToF32 } from './evoBrain.js';
-import { STAGES, MAX_STAGE, makeStageWorld, laneErrorNearest } from './scenarios.js';
+import { EvoBrain, EVO_IN, EVO_RANGING_N, EVO_LAYERS, SEG, TELE_CROP, TELE_CROP_R0, TELE_CROP_C0, buildEvoInput, paramCount, trainableIndices, f32ToB64, b64ToF32 } from './evoBrain.js';
+import { STAGES, MAX_STAGE, makeStageWorld, laneErrorNearest, laneIndexNearest } from './scenarios.js';
 
 export function makeGauss(seed) {
   let s = seed >>> 0, spare = null;
@@ -48,8 +48,10 @@ export class EvoEpisode {
     const { world, ego } = makeStageWorld(stage, seed, { harsh: opts.spawnHarsh, train: !!opts.train });
     // 채점 엄격도 커리큘럼 (학습 시나리오 전용, 검증·졸업 시험은 항상 1 = 단계 기준 그대로)
     //  level 0: 이탈 1.3m·1.0초, 중앙 계수 σ 0.8 → level 1: 단계 기준 (1단계 0.75m·0.3초, σ 0.35)
+    //  relaxedGrade에 있는 항목(이탈 거리·시간, 중앙 계수, 정지선 허용, 녹색 출발 시간)을 엄격도에 따라 선형 보간
     const lv = opts.strict ?? 1, G0 = S.grade, R = S.relaxedGrade;
-    this.G = lv >= 1 || !R ? G0 : { ...G0, departM: R.departM + (G0.departM - R.departM) * lv, departSec: R.departSec + (G0.departSec - R.departSec) * lv, laneSigma: R.laneSigma + (G0.laneSigma - R.laneSigma) * lv };
+    this.G = { ...G0 };
+    if (lv < 1 && R) for (const k of Object.keys(R)) this.G[k] = R[k] + (G0[k] - R[k]) * Math.max(0, lv);
     this.world = world; this.ego = ego;
     this.sensors = new SensorSuite(); this.sensors.reset();
     if (S.lidarNoise !== undefined) this.sensors.lidarNoise = S.lidarNoise;
@@ -64,17 +66,60 @@ export class EvoEpisode {
     this.score = 0; this.dist = 0; this.redWait = 0;
     this.departT = 0; this.slowT = 0; this.wrongT = 0;
     this.parts = { progress: 0, jerk: 0, red: 0, death: 0 };
-    this.st = { laneAbs: 0, laneN: 0, laneMax: 0, es: [], steers: [], ffres: [], recovered: null, turnsOk: 0, redApproach: 0 };
+    this.st = { laneAbs: 0, laneN: 0, laneMax: 0, es: [], steers: [], ffres: [], recovered: null, turnsOk: 0, redApproach: 0, stops: [], reactions: [] };
+    this.sig = { prevStop: undefined, prevId: -1, stoppedAt: null, waitRed: null, greenT: null, reacted: false };
+    // 시각 도메인 무작위화 (시드별 밝기·대비, 프레임별 픽셀 노이즈) — 렌더된 RGB에 적용
+    this.visual = world.visual || null;
+    if (this.visual) this.vg = makeGauss(this.visual.seed);
     this.done = false; this.death = null;
     this.trace = opts.trace || null;
   }
 
   run(n) { for (let i = 0; i < n && !this.done; i++) this._step(); return this.done; }
 
+  // RGB(uint8) 밝기·대비 변환 + 가우시안 픽셀 노이즈 (광각 + 망원 크롭 영역)
+  _applyVisual(img, wideOnly) {
+    // 광각 전체 + (망원 사용 시) 크롭 창만 변환: 크롭 밖 망원 픽셀은 렌더되지 않아 매 프레임 누적 변환되는 것을 방지
+    const V = this.visual, g = this.vg, ns = V.noise * 255;
+    const px = (i) => { const v = ((img[i] - 128) * V.c + 128) * V.b + g() * ns; img[i] = v < 0 ? 0 : v > 255 ? 255 : v; };
+    const W3 = IMG_W * IMG_H * 3;
+    for (let i = 0; i < W3; i++) px(i);
+    if (wideOnly) return;
+    for (let y = 0; y < TELE_CROP; y++) for (let x = 0; x < TELE_CROP; x++) { const p = W3 + ((TELE_CROP_R0 + y) * TELE_W + TELE_CROP_C0 + x) * 3; px(p); px(p + 1); px(p + 2); }
+  }
+
+  // 2단계 신호 채점 (매 물리 스텝): 적색 중 앞범퍼가 정지선을 redLineTol 넘으면 즉사, 정밀 정차 보상, 녹색 출발 타이머
+  _signals(sensorTick) {
+    const G = this.G, w = this.world, ego = this.ego, Sg = this.sig;
+    const sig = nextSignal(w, ego);
+    const id = sig ? sig.inter.id : -1;
+    if (sig && sig.state === 'red' && Sg.prevId === id && Sg.prevStop !== undefined && Sg.prevStop > -G.redLineTol && sig.stopDist <= -G.redLineTol) { this._end('redlight'); return false; }
+    Sg.prevStop = sig ? sig.stopDist : undefined; Sg.prevId = id;
+    if (!sig) return true;
+    const stopped = ego.v < 0.3;
+    if (sig.state === 'red' && sig.stopDist > 0 && sig.stopDist < 30) this.st.redApproach += sensorTick ? 1 : 0;
+    // 정차 기록 (적색 앞 첫 정차 거리) + 보상: 정지선 전방 0.5~3.5m에 섰을 때만 (4.5m 이상 앞 정차는 보상 없음)
+    if (sig.state === 'red' && stopped && sig.stopDist > -G.redLineTol && sig.stopDist < 15) {
+      if (Sg.stoppedAt !== id) { Sg.stoppedAt = id; this.st.stops.push(Math.max(0, sig.stopDist)); }
+      Sg.waitRed = id;
+      if (sensorTick && sig.stopDist >= G.stopZone[0] && sig.stopDist <= G.stopZone[1] && this.redWait < G.redWaitMaxTicks) { this.redWait++; this.score += G.redWaitReward; this.parts.red += G.redWaitReward; }
+    }
+    // 녹색 출발: 적색 대기 중 녹색으로 바뀐 뒤 greenStartSec 안에 3m/s에 못 미치면 정체 즉사 (앞을 막는 보행자 등 전문가도 못 가는 상황은 타이머 연장)
+    if (Sg.waitRed === id && sig.state === 'green' && Sg.greenT === null) { Sg.greenT = w.time; Sg.reacted = false; }
+    if (Sg.greenT !== null) {
+      if (sensorTick && expertAction(w, ego).throttle < 0.15) Sg.greenT = w.time;   // 출발하면 안 되는 상황 (보행자·장애물)
+      const dtG = w.time - Sg.greenT;
+      if (!Sg.reacted && ego.v >= 1.0) { Sg.reacted = true; this.st.reactions.push(dtG); }
+      if (ego.v >= G.greenStartSpeed) { Sg.greenT = null; Sg.waitRed = null; Sg.stoppedAt = null; }
+      else if (dtG > G.greenStartSec) { this._end('stall'); return false; }
+    }
+    return true;
+  }
+
   _end(reason) {
     this.done = true; this.death = reason;
     if (reason === 'timeout') return;
-    const pen = reason === 'turn' ? this.G.turnPenalty : this.G.deathPenalty;
+    const pen = reason === 'turn' ? this.G.turnPenalty : reason === 'redlight' && this.G.redPenalty ? this.G.redPenalty : this.G.deathPenalty;
     this.score += pen; this.parts.death += pen;
   }
 
@@ -89,8 +134,10 @@ export class EvoEpisode {
       speed = Math.max(0, ego.v + rng.gauss() * 0.05);
     } else {
       this.view.sync(w);
-      const obs = this.sensors.read(w, ego, this.nav, this.view, dtS, this.img, true, { wideOnly: !S.inputs.includes('tele') });
+      const tele = S.inputs.includes('tele');
+      const obs = this.sensors.read(w, ego, this.nav, this.view, dtS, this.img, true, tele ? { teleCrop: [TELE_CROP_R0, TELE_CROP_C0, TELE_CROP] } : { wideOnly: true });
       this.img = image = obs.image;
+      if (this.visual) this._applyVisual(image, !S.inputs.includes('tele'));
       this.ranging.set(obs.vec.subarray(0, EVO_RANGING_N));
       speed = obs.imu.speed;
       this.nav.plan(w, ego, obs, 0);
@@ -120,7 +167,7 @@ export class EvoEpisode {
         if (this.trace) this.trace.push({ t: w.time, e, steer: this.ctrl.steer, v: ego.v, kap });
       }
       // 신호 대기 보상 (2단계 이상: 적색 신호 정지선 앞 정지)
-      if (S.world === 'city') {
+      if (S.world === 'city' && !G.redRule) {
         const sig = nextSignal(w, ego);
         const atRed = !!(sig && sig.state === 'red' && sig.stopDist > -0.5 && sig.stopDist < G.redStopZone);
         if (sig && sig.state === 'red' && sig.stopDist < 30 && sig.stopDist > 0) this.st.redApproach++;
@@ -142,20 +189,29 @@ export class EvoEpisode {
     this.dist += Math.max(0, ego.v * dt * Math.cos(err));
     if (ego.v > 1 && !net.isConnector(ego.route.path)) { this.st.laneAbs += ae; this.st.laneN++; this.st.laneMax = Math.max(this.st.laneMax, ae); }
     if (this.st.recovered === null && ae < 0.15) this.st.recovered = w.time;
+    if (G.redRule && !this._signals(sensorTick)) return;
     // ---- 즉사 판정 ----
     for (const ev of w.events) {
       if (ev.car !== ego) continue;
       if (ev.type === 'collision') { this._end(ev.kind === 'offroad' || ev.kind === 'missedturn' ? 'offroad' : 'collision'); return; }
       if (ev.type === 'centerline') { this._end('wrongway'); return; }
-      if (ev.type === 'redlight') { this._end('redlight'); return; }
+      if (ev.type === 'redlight' && !G.redRule) { this._end('redlight'); return; }
       if (ev.type === 'turnDone') this.st.turnsOk++;
       if (ev.type === 'turnAbort') { this._end('turn'); return; }
     }
-    this.departT = ae > G.departM && !net.isConnector(ego.route.path) ? this.departT + dt : 0;
+    // 이탈 시간: 차선 중심에서 departM 넘게 벗어난 '주행' 시간 (정차 중 < 1m/s에는 쌓지 않음: 차선 변경 중 적색 정차 등)
+    if (!(ae > G.departM) || net.isConnector(ego.route.path)) this.departT = 0;
+    else if (ego.v >= 1.0 || !this.nav) this.departT += dt;
     // 우회 추월 예외 (2단계 이상): 같은 방향 전방 35m 안에 정지 장애물(고장·사고 차량)이 있거나 옆을 지나는 중이면
     //  인접 차선 점유를 6초까지 허용. 구간을 지나 원래 차선으로 돌아오지 않거나 연석을 넘으면 기존대로 처리
     let allow = G.departSec;
     if (G.overtakeSec && this.departT > G.departSec && this._blockedNear()) allow = G.overtakeSec;
+    // 내비가 회전 차선으로 차선 변경을 지시한 상태(목표 차선 ≠ 현재 가장 가까운 차선)면 차선을 건너는 동안 navLaneChangeSec까지 허용
+    //  차선 변경 진행 표시: 목표 차선이 바뀐 순간부터 새 차선 중심 30cm 안에 들어올 때까지 (정차로 걸쳐 멈춘 경우 포함)
+    if (this._lane !== undefined && ego.route.lane !== this._lane) this.lcActive = true;
+    this._lane = ego.route.lane;
+    if (this.lcActive && ae < 0.3 && ego.route.lane === laneIndexNearest(w, ego)) this.lcActive = false;
+    if (G.navLaneChangeSec && this.nav && this.departT > G.departSec && (this.lcActive || ego.lcDir !== 0)) allow = Math.max(allow, G.navLaneChangeSec);
     if (this.departT > allow) { this._end('departure'); return; }
     this.wrongT = Math.abs(err) > (100 * Math.PI) / 180 && ego.v > 0.5 ? this.wrongT + dt : 0;
     if (this.wrongT > 0.5) { this._end('wrongway'); return; }
@@ -190,6 +246,7 @@ export class EvoEpisode {
       corr: corr(st.steers, st.es), corrFF: corr(st.ffres, st.es),
       recovery: st.recovered, turnsOk: st.turnsOk, redWait: this.redWait, redApproach: st.redApproach,
       minRadius: this.world.network.isTrack ? this.world.network.paths[0].minRadius : null,
+      stops: st.stops, reactions: st.reactions, scn: this.world.scn ? this.world.scn.kind : null,
     };
   }
 }
@@ -205,6 +262,12 @@ export function summarize(rs) {
     corr: mean('corr'), corrFF: mean('corrFF'), recoveryMax: Math.max(...rs.map((r) => (r.recovery === null ? 99 : r.recovery))),
     recoveryMean: mean('recovery'), deaths, km, redRuns: deaths.redlight || 0, turnsOk: rs.reduce((s, r) => s + r.turnsOk, 0), turnFails: deaths.turn || 0,
     collisions: deaths.collision || 0,
+    // 2단계: 적색 정차 거리(정지선 앞, m) · 녹색 출발 반응 시간(초, 1m/s 도달) · 사고/위반 종료 수(시간 종료 제외)
+    stopDistMean: (() => { const a = rs.flatMap((r) => r.stops || []); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; })(),
+    stopN: rs.reduce((x, r) => x + (r.stops ? r.stops.length : 0), 0),
+    reactionMean: (() => { const a = rs.flatMap((r) => r.reactions || []); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; })(),
+    reactionN: rs.reduce((x, r) => x + (r.reactions ? r.reactions.length : 0), 0),
+    failures: rs.filter((r) => r.death !== 'timeout').length,
   };
 }
 
@@ -219,6 +282,14 @@ export function graduationCheck(stage, sm) {
   if (stage === 1) items.push({ k: '비스듬한 출발 후 3초 내 ±15cm 복귀 (전 시드)', v: sm.recoveryMax, ok: sm.recoveryMax <= 3 });
   if (g.redRunPerKm !== undefined) items.push({ k: '신호 위반 0', v: sm.redRuns, ok: sm.redRuns === 0 });
   if (g.turnOkRate !== undefined) { const t = sm.turnsOk + sm.turnFails; items.push({ k: `회전 성공률 ≥ ${g.turnOkRate * 100}%`, v: t ? sm.turnsOk / t : null, ok: t > 0 && sm.turnsOk / t >= g.turnOkRate }); }
+  // 2단계: 처음 보는 시드 전부에서 사고·위반 없이 시간 종료 (신호 위반·차선 이탈·충돌·도로 이탈·역주행·회전 위반·정체 모두 0)
+  if (g.noFailures) {
+    items.push({ k: '신호 위반 0', v: sm.redRuns, ok: sm.redRuns === 0 });
+    items.push({ k: '차선 이탈·충돌·도로 이탈 0', v: sm.departures + sm.collisions + (sm.deaths.offroad || 0) + (sm.deaths.wrongway || 0), ok: sm.departures + sm.collisions + (sm.deaths.offroad || 0) + (sm.deaths.wrongway || 0) === 0 });
+    items.push({ k: '회전 위반·정체 0', v: sm.turnFails + (sm.deaths.stall || 0), ok: sm.turnFails + (sm.deaths.stall || 0) === 0 });
+  }
+  if (g.stopDistM !== undefined) items.push({ k: `적색 정차 거리 평균 ≤ ${g.stopDistM}m (정차 ${sm.stopN}회)`, v: sm.stopDistMean, ok: sm.stopDistMean !== null && sm.stopDistMean <= g.stopDistM });
+  if (g.reactionSec !== undefined) items.push({ k: `녹색 출발 반응 ≤ ${g.reactionSec}초 (${sm.reactionN}회)`, v: sm.reactionMean, ok: sm.reactionMean !== null && sm.reactionMean <= g.reactionSec });
   if (g.collisionsPerKm !== undefined) items.push({ k: `충돌 ≤ ${g.collisionsPerKm}/km`, v: sm.collisions / Math.max(1e-6, sm.km), ok: sm.collisions / Math.max(1e-6, sm.km) <= g.collisionsPerKm });
   return { pass: items.every((i) => i.ok), items };
 }
@@ -275,6 +346,8 @@ export class EvoTrainer {
   trainSeeds(gen) { const E = CONFIG.evo; return Array.from({ length: E.scenarios }, (_, k) => (E.seedBase + gen * 7919 + k * 104729 + this.stage * 1000003) >>> 0); }
   valSeeds() { return CONFIG.evo.valSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
   testSeeds() { return CONFIG.evo.testSeeds.map((s) => (s + this.stage * 1000003) >>> 0); }
+  // 졸업 게이트: 학습·검증·시험에 쓰지 않은 처음 보는 시드 50개
+  gateSeeds() { return Array.from({ length: CONFIG.evo.gateSeeds }, (_, i) => (123457 + i * 7919 + this.stage * 1000003) >>> 0); }
 
   async start() {
     if (this.running) { this.paused = false; return; }
@@ -325,19 +398,31 @@ export class EvoTrainer {
     for (const [sm, params, from] of [[vMean, thetaCopy, '평균 θ'], [vBest, bestParams, '세대 최고 개체']]) {
       if (!this.champion || sm.score > this.champion.score) { this.champion = { params, score: sm.score, gen: g, stage, from, val: sm }; newChamp = true; }
     }
-    // 졸업 판정: 평균 θ가 검증 기준을 넘으면 → 처음 보는 시험 시드 8개로 재확인
+    // 졸업 파이프라인: 검증 8 통과 → 처음 보는 시험 시드 8 → (gate50) 처음 보는 게이트 시드 50, 전부 통과해야 졸업
+    //  후보: 평균 θ, 그다음 챔피언 (1단계 실측: 챔피언이 0/50 이탈로 평균 θ보다 강건)
     let grad8 = null;
     const gc = graduationCheck(stage, vMean);
-    if (gc.pass) {
-      this.progress.phase = '졸업 시험 (처음 보는 시드 8개)';
-      const ts = summarize(await this._evalJobs(this.testSeeds().map((sd) => ({ params: thetaCopy, seed: sd, stage }))));
+    const cands = [];
+    if (gc.pass) cands.push(['평균 θ', thetaCopy]);
+    if (newChamp && this.champion && graduationCheck(stage, this.champion.val).pass && this.champion.params !== thetaCopy) cands.push(['챔피언', this.champion.params]);
+    for (const [cname, cp] of cands) {
+      this.progress.phase = `졸업 시험: ${cname} · 처음 보는 시드 8개`;
+      const ts = summarize(await this._evalJobs(this.testSeeds().map((sd) => ({ params: cp, seed: sd, stage }))));
       const tc = graduationCheck(stage, ts);
-      grad8 = { val: gc, test: tc, testSummary: ts };
-      if (tc.pass) {
-        const gr = { stage, gen: g, stageGen: this.stageGen, at: Date.now(), val: vMean, test: ts, params: thetaCopy };
-        this.graduations.push(gr);
-        this.onLog && this.onLog(`🎓 ${STAGES[stage].name} 졸업 (세대 ${g}): 시험 시드 차선 오차 ${ts.laneErrCm.toFixed(1)}cm · 이탈 ${ts.departures} · 평균 ${ts.dist.toFixed(0)}m`);
+      grad8 = { who: cname, val: gc, test: tc, testSummary: ts };
+      if (!tc.pass) continue;
+      let gate = null;
+      if (STAGES[stage].gate50) {
+        this.progress.phase = `졸업 게이트: ${cname} · 처음 보는 시드 ${CONFIG.evo.gateSeeds}개`;
+        const gs = summarize(await this._evalJobs(this.gateSeeds().map((sd) => ({ params: cp, seed: sd, stage }))));
+        gate = { summary: gs, check: graduationCheck(stage, gs) };
+        grad8.gate = gate.check; grad8.gateSummary = gs;
+        if (!gate.check.pass) { this.onLog && this.onLog(`졸업 게이트 불합격 (${cname}, 세대 ${g}): 50시드 실패 ${gs.failures} · 이탈 ${gs.departures} · 신호 위반 ${gs.redRuns}`); continue; }
       }
+      const fin = gate ? gate.summary : ts;
+      this.graduations.push({ stage, gen: g, stageGen: this.stageGen, at: Date.now(), who: cname, val: vMean, test: ts, gate: gate ? gate.summary : null, params: cp.slice() });
+      this.onLog && this.onLog(`🎓 ${STAGES[stage].name} 졸업 (세대 ${g}, ${cname}): ${gate ? `처음 보는 ${CONFIG.evo.gateSeeds}시드` : '시험 8시드'} 실패 ${fin.failures} · 차선 오차 ${fin.laneErrCm.toFixed(1)}cm · 평균 ${fin.dist.toFixed(0)}m`);
+      break;
     }
     const all = res;
     const deaths = {}; for (const r of all) deaths[r.death] = (deaths[r.death] || 0) + 1;
@@ -345,19 +430,20 @@ export class EvoTrainer {
     // 엄격도 상승: 학습 시나리오 평균 주행이 기준(harshRampDist)을 넘으면 채점을 조인다 → 최종 1 = 단계 기준 (검증은 처음부터 1)
     const trainDist = all.reduce((s, r) => s + r.dist, 0) / all.length;
     //  현재 엄격도에서 최근 harshRampStreak 세대 연속 기준 통과 시에만 한 단계 조임 (급상승 방지)
-    this.rampStreak = trainDist >= CONFIG.evo.harshRampDist ? (this.rampStreak || 0) + 1 : 0;
+    this.rampStreak = trainDist >= (STAGES[stage].rampDist ?? CONFIG.evo.harshRampDist) ? (this.rampStreak || 0) + 1 : 0;
     if (this.harsh < 1 && CONFIG.evo.harshRamp && this.rampStreak >= CONFIG.evo.harshRampStreak) { this.harsh = Math.min(1, +(this.harsh + CONFIG.evo.harshRampStep).toFixed(3)); this.rampStreak = 0; this.onLog && this.onLog(`학습 채점 엄격도 → ${this.harsh}`); }
     const rec = {
       gen: g, stage, stageGen: this.stageGen, harsh, best: fit[bi], mean: fit.reduce((a, b) => a + b, 0) / N,
       valMean: vMean.score, valBest: vBest.score, champ: this.champion.score, newChamp,
-      vm: { dist: vMean.dist, laneErrCm: vMean.laneErrCm, departures: vMean.departures, corr: vMean.corr, corrFF: vMean.corrFF, recoveryMax: vMean.recoveryMax, deaths: vMean.deaths, redRuns: vMean.redRuns, turnsOk: vMean.turnsOk, turnFails: vMean.turnFails, collisions: vMean.collisions, km: vMean.km },
+      vm: { stopDistMean: vMean.stopDistMean, stopN: vMean.stopN, reactionMean: vMean.reactionMean, reactionN: vMean.reactionN, failures: vMean.failures, dist: vMean.dist, laneErrCm: vMean.laneErrCm, departures: vMean.departures, corr: vMean.corr, corrFF: vMean.corrFF, recoveryMax: vMean.recoveryMax, deaths: vMean.deaths, redRuns: vMean.redRuns, turnsOk: vMean.turnsOk, turnFails: vMean.turnFails, collisions: vMean.collisions, km: vMean.km },
       dist: all.reduce((s, r) => s + r.dist, 0) / all.length, deaths, sec: +sec.toFixed(1), simSec: +all.reduce((s, r) => s + r.time, 0).toFixed(1), seeds,
-      gradCheck: gc.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })), grad: grad8 ? { testPass: grad8.test.pass, test: grad8.test.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })) } : null,
+      gradCheck: gc.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })), grad: grad8 ? { who: grad8.who, testPass: grad8.test.pass, test: grad8.test.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })), gatePass: grad8.gate ? grad8.gate.pass : null, gate: grad8.gate ? grad8.gate.items.map((i) => ({ k: i.k, v: i.v, ok: i.ok })) : null } : null,
     };
     this.history.push(rec); this.lastGen = rec;
     this.gen++; this.stageGen++;
     this.progress = null;
-    if (grad8 && grad8.test.pass && this.autoPromote && stage < MAX_STAGE) this.promote();
+    const graduatedNow = this.graduations.length && this.graduations[this.graduations.length - 1].gen === g;
+    if (graduatedNow && this.autoPromote && stage < MAX_STAGE) this.seedStage(stage + 1, this.graduations[this.graduations.length - 1].params);
     this.onUpdate && this.onUpdate();
     if (this.onSave && (this.gen % CONFIG.evo.autosaveEvery === 0 || newChamp)) { try { await this.onSave(this.serialize()); } catch { /* 저장 실패는 학습을 막지 않음 */ } }
     return rec;
@@ -367,6 +453,20 @@ export class EvoTrainer {
     const out = await this.evaluate(jobs, (d) => { if (this.progress) { this.progress.done = d; this.onUpdate && this.onUpdate(); } });
     for (const r of out) { this.totalEpisodes++; this.totalSimSec += r.time; }
     return out;
+  }
+
+  // 지정 가중치로 단계 시작 (예: 1단계 챔피언 → 2단계). 이전 단계에 없던 입력 묶음의 첫 층 가중치는 0
+  //  → 시작 직후 출력은 이전 단계 모델과 완전히 같고, 새 센서(카메라·망원·회전 명령)의 영향은 진화로만 생긴다
+  seedStage(stage, params, from = '계승') {
+    if (!STAGES[stage]) return false;
+    this.archive.push({ stage: this.stage, gen: this.gen, champion: this.champion ? { score: this.champion.score, gen: this.champion.gen, params: this.champion.params } : null, theta: this.theta.slice() });
+    this.theta = params.slice();
+    const prev = new Set(stage > 1 ? STAGES[stage - 1].inputs : []);
+    for (const k of STAGES[stage].inputs) if (!prev.has(k)) zeroInputColumns(this.theta, k);
+    this.stage = stage; this.stageGen = 0; this.champion = null; this.rampStreak = 0;
+    this._setStageState();
+    this.onLog && this.onLog(`⬆ ${STAGES[stage].name} 시작 (${from}): 새 입력 ${STAGES[stage].inputs.filter((k) => !prev.has(k)).join(', ')} 가중치 0`);
+    return true;
   }
 
   // 다음 단계로 승격: 평균 θ 그대로 계승 (새 입력 묶음의 첫 층 가중치는 0 → 승격 직후 행동 동일)
