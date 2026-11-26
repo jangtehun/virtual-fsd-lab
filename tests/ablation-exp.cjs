@@ -14,7 +14,9 @@ const OUT = `${SP}/${SET === 'ablation' ? 'ablation' : SET}-result.json`;
 // SET=map: 4단계(지도 전방 정보: 정지선 거리·커브 권장속도 입력) — 상태 차원이 바뀌어 새 데이터 수집
 // SET=v2: 5단계(DART 복귀 수집 + 망원 카메라 + 최적 체크포인트·증강 + 미래 조향) — 새 데이터 형식이라 새 프로필에서 수집
 // SET=v2fix: 같은 v2 데이터, 조향각 이력(steerHist)도 차단 — v2 모델이 DART 복귀 구간에서 조향각 이력을 베낀 것(×6~10) 확인 후
-const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : SET === 'v2' || SET === 'v2fix' ? 'profile-v2' : 'profile-ablate';
+const PROFILE = SET === 'accel' ? 'profile-accel' : SET === 'map' ? 'profile-map' : SET === 'v2' || SET === 'v2fix' || SET === 'p2' ? 'profile-v2' : 'profile-ablate';
+// Phase 2: LiDAR 노이즈 0.004 + 미래 조향 타깃 제거(가중치 0·블렌딩 0) + 조향각 이력 차단, 망원·최적 체크포인트 유지
+const P2_VARIANTS = [1, 2].map((k) => ({ name: `p2${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce' }));
 const V2FIX_VARIANTS = [1, 2, 3].map((k) => ({ name: `v2fix${k > 1 ? '_' + k : ''}`, groups: ['accelHist', 'steerHist'], loss: 'bce' }));
 const PORT = process.env.PORT || 5173;
 const V2_VARIANTS = [1, 2, 3].map((k) => ({ name: `v2${k > 1 ? '_' + k : ''}`, groups: ['accelHist'], loss: 'bce' }));
@@ -40,7 +42,7 @@ const ABL_VARIANTS = [
   { name: 'noAccel', groups: ['accelHist'] },
   { name: 'noAccel2', groups: ['accelHist'] },
 ];
-const VARIANTS = (SET === 'v2fix' ? V2FIX_VARIANTS : SET === 'v2' ? V2_VARIANTS : SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
+const VARIANTS = (SET === 'p2' ? P2_VARIANTS : SET === 'v2fix' ? V2FIX_VARIANTS : SET === 'v2' ? V2_VARIANTS : SET === 'map' ? MAP_VARIANTS : SET === 'accel' ? ACCEL_VARIANTS : SET === 'fix' ? FIX_VARIANTS : ABL_VARIANTS.map((v) => ({ ...v, loss: 'mse' })))
   .map((v) => ({ longi: 'pedals', ...v }));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
@@ -84,6 +86,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
       if (CONFIG !== window.__CONFIG) throw new Error('테스트가 앱과 다른 모듈 사본을 사용 (개발 서버 재시작 필요)');
       CONFIG.train.longitudinal = longi;          // 처음부터 학습하는 새 모델의 종방향 구조
       if (loss !== 'accel') CONFIG.train.pedalLoss = loss;
+      if (set === 'p2' && (CONFIG.train.rangingNoise !== 0.004 || CONFIG.train.futureSteerWeight !== 0 || CONFIG.train.steerBlend !== 0)) throw new Error('Phase 2 설정 미적용: ' + JSON.stringify({ n: CONFIG.train.rangingNoise, f: CONFIG.train.futureSteerWeight, b: CONFIG.train.steerBlend }));
       rng.setState(12345);                       // 셔플 순서 고정 (가중치 초기화는 무작위)
       lab.setMode('expert');
       await lab.trainAI(epochs, `${set === 'ablation' ? 'ablation' : set + ' ' + loss} ${groups.join('+') || 'base'}`, { blockedInputs: groups });
@@ -134,21 +137,25 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
     save();
 
     // 폐루프 벤치마크: 여러 고정 시드 (가림 설정은 추론에도 그대로 적용)
+    // Phase 2: 같은 모델을 hybrid → end2end 순으로 평가 (bench = end2end, bench_hybrid = hybrid)
+    for (const lat of SET === 'p2' ? ['hybrid', 'end2end'] : [null]) {
     const bench = [];
     for (let k = 0; k < NSEEDS; k++) {
       const seed = 20261124 + k * 7919;
-      const b = await ev(async (sd) => {
+      const b = await ev(async ([sd, lat]) => {
         const { CONFIG } = await import('/src/config.js');
+        if (lat) CONFIG.control.lateral = lat;
         CONFIG.eval.seed = sd; lab.timeScale = 8; lab.lastBench = null;
         lab.startBenchmark();
         await new Promise((ok) => { const id = setInterval(() => { if (lab.mode !== 'bench') { clearInterval(id); ok(); } }, 500); });
         return lab.lastBench;
-      }, seed);
+      }, [seed, lat]);
       bench.push(b);
-      log(`  bench seed${k}: 거리 ${b.distance.toFixed(0)}m 차선오차 ${b.laneErrMean == null ? '-' : (b.laneErrMean * 100).toFixed(0) + 'cm'} 충돌 ${b.collisions} 이탈 ${b.offroads} 차선 ${b.laneDepartures} 신호 ${b.redLights} 회전 ${b.turnsOk}/${b.turnsOk + b.missedTurns} 정지 ${b.stalls} 차선유지 ${(b.laneKeep * 100).toFixed(0)}%`);
+      log(`  bench${lat ? '[' + lat + ']' : ''} seed${k}: 거리 ${b.distance.toFixed(0)}m 차선오차 ${b.laneErrMean == null ? '-' : (b.laneErrMean * 100).toFixed(0) + 'cm'} 충돌 ${b.collisions} 이탈 ${b.offroads} 차선 ${b.laneDepartures} 신호 ${b.redLights} 회전 ${b.turnsOk}/${b.turnsOk + b.missedTurns} 정지 ${b.stalls} 차선유지 ${(b.laneKeep * 100).toFixed(0)}%`);
     }
-    res.variants[v.name].bench = bench;
+    res.variants[v.name][lat === 'hybrid' ? 'bench_hybrid' : 'bench'] = bench;
     save();
+    }
   }
   await ev(async () => { (await import('/src/ml/ablation.js')).setInputAblation([]); const { CONFIG } = await import('/src/config.js'); CONFIG.eval.seed = 20261124; CONFIG.train.pedalLoss = 'bce'; CONFIG.train.longitudinal = 'pedals'; });
   res.errors = errs.slice(0, 10);

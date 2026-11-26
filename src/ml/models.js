@@ -55,6 +55,14 @@ export const AI_FUT_IDX = AI_CTRL_N + AI_AUX_REG_N + AI_LIGHT_N;     // 10
 export const AI_OUT_N = AI_FUT_IDX + AI_FUT_N;                        // 12
 // 저장된 모델이 현재 입력/출력 형식과 호환되는지 판별하는 형식 문자열
 export const AI_MODEL_FORMAT = `stack${STACK}-r${RANGING_IN}-s${STATE_IN}-tele${TELE_W}-out${AI_OUT_N}`;
+// 4단계(망원 카메라 이전) 모델: 입력 3개 [광각, LiDAR/Radar, 상태], 출력 10 (미래 조향 없음) → 추론·벤치마크 전용으로 허용
+export function aiModelLegacyStage4(model) {
+  try {
+    if (model.inputs.length !== 3) return false;
+    const [, r, s] = model.inputs.map((x) => x.shape);
+    return r[1] === RANGING_IN && s[1] === STATE_IN && model.outputs[0].shape[1] === AI_FUT_IDX;
+  } catch { return false; }
+}
 export function aiModelCompatible(model) {
   try {
     if (model.inputs.length !== 4) return false;

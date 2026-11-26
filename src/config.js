@@ -168,13 +168,14 @@ export const CONFIG = {
     steerLossWeight: 2.0,    // 조향 손실 가중치 (가중 MSE)
     augmentBrightness: 0.15, // 밝기 지터 범위 (±15%, 광각·망원 카메라 공통)
     augmentContrast: 0.15,   // 대비 지터 범위 (±15%). 좌우 반전은 쓰지 않음(우측통행: 중앙선·갓길 위치가 뒤집힘)
-    rangingNoise: 0.015,     // LiDAR/Radar 입력 가우시안 노이즈 σ (학습 배치에만)
+    rangingNoise: 0.004,     // LiDAR/Radar 입력 가우시안 노이즈 σ (학습 배치에만, 정규화 단위: 0.004 ≈ LiDAR 0.16m). 5단계 0.015(≈0.6m)는 센서 손상
     bestCheckpoint: true,    // 학습 종료 시 검증 손실이 가장 낮았던 에포크의 가중치로 복원 (과적합 방지)
     // 신호 분류 손실의 클래스 가중치 [없음, 적색, 황색, 녹색]: 황색(약 5%)이 묻히지 않도록
     lightClassWeights: [0.5, 2.0, 4.0, 1.0],
     // 미래 조향 보조 타깃 [0.4초 뒤, 0.8초 뒤] 손실 가중치 (조향 손실 대비)
-    futureSteerWeight: 0.5,
-    steerBlend: 0.15,        // 실제 조향 = 85% 현재 조향 출력 + 15% 0.4초 뒤 예측 조향 (떨림 완화)
+    //  Phase 2: 0 (타깃 제거 — 출력 층은 형식 호환을 위해 남지만 손실 0이라 공유 층에 영향 없음)
+    futureSteerWeight: 0,
+    steerBlend: 0,           // 미래 조향 블렌딩 (5단계 0.15). 미래 조향 타깃 제거에 따라 0
     auxLossWeight: 0.25,     // 보조 인지 헤드 손실 가중치: aux × (회귀 MSE + 0.5 × 신호 교차 엔트로피)
     pedalConflictWeight: 0.3, // 가속·제동 동시 출력 페널티 (가속 × 제동)
     longitudinal: 'pedals',  // 종방향 출력: 'pedals' = 페달 직접(BCE) | 'accel' = 원하는 가속도 1개 + 고정 페달 변환 (3단계 실험: 개선 없음 → 선택 사항)
@@ -183,10 +184,29 @@ export const CONFIG = {
     // 베끼기(copycat) 차단: 모델 입력에서 0으로 가릴 특징 그룹 (학습·추론 모두). 새로 처음부터 학습하는 모델에 적용되고
     // 모델 메타데이터에 저장되어, 불러온 모델은 자기가 학습된 설정을 그대로 사용한다.
     //  accelHist: IMU 종가속도 ×3프레임 — 직전 페달 조작의 '결과'라서 가속 ×21~27, 제동 ×5~10배 의존(1단계 실험)
-    blockedInputs: ['accelHist'],
+    //  steerHist: 조향각 센서 ×3프레임 — DART 복귀 데이터에서 조향 ×6.4~9.9배 베끼기(5단계). 입력에서 0으로 가려 제거
+    blockedInputs: ['accelHist', 'steerHist'],
     viewFPSWhileTraining: 20, // 학습 중 메인 3D 화면 갱신 주기 (GPU를 학습에 양보)
     syncEveryBatches: 8,     // N배치마다 손실을 읽고 브라우저에 제어권 반환 (GPU 동기화 감소, 멈춤 방지)
     valMaxSamples: 1500,     // 검증 손실 계산에 쓰는 최대 샘플
+  },
+
+  // ------------------------------------------- AI 횡방향 제어 방식 ----
+  //  'end2end': 신경망의 조향 출력을 그대로 사용
+  //  'hybrid' : 신경망 보조 인지 헤드의 차선 오차·곡률 추론값 → PD + 곡률 피드포워드 제어기 (src/sim/lateralController.js)
+  //             종방향(가속·제동)은 두 방식 모두 신경망 출력 그대로
+  control: {
+    // Phase 1 실측(같은 8시드): hybrid는 사건/km 4단계 17.2 → 100.6, v2 43.4 → 150.2로 악화.
+    //  원인: 차선 오차 헤드가 학습 데이터에서는 상관 0.8이지만 AI 자신이 운전할 때는 상관 −0.3 (분포 이동) → 기본값 end2end
+    lateral: 'end2end',
+    omegaN: 1.4,             // 횡오차 2차계 고유진동수 (rad/s)
+    zeta: 1.0,               // 감쇠비
+    ffGain: 1.0,             // 곡률 피드포워드 배율
+    laneFilterTau: 0.15,     // 추론 차선 오차 저역통과 시상수 (s)
+    rateFilterTau: 0.25,     // 차선 오차 변화율 저역통과 시상수 (s)
+    minSpeed: 4,             // 게인 스케줄링 최저 속도 (m/s): 저속에서 게인 폭주 방지
+    turnBlendStart: 15,      // 회전 시작 15m 전부터 end2end 조향으로 섞기 시작
+    turnBlendFull: 4,        // 4m 전부터(그리고 회전 구간 안) end2end 100%
   },
 
   // ---------------------------------------------------------- DAgger ----

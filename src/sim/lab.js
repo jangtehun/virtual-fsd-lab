@@ -21,7 +21,7 @@ import { dartStep, idleKeepProb } from '../agents/dartRecovery.js';
 import { FutureLabeler } from '../ml/futureLabels.js';
 import { maskedVec, setInputAblation, getInputAblation } from '../ml/ablation.js';
 import { hasAccelHead } from '../ml/models.js';
-import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_FUT_IDX, AI_MODEL_FORMAT, aiModelCompatible } from '../ml/models.js';
+import { createAIModel, createNPCModel, extractMLP, NPC_FEAT_N, AI_OUT_N, AI_FUT_IDX, AI_MODEL_FORMAT, aiModelCompatible, aiModelLegacyStage4 } from '../ml/models.js';
 import { Dataset, SOURCE } from '../ml/dataset.js';
 import { train } from '../ml/trainer.js';
 import { saveModelVersion, loadModelVersion, listVersions, deleteModelVersion } from '../ml/modelStore.js';
@@ -31,6 +31,7 @@ import { IncidentRecorder } from './incidents.js';
 import { rolloutPath } from '../world/vehicle.js';
 import { prof } from '../util/prof.js';
 import { GradCAM } from '../ml/saliency.js';
+import { hybridSteer, newLateralState, turnBlend } from './lateralController.js';
 
 const AI_MODES = new Set(['auto', 'dagger', 'bench']);
 
@@ -198,6 +199,7 @@ export class Lab {
     this.world.dart = null;          // 진행 중이던 DART 외란·복귀 취소
     this.futLabels.reset();          // 연속 구간이 끊김 → 대기 중 미래 레이블은 현재 조향 값(기본) 유지
     this.nav.reset();
+    this.latState = newLateralState(); this._hybSteer = null;   // 하이브리드 횡제어 필터 초기화
     this.nav.newTrip(this.world, this.world.ego);
     this.sensors.reset();
     this.aiDS.newSegment();
@@ -339,9 +341,19 @@ export class Lab {
         });
         if (mode === 'dagger' && recordTick) this._daggerRecord(obs, L);
       }
-      // 조향 = 85% 현재 조향 출력 + 15% 0.4초 뒤 예측 조향 (프레임 간 조향 떨림 완화). 신경망 출력만 사용
+      // end2end 조향 = 85% 현재 조향 출력 + 15% 0.4초 뒤 예측 조향 (프레임 간 조향 떨림 완화). 신경망 출력만 사용
       const o = this.aiOut, bl = o.length > AI_FUT_IDX ? CONFIG.train.steerBlend : 0;
-      ego.controls = { steer: (1 - bl) * o[0] + bl * (o[AI_FUT_IDX] || 0), throttle: o[1], brake: o[2] };
+      const e2e = (1 - bl) * o[0] + bl * (o[AI_FUT_IDX] || 0);
+      let steer = e2e;
+      // 하이브리드: 신경망 보조 인지 헤드의 차선 오차(o[3])·곡률(o[4]) 추론값 → PD + 곡률 피드포워드 (휠 속도 센서만 추가 사용)
+      //  회전 구간(내비 GPS 맵매칭 기준)에서는 end2end 조향으로 부드럽게 전환
+      if (CONFIG.control.lateral === 'hybrid' && o.length > 4) {
+        if (!this.latState) this.latState = newLateralState();
+        if (sensorTick && obs) this._hybSteer = hybridSteer(this.latState, o[3], o[4], obs.imu.speed, world.time);
+        const b = turnBlend(this.nav);
+        if (this._hybSteer !== null && this._hybSteer !== undefined) steer = (1 - b) * this._hybSteer + b * e2e;
+      }
+      ego.controls = { steer, throttle: o[1], brake: o[2] };
       ego.driver = 'ai';
       this.recorder.maybeSnapshot(world, this.nav);
     }
@@ -506,6 +518,7 @@ export class Lab {
     this.world.npcController = this.npcCtl;
     this.nav.setState(snap.nav);          // 회전 경로·구간 진행 상태까지 복원
     this.sensors.reset();                 // 스태킹 이력은 재연 시점부터 새로 쌓음
+    this.latState = newLateralState(); this._hybSteer = null;
     this.replayReturn = this.mode;
     this.replayIncidentIdx = incidentIdx;
     this.replayAdded = [];
@@ -525,7 +538,7 @@ export class Lab {
   }
 
   async _instantFineTune(focusIdx) {
-    if (this.busy) { this.respawnEgo(false); return; }
+    if (this.busy || this.aiLegacy) { this.respawnEgo(false); return; }   // 4단계 모델은 현재 데이터 형식으로 미세조정 불가
     if (this.aiDS.count < CONFIG.train.batchSize * 2) { this.respawnEgo(false); return; }
     this.blocking = true;
     this.busy = 'finetune';
@@ -559,7 +572,7 @@ export class Lab {
       const vec = maskedVec(obs.vec);
       const r = tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]);
       const s = tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN]);
-      const out = this.aiModel.predict([img, r, s, tele]);
+      const out = this.aiModel.predict(this.aiModel.inputs.length === 3 ? [img, r, s] : [img, r, s, tele]);
       return Array.from(out.dataSync());
     });
   }
@@ -573,8 +586,9 @@ export class Lab {
     const f = this._imgBuf, ft = this._teleBuf, k = 1 / 255;
     for (let i = 0; i < f.length; i++) f[i] = image[i] * k;
     for (let i = 0; i < ft.length; i++) ft[i] = image[WIDE_SIZE + i] * k;
-    return [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN]),
-      tf.tensor4d(ft, [1, TELE_H, TELE_W, 3])];
+    const base = [tf.tensor4d(f, [1, IMG_H, IMG_W, 3]), tf.tensor2d(vec.subarray(0, RANGING_IN), [1, RANGING_IN]), tf.tensor2d(vec.subarray(RANGING_IN), [1, STATE_IN])];
+    if (this.aiModel && this.aiModel.inputs.length === 3) return base;   // 4단계 모델 (망원 입력 없음)
+    return [...base, tf.tensor4d(ft, [1, TELE_H, TELE_W, 3])];
   }
   // Grad-CAM 히트맵 (표시용 분석, 제어에 영향 없음)
   saliencyFor(image, vec, target = 'auto', hint = null) {
@@ -647,8 +661,8 @@ export class Lab {
     this.paused = true;
     // '처음부터' 옵션이면 새 가중치로, 아니면 현재 모델에서 이어서 학습(warm start)
     // 무학습 v0도 처음부터와 같음 → 현재 설정의 차단 입력 적용. 이어서 학습은 그 모델의 설정을 유지.
-    if (this.settings.fromScratch || this.aiVersion === 0) {
-      if (this.settings.fromScratch) { this.aiModel.dispose(); this.aiModel = createAIModel(); }
+    if (this.settings.fromScratch || this.aiVersion === 0 || this.aiLegacy) {
+      if (this.settings.fromScratch || this.aiLegacy) { this.aiModel.dispose(); this.aiModel = createAIModel(); this.aiLegacy = false; }
       setInputAblation(opts.blockedInputs ?? CONFIG.train.blockedInputs);
     }
     const parent = this.aiVersion;
@@ -702,6 +716,7 @@ export class Lab {
     this.metrics.reset();
     this.recorder.clear();
     this.sensors.reset();
+    this.latState = newLateralState(); this._hybSteer = null;
     this.nav.reset();
     this.nav.newTrip(this.world, this.world.ego);
     this.benchTimer = CONFIG.eval.seconds;
@@ -792,8 +807,10 @@ export class Lab {
     if (this.busy) { this.notify('작업 진행 중', 'warn'); return; }
     try {
       const m = await loadModelVersion('ai', v);
-      if (!aiModelCompatible(m)) { m.dispose(); throw new Error('구형식 모델 (현재 센서 스태킹/보조 헤드 형식과 다름)'); }
+      const legacy = !aiModelCompatible(m) && aiModelLegacyStage4(m);
+      if (!aiModelCompatible(m) && !legacy) { m.dispose(); throw new Error('구형식 모델 (현재 센서 스태킹/보조 헤드 형식과 다름)'); }
       this.aiModel.dispose(); this.aiModel = m; this.aiVersion = v; this.aiFineTunes = 0;
+      this.aiLegacy = legacy;   // 4단계 모델(망원 입력 없음): 추론·평가 전용. 학습은 새 모델로 처음부터
       const blocked = await this._applyModelInputs(v);
       this.state.currentAI = v; await this.saveState();
       this.notify(`AI 모델 v${v} 불러오기 성공${blocked.length ? ` (차단 입력: ${blocked.join(', ')})` : ''}`, 'ok');

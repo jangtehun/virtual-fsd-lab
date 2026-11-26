@@ -123,6 +123,7 @@ export class UI {
         <label>교차로 좌·우회전 (내비·NPC) <input type="checkbox" id="setTurns" ${CONFIG.turns.egoTurnProb > 0 ? 'checked' : ''}></label>
         <label>돌발 상황 (고장 차량·돌발 보행자) <input type="checkbox" id="setHazards" ${CONFIG.hazards.enabled ? 'checked' : ''}></label>
         <label>LiDAR 빔 시각화 <input type="checkbox" id="setLidarViz" checked></label>
+        <label>횡방향 제어 방식 <select id="setLateral"><option value="hybrid">하이브리드 (AI 인지 → PD 제어기)</option><option value="end2end">end2end (AI 조향 직접)</option></select></label>
         <label>NPC 운전자 <select id="setNPC"><option value="model">학습된 공통 모델</option><option value="expert">전문가</option></select></label>
         <label>실험용 AI 초기화 (v0) <button id="btnResetAI">무학습 상태로</button></label>
       </div>
@@ -140,6 +141,8 @@ export class UI {
     $('setHazards').addEventListener('change', (e) => { CONFIG.hazards.enabled = e.target.checked; lab.notify(e.target.checked ? '돌발 상황 켜짐' : '돌발 상황 꺼짐'); });
     $('setLidarViz').addEventListener('change', (e) => { lab.view.showLidar = e.target.checked; });
     $('setNPC').addEventListener('change', (e) => lab.setNPCDriver(e.target.value === 'model'));
+    $('setLateral').value = CONFIG.control.lateral;
+    $('setLateral').addEventListener('change', (e) => { CONFIG.control.lateral = e.target.value; lab.latState = null; lab._hybSteer = null; lab.notify(`횡방향 제어: ${e.target.value === 'hybrid' ? '하이브리드' : 'end2end'}`); });
     $('btnResetAI').addEventListener('click', () => lab.resetAIModel());
   }
 
