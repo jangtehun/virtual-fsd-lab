@@ -1,0 +1,2658 @@
+{
+ "history": [
+  {
+   "gen": 0,
+   "best": 130.42064993574854,
+   "mean": 9.870530906223927,
+   "valBest": 110.90656329317937,
+   "valMean": 7.54416405443267,
+   "champ": 110.90656329317937,
+   "newChamp": true,
+   "sec": 30.4,
+   "simSec": 262.4,
+   "dist": 18.9,
+   "deaths": {
+    "offroad": 17,
+    "wrongway": 18,
+    "stall": 13
+   },
+   "seeds": [
+    700001,
+    804730
+   ],
+   "valDist": 19.3
+  },
+  {
+   "gen": 1,
+   "best": 176.73846204917265,
+   "mean": 21.23779158691752,
+   "valBest": 42.05592979761988,
+   "valMean": 11.525040562280694,
+   "champ": 110.90656329317937,
+   "newChamp": false,
+   "sec": 23.6,
+   "simSec": 223,
+   "dist": 23.5,
+   "deaths": {
+    "stall": 6,
+    "offroad": 26,
+    "collision": 4,
+    "wrongway": 11,
+    "redlight": 1
+   },
+   "seeds": [
+    707920,
+    812649
+   ],
+   "valDist": 21.3
+  },
+  {
+   "gen": 2,
+   "best": 69.49835948864879,
+   "mean": -5.966683123195367,
+   "valBest": 72.28529781043729,
+   "valMean": 26.172472518264343,
+   "champ": 110.90656329317937,
+   "newChamp": false,
+   "sec": 24.5,
+   "simSec": 214.3,
+   "dist": 13.8,
+   "deaths": {
+    "redlight": 3,
+    "offroad": 28,
+    "stall": 10,
+    "wrongway": 7
+   },
+   "seeds": [
+    715839,
+    820568
+   ],
+   "valDist": 23.3
+  },
+  {
+   "gen": 3,
+   "best": 315.7949611103347,
+   "mean": 14.8269834030014,
+   "valBest": -3.668248109992529,
+   "valMean": 141.63112628134417,
+   "champ": 141.63112628134417,
+   "newChamp": true,
+   "sec": 28,
+   "simSec": 249.8,
+   "dist": 21.4,
+   "deaths": {
+    "offroad": 24,
+    "stall": 12,
+    "wrongway": 12
+   },
+   "seeds": [
+    723758,
+    828487
+   ],
+   "valDist": 64.4
+  },
+  {
+   "gen": 4,
+   "best": 119.83499812281333,
+   "mean": 17.72593257447991,
+   "valBest": -2.600908674326,
+   "valMean": 143.01696099392956,
+   "champ": 143.01696099392956,
+   "newChamp": true,
+   "sec": 31.8,
+   "simSec": 250.8,
+   "dist": 22.7,
+   "deaths": {
+    "offroad": 28,
+    "stall": 9,
+    "wrongway": 10,
+    "collision": 1
+   },
+   "seeds": [
+    731677,
+    836406
+   ],
+   "valDist": 63.8
+  },
+  {
+   "gen": 5,
+   "best": 399.07802476397615,
+   "mean": 52.747350834681434,
+   "valBest": 492.4303176734055,
+   "valMean": 43.78835957275094,
+   "champ": 492.4303176734055,
+   "newChamp": true,
+   "sec": 37.9,
+   "simSec": 317.7,
+   "dist": 31.7,
+   "deaths": {
+    "offroad": 15,
+    "stall": 3,
+    "wrongway": 27,
+    "timeout": 1,
+    "collision": 2
+   },
+   "seeds": [
+    739596,
+    844325
+   ],
+   "valDist": 31.6
+  },
+  {
+   "gen": 6,
+   "best": 111.84375147947647,
+   "mean": 6.642758065911586,
+   "valBest": 59.38023357488271,
+   "valMean": 24.33645436052466,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 19.2,
+   "simSec": 163.7,
+   "dist": 19.5,
+   "deaths": {
+    "offroad": 21,
+    "redlight": 3,
+    "wrongway": 20,
+    "stall": 3,
+    "collision": 1
+   },
+   "seeds": [
+    747515,
+    852244
+   ],
+   "valDist": 25.6
+  },
+  {
+   "gen": 7,
+   "best": 246.86479752084833,
+   "mean": 20.711787608729402,
+   "valBest": 60.57559892758735,
+   "valMean": 25.651031257870194,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 23.9,
+   "simSec": 239.5,
+   "dist": 22.3,
+   "deaths": {
+    "wrongway": 22,
+    "offroad": 19,
+    "stall": 5,
+    "collision": 2
+   },
+   "seeds": [
+    755434,
+    860163
+   ],
+   "valDist": 26.2
+  },
+  {
+   "gen": 8,
+   "best": 114.92094557585952,
+   "mean": 3.0423926275634305,
+   "valBest": 54.219777163840334,
+   "valMean": 26.64902061776819,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 19.1,
+   "simSec": 160.5,
+   "dist": 18.7,
+   "deaths": {
+    "wrongway": 21,
+    "offroad": 19,
+    "redlight": 6,
+    "stall": 2
+   },
+   "seeds": [
+    763353,
+    868082
+   ],
+   "valDist": 26.5
+  },
+  {
+   "gen": 9,
+   "best": 144.34529141227875,
+   "mean": 20.469693442934062,
+   "valBest": 0.20946743872710982,
+   "valMean": 29.5962977731681,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 18,
+   "simSec": 165.4,
+   "dist": 23.9,
+   "deaths": {
+    "stall": 2,
+    "offroad": 6,
+    "wrongway": 33,
+    "redlight": 7
+   },
+   "seeds": [
+    771272,
+    876001
+   ],
+   "valDist": 27.4
+  },
+  {
+   "gen": 10,
+   "best": 363.1060081124771,
+   "mean": 45.29990707268343,
+   "valBest": 293.9193966827881,
+   "valMean": 42.851742198560544,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 41.6,
+   "simSec": 353.2,
+   "dist": 28.8,
+   "deaths": {
+    "offroad": 7,
+    "stall": 12,
+    "wrongway": 21,
+    "collision": 7,
+    "redlight": 1
+   },
+   "seeds": [
+    779191,
+    883920
+   ],
+   "valDist": 31.6
+  },
+  {
+   "gen": 11,
+   "best": 211.29348085255944,
+   "mean": 50.191624170318526,
+   "valBest": 301.9261321449352,
+   "valMean": 184.59037211250126,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 39,
+   "simSec": 293.5,
+   "dist": 32.3,
+   "deaths": {
+    "offroad": 18,
+    "redlight": 11,
+    "collision": 1,
+    "wrongway": 13,
+    "stall": 5
+   },
+   "seeds": [
+    787110,
+    891839
+   ],
+   "valDist": 78.5
+  },
+  {
+   "gen": 12,
+   "best": 123.80640300189066,
+   "mean": 34.11373700117909,
+   "valBest": 137.14517756484415,
+   "valMean": 208.74126012429912,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 26.6,
+   "simSec": 194.8,
+   "dist": 29.2,
+   "deaths": {
+    "wrongway": 33,
+    "offroad": 11,
+    "redlight": 3,
+    "collision": 1
+   },
+   "seeds": [
+    795029,
+    899758
+   ],
+   "valDist": 76.1
+  },
+  {
+   "gen": 13,
+   "best": 103.82837890764344,
+   "mean": 18.421178043819904,
+   "valBest": 28.336258051554744,
+   "valMean": 244.12250167271444,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 27.5,
+   "simSec": 203.1,
+   "dist": 22.7,
+   "deaths": {
+    "redlight": 20,
+    "wrongway": 20,
+    "offroad": 5,
+    "collision": 2,
+    "stall": 1
+   },
+   "seeds": [
+    802948,
+    907677
+   ],
+   "valDist": 96.5
+  },
+  {
+   "gen": 14,
+   "best": 431.28598927594726,
+   "mean": 56.35870547218661,
+   "valBest": 408.95240145272595,
+   "valMean": 252.58007894721487,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 41.4,
+   "simSec": 309.5,
+   "dist": 33.8,
+   "deaths": {
+    "offroad": 24,
+    "wrongway": 12,
+    "redlight": 7,
+    "stall": 3,
+    "collision": 2
+   },
+   "seeds": [
+    810867,
+    915596
+   ],
+   "valDist": 99.3
+  },
+  {
+   "gen": 15,
+   "best": 192.9749540401114,
+   "mean": 41.52125147820667,
+   "valBest": 0.3531495818224677,
+   "valMean": 237.53487868829473,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 33.5,
+   "simSec": 284.8,
+   "dist": 29.2,
+   "deaths": {
+    "wrongway": 23,
+    "stall": 4,
+    "offroad": 20,
+    "collision": 1
+   },
+   "seeds": [
+    818786,
+    923515
+   ],
+   "valDist": 93.1
+  },
+  {
+   "gen": 16,
+   "best": 169.0670004327801,
+   "mean": 49.12528022012203,
+   "valBest": 25.22671627038944,
+   "valMean": 302.46339688553326,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 40.8,
+   "simSec": 354.8,
+   "dist": 31.7,
+   "deaths": {
+    "offroad": 16,
+    "wrongway": 18,
+    "stall": 8,
+    "redlight": 4,
+    "collision": 2
+   },
+   "seeds": [
+    826705,
+    931434
+   ],
+   "valDist": 109
+  },
+  {
+   "gen": 17,
+   "best": 111.09974184399871,
+   "mean": 5.475441796104465,
+   "valBest": 142.45768561818403,
+   "valMean": 175.1435013240939,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 22.5,
+   "simSec": 168,
+   "dist": 19.3,
+   "deaths": {
+    "wrongway": 13,
+    "offroad": 32,
+    "stall": 2,
+    "collision": 1
+   },
+   "seeds": [
+    834624,
+    939353
+   ],
+   "valDist": 68.4
+  },
+  {
+   "gen": 18,
+   "best": 275.93535114503084,
+   "mean": 93.50644023932101,
+   "valBest": 353.5572403549223,
+   "valMean": 103.34570354500417,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 39.1,
+   "simSec": 320.8,
+   "dist": 46.8,
+   "deaths": {
+    "wrongway": 14,
+    "stall": 2,
+    "offroad": 27,
+    "redlight": 4,
+    "collision": 1
+   },
+   "seeds": [
+    842543,
+    947272
+   ],
+   "valDist": 46.5
+  },
+  {
+   "gen": 19,
+   "best": 125.81220115932867,
+   "mean": 15.251202193369993,
+   "valBest": 160.73319501211498,
+   "valMean": 273.101561560303,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 28.5,
+   "simSec": 213.9,
+   "dist": 22,
+   "deaths": {
+    "offroad": 39,
+    "wrongway": 5,
+    "redlight": 1,
+    "stall": 3
+   },
+   "seeds": [
+    850462,
+    955191
+   ],
+   "valDist": 86.9
+  },
+  {
+   "gen": 20,
+   "best": 272.98191715450184,
+   "mean": 70.51526780094268,
+   "valBest": 94.38550663304287,
+   "valMean": 270.6869618016613,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 50.9,
+   "simSec": 434.1,
+   "dist": 35,
+   "deaths": {
+    "offroad": 22,
+    "wrongway": 14,
+    "stall": 7,
+    "redlight": 4,
+    "timeout": 1
+   },
+   "seeds": [
+    858381,
+    963110
+   ],
+   "valDist": 98.4
+  },
+  {
+   "gen": 21,
+   "best": 171.1711052962596,
+   "mean": 32.19371921209134,
+   "valBest": 45.994890854343296,
+   "valMean": 270.0311211279926,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 33.5,
+   "simSec": 251.5,
+   "dist": 26.8,
+   "deaths": {
+    "wrongway": 20,
+    "offroad": 22,
+    "collision": 1,
+    "stall": 5
+   },
+   "seeds": [
+    866300,
+    971029
+   ],
+   "valDist": 98.8
+  },
+  {
+   "gen": 22,
+   "best": 150.83740878802166,
+   "mean": 38.7440697219387,
+   "valBest": 81.36784522155287,
+   "valMean": 312.19086644933225,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 44.8,
+   "simSec": 335.6,
+   "dist": 28,
+   "deaths": {
+    "redlight": 16,
+    "offroad": 16,
+    "wrongway": 10,
+    "timeout": 1,
+    "stall": 4,
+    "collision": 1
+   },
+   "seeds": [
+    874219,
+    978948
+   ],
+   "valDist": 100.3
+  },
+  {
+   "gen": 23,
+   "best": 363.55282608537965,
+   "mean": 109.72839021970056,
+   "valBest": 246.27255690559866,
+   "valMean": 221.50110523805193,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 61.1,
+   "simSec": 523.7,
+   "dist": 48.9,
+   "deaths": {
+    "wrongway": 19,
+    "stall": 10,
+    "offroad": 15,
+    "collision": 2,
+    "timeout": 1,
+    "redlight": 1
+   },
+   "seeds": [
+    882138,
+    986867
+   ],
+   "valDist": 87.5
+  },
+  {
+   "gen": 24,
+   "best": 372.28734761001715,
+   "mean": 64.22232300350987,
+   "valBest": 114.03272445252836,
+   "valMean": 220.4252856487078,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 35.9,
+   "simSec": 298.5,
+   "dist": 36.6,
+   "deaths": {
+    "stall": 3,
+    "wrongway": 29,
+    "offroad": 13,
+    "collision": 2,
+    "timeout": 1
+   },
+   "seeds": [
+    890057,
+    994786
+   ],
+   "valDist": 87.1
+  },
+  {
+   "gen": 25,
+   "best": 272.03957459676974,
+   "mean": 124.92507392904595,
+   "valBest": 343.10800679895874,
+   "valMean": 136.33295894201223,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 63.5,
+   "simSec": 529.3,
+   "dist": 54.7,
+   "deaths": {
+    "stall": 7,
+    "redlight": 18,
+    "wrongway": 13,
+    "offroad": 8,
+    "collision": 2
+   },
+   "seeds": [
+    897976,
+    1002705
+   ],
+   "valDist": 58.4
+  },
+  {
+   "gen": 26,
+   "best": 235.74518960357574,
+   "mean": 41.67354371247319,
+   "valBest": 243.17884622703752,
+   "valMean": 261.98927930023274,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 33.6,
+   "simSec": 254.7,
+   "dist": 28.7,
+   "deaths": {
+    "wrongway": 22,
+    "redlight": 13,
+    "offroad": 10,
+    "stall": 2,
+    "collision": 1
+   },
+   "seeds": [
+    905895,
+    1010624
+   ],
+   "valDist": 93.3
+  },
+  {
+   "gen": 27,
+   "best": 145.19122327560302,
+   "mean": 40.2235808865088,
+   "valBest": 296.31865558587094,
+   "valMean": 257.87436675939387,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 42.8,
+   "simSec": 348.8,
+   "dist": 29.5,
+   "deaths": {
+    "collision": 3,
+    "offroad": 15,
+    "redlight": 8,
+    "wrongway": 12,
+    "stall": 10
+   },
+   "seeds": [
+    913814,
+    1018543
+   ],
+   "valDist": 86.3
+  },
+  {
+   "gen": 28,
+   "best": 137.7542572741022,
+   "mean": 31.269497180390747,
+   "valBest": 97.39488431618935,
+   "valMean": 249.01552444126878,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 27.5,
+   "simSec": 213.1,
+   "dist": 27.1,
+   "deaths": {
+    "redlight": 19,
+    "wrongway": 23,
+    "offroad": 5,
+    "stall": 1
+   },
+   "seeds": [
+    921733,
+    1026462
+   ],
+   "valDist": 79.6
+  },
+  {
+   "gen": 29,
+   "best": 269.57560828673456,
+   "mean": 84.6516448326129,
+   "valBest": 256.924819773759,
+   "valMean": 164.06940566873058,
+   "champ": 492.4303176734055,
+   "newChamp": false,
+   "sec": 58.3,
+   "simSec": 520.4,
+   "dist": 42.3,
+   "deaths": {
+    "stall": 12,
+    "wrongway": 21,
+    "redlight": 7,
+    "offroad": 7,
+    "timeout": 1
+   },
+   "seeds": [
+    929652,
+    1034381
+   ],
+   "valDist": 64.8
+  },
+  {
+   "gen": 30,
+   "best": 626.7090336689866,
+   "mean": 109.71452649828035,
+   "valBest": 494.8172003429235,
+   "valMean": 171.77672009091438,
+   "champ": 494.8172003429235,
+   "newChamp": true,
+   "sec": 42.8,
+   "simSec": 356.9,
+   "dist": 51.1,
+   "deaths": {
+    "offroad": 19,
+    "wrongway": 17,
+    "stall": 3,
+    "redlight": 5,
+    "collision": 4
+   },
+   "seeds": [
+    937571,
+    1042300
+   ],
+   "valDist": 68.6
+  },
+  {
+   "gen": 31,
+   "best": 273.099036896501,
+   "mean": 62.41027125055277,
+   "valBest": 506.5038886366009,
+   "valMean": 211.19685178485443,
+   "champ": 506.5038886366009,
+   "newChamp": true,
+   "sec": 49.7,
+   "simSec": 433.3,
+   "dist": 34.1,
+   "deaths": {
+    "timeout": 2,
+    "redlight": 19,
+    "offroad": 9,
+    "collision": 4,
+    "stall": 7,
+    "wrongway": 7
+   },
+   "seeds": [
+    945490,
+    1050219
+   ],
+   "valDist": 81.7
+  },
+  {
+   "gen": 32,
+   "best": 403.52474178366344,
+   "mean": 184.53634812496398,
+   "valBest": 371.7112369515558,
+   "valMean": 235.31376929171248,
+   "champ": 506.5038886366009,
+   "newChamp": false,
+   "sec": 61.6,
+   "simSec": 576.1,
+   "dist": 73.1,
+   "deaths": {
+    "stall": 10,
+    "wrongway": 11,
+    "offroad": 20,
+    "redlight": 7
+   },
+   "seeds": [
+    953409,
+    1058138
+   ],
+   "valDist": 90.8
+  },
+  {
+   "gen": 33,
+   "best": 351.0044680386073,
+   "mean": 83.0872600460152,
+   "valBest": 320.1336168399192,
+   "valMean": 293.5411167003328,
+   "champ": 506.5038886366009,
+   "newChamp": false,
+   "sec": 33.4,
+   "simSec": 284,
+   "dist": 43.4,
+   "deaths": {
+    "offroad": 18,
+    "wrongway": 27,
+    "collision": 2,
+    "stall": 1
+   },
+   "seeds": [
+    961328,
+    1066057
+   ],
+   "valDist": 108.7
+  },
+  {
+   "gen": 34,
+   "best": 348.0072321204981,
+   "mean": 107.3334102531267,
+   "valBest": 393.69848148359836,
+   "valMean": 950.5112249264914,
+   "champ": 950.5112249264914,
+   "newChamp": true,
+   "sec": 57.3,
+   "simSec": 479.9,
+   "dist": 50.8,
+   "deaths": {
+    "offroad": 28,
+    "wrongway": 10,
+    "stall": 8,
+    "collision": 2
+   },
+   "seeds": [
+    969247,
+    1073976
+   ],
+   "valDist": 323.4
+  },
+  {
+   "gen": 35,
+   "best": 131.35431928139488,
+   "mean": 33.69513732036431,
+   "valBest": 164.69262287659498,
+   "valMean": 157.2485770314769,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 20,
+   "simSec": 177.2,
+   "dist": 28.1,
+   "deaths": {
+    "offroad": 20,
+    "redlight": 20,
+    "wrongway": 7,
+    "collision": 1
+   },
+   "seeds": [
+    977166,
+    1081895
+   ],
+   "valDist": 65.4
+  },
+  {
+   "gen": 36,
+   "best": 148.67953880259722,
+   "mean": 23.476667702323756,
+   "valBest": 222.40402686653965,
+   "valMean": 631.8107377797132,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 26.4,
+   "simSec": 185.1,
+   "dist": 25.2,
+   "deaths": {
+    "wrongway": 21,
+    "redlight": 2,
+    "collision": 3,
+    "offroad": 22
+   },
+   "seeds": [
+    985085,
+    1089814
+   ],
+   "valDist": 218.4
+  },
+  {
+   "gen": 37,
+   "best": 472.43752621280163,
+   "mean": 158.95465405335898,
+   "valBest": 311.3949082063657,
+   "valMean": 726.2099715049866,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 58.5,
+   "simSec": 488.3,
+   "dist": 65.7,
+   "deaths": {
+    "offroad": 21,
+    "redlight": 10,
+    "stall": 4,
+    "wrongway": 13
+   },
+   "seeds": [
+    993004,
+    1097733
+   ],
+   "valDist": 252.4
+  },
+  {
+   "gen": 38,
+   "best": 173.83732956145434,
+   "mean": 53.57029402310565,
+   "valBest": 87.3517851806731,
+   "valMean": 944.5728454930413,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 37.1,
+   "simSec": 300,
+   "dist": 32.2,
+   "deaths": {
+    "stall": 6,
+    "wrongway": 10,
+    "redlight": 24,
+    "offroad": 8
+   },
+   "seeds": [
+    1000923,
+    1105652
+   ],
+   "valDist": 323.9
+  },
+  {
+   "gen": 39,
+   "best": 512.5581732992471,
+   "mean": 121.38004179257435,
+   "valBest": 299.2548826805277,
+   "valMean": 946.9433766065308,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 46,
+   "simSec": 347.1,
+   "dist": 56.2,
+   "deaths": {
+    "wrongway": 10,
+    "offroad": 13,
+    "redlight": 18,
+    "collision": 3,
+    "stall": 4
+   },
+   "seeds": [
+    1008842,
+    1113571
+   ],
+   "valDist": 324.3
+  },
+  {
+   "gen": 40,
+   "best": 155.2944419295904,
+   "mean": 63.37645196647173,
+   "valBest": 204.80498885659875,
+   "valMean": 940.1913351989948,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 27.5,
+   "simSec": 218,
+   "dist": 38,
+   "deaths": {
+    "offroad": 24,
+    "wrongway": 14,
+    "collision": 4,
+    "redlight": 5,
+    "stall": 1
+   },
+   "seeds": [
+    1016761,
+    1121490
+   ],
+   "valDist": 324.2
+  },
+  {
+   "gen": 41,
+   "best": 253.88248806007186,
+   "mean": 147.09326709581447,
+   "valBest": 152.4134243270152,
+   "valMean": 174.57650599705502,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 59,
+   "simSec": 524.4,
+   "dist": 65.5,
+   "deaths": {
+    "stall": 9,
+    "redlight": 19,
+    "offroad": 14,
+    "wrongway": 5,
+    "collision": 1
+   },
+   "seeds": [
+    1024680,
+    1129409
+   ],
+   "valDist": 70.2
+  },
+  {
+   "gen": 42,
+   "best": 406.1051116105124,
+   "mean": 198.3494626501007,
+   "valBest": 244.90547412722782,
+   "valMean": 498.0546119021676,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 63.3,
+   "simSec": 510,
+   "dist": 80.6,
+   "deaths": {
+    "wrongway": 19,
+    "offroad": 17,
+    "redlight": 3,
+    "stall": 9
+   },
+   "seeds": [
+    1032599,
+    1137328
+   ],
+   "valDist": 175.7
+  },
+  {
+   "gen": 43,
+   "best": 497.6169068016016,
+   "mean": 134.8876981201653,
+   "valBest": 504.1055867619217,
+   "valMean": 174.33225128070603,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 50.5,
+   "simSec": 457.3,
+   "dist": 58.8,
+   "deaths": {
+    "collision": 7,
+    "redlight": 11,
+    "wrongway": 9,
+    "offroad": 13,
+    "stall": 8
+   },
+   "seeds": [
+    1040518,
+    1145247
+   ],
+   "valDist": 70
+  },
+  {
+   "gen": 44,
+   "best": 268.32679691247847,
+   "mean": 108.22855969371841,
+   "valBest": 323.26458050388777,
+   "valMean": 158.6448946720078,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 47.8,
+   "simSec": 406.9,
+   "dist": 51.1,
+   "deaths": {
+    "offroad": 23,
+    "stall": 5,
+    "wrongway": 16,
+    "redlight": 4
+   },
+   "seeds": [
+    1048437,
+    1153166
+   ],
+   "valDist": 65.1
+  },
+  {
+   "gen": 45,
+   "best": 354.74130413484426,
+   "mean": 74.41240279173296,
+   "valBest": 498.7545066653722,
+   "valMean": 334.76414950722176,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 41,
+   "simSec": 320.9,
+   "dist": 41.8,
+   "deaths": {
+    "offroad": 9,
+    "redlight": 23,
+    "stall": 4,
+    "wrongway": 9,
+    "collision": 3
+   },
+   "seeds": [
+    1056356,
+    1161085
+   ],
+   "valDist": 121.7
+  },
+  {
+   "gen": 46,
+   "best": 549.0380757022963,
+   "mean": 124.0008282366757,
+   "valBest": 460.92641691459096,
+   "valMean": 161.0144692290408,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 37.4,
+   "simSec": 334.3,
+   "dist": 58.5,
+   "deaths": {
+    "wrongway": 34,
+    "stall": 4,
+    "collision": 2,
+    "redlight": 2,
+    "offroad": 6
+   },
+   "seeds": [
+    1064275,
+    1169004
+   ],
+   "valDist": 66.1
+  },
+  {
+   "gen": 47,
+   "best": 147.22326086202713,
+   "mean": 82.00226805413959,
+   "valBest": 82.45810989128898,
+   "valMean": 353.85175027147255,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 34.2,
+   "simSec": 302.1,
+   "dist": 43.6,
+   "deaths": {
+    "wrongway": 13,
+    "redlight": 23,
+    "offroad": 8,
+    "stall": 4
+   },
+   "seeds": [
+    1072194,
+    1176923
+   ],
+   "valDist": 129.8
+  },
+  {
+   "gen": 48,
+   "best": 147.33685788045756,
+   "mean": 70.7931272899909,
+   "valBest": 8.368914736935835,
+   "valMean": 355.4160054922616,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 24.1,
+   "simSec": 216.5,
+   "dist": 40.8,
+   "deaths": {
+    "redlight": 25,
+    "offroad": 9,
+    "wrongway": 13,
+    "stall": 1
+   },
+   "seeds": [
+    1080113,
+    1184842
+   ],
+   "valDist": 129.9
+  },
+  {
+   "gen": 49,
+   "best": 378.03170327369025,
+   "mean": 91.68377718778727,
+   "valBest": 167.61431249187657,
+   "valMean": 296.8102722151069,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 29.3,
+   "simSec": 269,
+   "dist": 47,
+   "deaths": {
+    "redlight": 27,
+    "wrongway": 13,
+    "offroad": 4,
+    "collision": 4
+   },
+   "seeds": [
+    1088032,
+    1192761
+   ],
+   "valDist": 110.7
+  },
+  {
+   "gen": 50,
+   "best": 361.3647790638362,
+   "mean": 184.83644053676494,
+   "valBest": 198.24345960598006,
+   "valMean": 102.89089508723437,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 44.8,
+   "simSec": 387.4,
+   "dist": 77.9,
+   "deaths": {
+    "redlight": 14,
+    "offroad": 22,
+    "wrongway": 10,
+    "stall": 2
+   },
+   "seeds": [
+    1095951,
+    1200680
+   ],
+   "valDist": 48.3
+  },
+  {
+   "gen": 51,
+   "best": 368.693279429673,
+   "mean": 172.90676334535613,
+   "valBest": 89.54889222850846,
+   "valMean": 308.5465829076005,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 37.2,
+   "simSec": 336.1,
+   "dist": 72.9,
+   "deaths": {
+    "wrongway": 19,
+    "offroad": 18,
+    "redlight": 3,
+    "collision": 8
+   },
+   "seeds": [
+    1103870,
+    1208599
+   ],
+   "valDist": 114.3
+  },
+  {
+   "gen": 52,
+   "best": 163.52335908782894,
+   "mean": 37.06034122472533,
+   "valBest": 453.0458795696326,
+   "valMean": 305.36701711884194,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 20.6,
+   "simSec": 159,
+   "dist": 29.9,
+   "deaths": {
+    "wrongway": 17,
+    "redlight": 23,
+    "offroad": 8
+   },
+   "seeds": [
+    1111789,
+    1216518
+   ],
+   "valDist": 114.8
+  },
+  {
+   "gen": 53,
+   "best": 281.6562254639059,
+   "mean": 134.13630961477915,
+   "valBest": 212.03326747710457,
+   "valMean": 309.8093104765592,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 36,
+   "simSec": 303.8,
+   "dist": 60.2,
+   "deaths": {
+    "collision": 6,
+    "redlight": 20,
+    "wrongway": 16,
+    "offroad": 5,
+    "timeout": 1
+   },
+   "seeds": [
+    1119708,
+    1224437
+   ],
+   "valDist": 115
+  },
+  {
+   "gen": 54,
+   "best": 628.7897895104621,
+   "mean": 174.18404258737476,
+   "valBest": 367.9602557124199,
+   "valMean": 253.09539912880103,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 39.1,
+   "simSec": 318.2,
+   "dist": 73.2,
+   "deaths": {
+    "offroad": 9,
+    "wrongway": 30,
+    "collision": 8,
+    "redlight": 1
+   },
+   "seeds": [
+    1127627,
+    1232356
+   ],
+   "valDist": 98.5
+  },
+  {
+   "gen": 55,
+   "best": 501.13742732957843,
+   "mean": 189.2694005936818,
+   "valBest": 364.3195944016902,
+   "valMean": 471.7763532204881,
+   "champ": 950.5112249264914,
+   "newChamp": false,
+   "sec": 42.7,
+   "simSec": 372.8,
+   "dist": 77,
+   "deaths": {
+    "wrongway": 20,
+    "collision": 3,
+    "offroad": 17,
+    "redlight": 7,
+    "stall": 1
+   },
+   "seeds": [
+    1135546,
+    1240275
+   ],
+   "valDist": 164.7
+  },
+  {
+   "gen": 56,
+   "best": 276.53823434342576,
+   "mean": 144.9723905936082,
+   "valBest": -18.98324451034842,
+   "valMean": 954.1606250146807,
+   "champ": 954.1606250146807,
+   "newChamp": true,
+   "sec": 38.6,
+   "simSec": 337.3,
+   "dist": 62.8,
+   "deaths": {
+    "wrongway": 33,
+    "redlight": 10,
+    "collision": 3,
+    "offroad": 1,
+    "stall": 1
+   },
+   "seeds": [
+    1143465,
+    1248194
+   ],
+   "valDist": 319.8
+  },
+  {
+   "gen": 57,
+   "best": 408.9287651865349,
+   "mean": 80.28615712095454,
+   "valBest": 364.11812544840774,
+   "valMean": 323.24100988263655,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 25.8,
+   "simSec": 223.7,
+   "dist": 43.3,
+   "deaths": {
+    "redlight": 24,
+    "offroad": 11,
+    "stall": 1,
+    "wrongway": 12
+   },
+   "seeds": [
+    1151384,
+    1256113
+   ],
+   "valDist": 116.9
+  },
+  {
+   "gen": 58,
+   "best": 399.2244631866696,
+   "mean": 193.40581407967497,
+   "valBest": 264.95724450434915,
+   "valMean": 354.1663814355154,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 39.1,
+   "simSec": 364.1,
+   "dist": 79.7,
+   "deaths": {
+    "wrongway": 11,
+    "redlight": 21,
+    "offroad": 13,
+    "collision": 3
+   },
+   "seeds": [
+    1159303,
+    1264032
+   ],
+   "valDist": 127
+  },
+  {
+   "gen": 59,
+   "best": 334.93047056185986,
+   "mean": 85.51334890146002,
+   "valBest": 391.38466319435724,
+   "valMean": 378.6772403607064,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 33.7,
+   "simSec": 260.1,
+   "dist": 44.3,
+   "deaths": {
+    "wrongway": 13,
+    "redlight": 18,
+    "offroad": 13,
+    "collision": 1,
+    "stall": 3
+   },
+   "seeds": [
+    1167222,
+    1271951
+   ],
+   "valDist": 135
+  },
+  {
+   "gen": 60,
+   "best": 236.9849470943057,
+   "mean": 93.33205927406651,
+   "valBest": 354.69042004863275,
+   "valMean": 38.48487358295057,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 25.8,
+   "simSec": 227.3,
+   "dist": 48.5,
+   "deaths": {
+    "wrongway": 23,
+    "offroad": 19,
+    "redlight": 6
+   },
+   "seeds": [
+    1175141,
+    1279870
+   ],
+   "valDist": 29.1
+  },
+  {
+   "gen": 61,
+   "best": 262.20722861779444,
+   "mean": 118.78981109006827,
+   "valBest": 59.14296163134493,
+   "valMean": 395.2844780348343,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 41,
+   "simSec": 325.7,
+   "dist": 55.3,
+   "deaths": {
+    "offroad": 34,
+    "redlight": 10,
+    "collision": 2,
+    "wrongway": 1,
+    "stall": 1
+   },
+   "seeds": [
+    1183060,
+    1287789
+   ],
+   "valDist": 142.3
+  },
+  {
+   "gen": 62,
+   "best": 233.7371892043804,
+   "mean": 112.9858746513868,
+   "valBest": 293.51976679485887,
+   "valMean": 53.5386371528381,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 31.6,
+   "simSec": 255.1,
+   "dist": 54.8,
+   "deaths": {
+    "collision": 4,
+    "offroad": 20,
+    "redlight": 18,
+    "wrongway": 6
+   },
+   "seeds": [
+    1190979,
+    1295708
+   ],
+   "valDist": 33.4
+  },
+  {
+   "gen": 63,
+   "best": 209.7515296827259,
+   "mean": 86.22407559538838,
+   "valBest": 329.27000060090234,
+   "valMean": 487.0982895280731,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 35,
+   "simSec": 286.8,
+   "dist": 43.8,
+   "deaths": {
+    "redlight": 21,
+    "offroad": 19,
+    "stall": 7,
+    "wrongway": 1
+   },
+   "seeds": [
+    1198898,
+    1303627
+   ],
+   "valDist": 170.3
+  },
+  {
+   "gen": 64,
+   "best": 531.6280653682606,
+   "mean": 184.6980029783556,
+   "valBest": 116.41384970439513,
+   "valMean": 935.7971873344707,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 50.7,
+   "simSec": 385.5,
+   "dist": 75.8,
+   "deaths": {
+    "collision": 5,
+    "offroad": 25,
+    "wrongway": 9,
+    "redlight": 7,
+    "stall": 2
+   },
+   "seeds": [
+    1206817,
+    1311546
+   ],
+   "valDist": 315.4
+  },
+  {
+   "gen": 65,
+   "best": 294.65441126234236,
+   "mean": 85.83696856496816,
+   "valBest": 222.36024419589762,
+   "valMean": 426.0764739999612,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 39,
+   "simSec": 307.2,
+   "dist": 43.5,
+   "deaths": {
+    "offroad": 15,
+    "redlight": 21,
+    "stall": 8,
+    "wrongway": 1,
+    "collision": 3
+   },
+   "seeds": [
+    1214736,
+    1319465
+   ],
+   "valDist": 146.3
+  },
+  {
+   "gen": 66,
+   "best": 323.4530769242205,
+   "mean": 158.1059702617872,
+   "valBest": 64.73368028072969,
+   "valMean": 345.71693408492354,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 52,
+   "simSec": 398.4,
+   "dist": 66.2,
+   "deaths": {
+    "offroad": 18,
+    "redlight": 18,
+    "wrongway": 8,
+    "stall": 4
+   },
+   "seeds": [
+    1222655,
+    1327384
+   ],
+   "valDist": 120.2
+  },
+  {
+   "gen": 67,
+   "best": 642.6704462246068,
+   "mean": 248.92257952545847,
+   "valBest": 303.03809081841024,
+   "valMean": 380.65675913989827,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 62,
+   "simSec": 547.2,
+   "dist": 96.8,
+   "deaths": {
+    "wrongway": 16,
+    "redlight": 5,
+    "offroad": 8,
+    "collision": 12,
+    "stall": 7
+   },
+   "seeds": [
+    1230574,
+    1335303
+   ],
+   "valDist": 132.5
+  },
+  {
+   "gen": 68,
+   "best": 350.4112403765691,
+   "mean": 117.63865912150813,
+   "valBest": 309.79443921631184,
+   "valMean": 460.13442423347743,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 51.3,
+   "simSec": 456,
+   "dist": 56.7,
+   "deaths": {
+    "wrongway": 29,
+    "stall": 12,
+    "collision": 4,
+    "offroad": 2,
+    "redlight": 1
+   },
+   "seeds": [
+    1238493,
+    1343222
+   ],
+   "valDist": 157.7
+  },
+  {
+   "gen": 69,
+   "best": 233.885481071658,
+   "mean": 44.934242297387435,
+   "valBest": 285.80104210862595,
+   "valMean": 463.87642821798806,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 24.2,
+   "simSec": 194.6,
+   "dist": 32.7,
+   "deaths": {
+    "wrongway": 35,
+    "redlight": 4,
+    "collision": 5,
+    "stall": 2,
+    "offroad": 2
+   },
+   "seeds": [
+    1246412,
+    1351141
+   ],
+   "valDist": 161.3
+  },
+  {
+   "gen": 70,
+   "best": 306.856647559369,
+   "mean": 180.40960009663718,
+   "valBest": 190.2071880955315,
+   "valMean": 449.6674619509819,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 62,
+   "simSec": 532,
+   "dist": 75,
+   "deaths": {
+    "offroad": 13,
+    "wrongway": 20,
+    "stall": 13,
+    "redlight": 2
+   },
+   "seeds": [
+    1254331,
+    1359060
+   ],
+   "valDist": 156.6
+  },
+  {
+   "gen": 71,
+   "best": 475.53813514989275,
+   "mean": 240.53945933895116,
+   "valBest": 166.98001146051624,
+   "valMean": 332.79715266730716,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 57.4,
+   "simSec": 549.8,
+   "dist": 91.9,
+   "deaths": {
+    "wrongway": 31,
+    "offroad": 4,
+    "redlight": 1,
+    "stall": 9,
+    "collision": 3
+   },
+   "seeds": [
+    1262250,
+    1366979
+   ],
+   "valDist": 117.2
+  },
+  {
+   "gen": 72,
+   "best": 529.8857641158816,
+   "mean": 196.5771591973518,
+   "valBest": 449.61853883935885,
+   "valMean": 455.39621924473465,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 51.8,
+   "simSec": 464.3,
+   "dist": 78.9,
+   "deaths": {
+    "wrongway": 18,
+    "collision": 6,
+    "stall": 14,
+    "offroad": 10
+   },
+   "seeds": [
+    1270169,
+    1374898
+   ],
+   "valDist": 160.3
+  },
+  {
+   "gen": 73,
+   "best": 328.36373335102394,
+   "mean": 110.32660155760486,
+   "valBest": 487.41407065174735,
+   "valMean": 441.9967187763626,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 45,
+   "simSec": 363.9,
+   "dist": 53.1,
+   "deaths": {
+    "wrongway": 17,
+    "offroad": 11,
+    "stall": 7,
+    "redlight": 13
+   },
+   "seeds": [
+    1278088,
+    1382817
+   ],
+   "valDist": 158.3
+  },
+  {
+   "gen": 74,
+   "best": 231.77696852292223,
+   "mean": 120.51447177130142,
+   "valBest": 330.3391857196133,
+   "valMean": 459.40361669231663,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 42.1,
+   "simSec": 371,
+   "dist": 55.9,
+   "deaths": {
+    "offroad": 21,
+    "redlight": 14,
+    "wrongway": 8,
+    "stall": 5
+   },
+   "seeds": [
+    1286007,
+    1390736
+   ],
+   "valDist": 164.2
+  },
+  {
+   "gen": 75,
+   "best": 225.42154526249803,
+   "mean": 47.74712863359614,
+   "valBest": 160.10081715978794,
+   "valMean": 388.55287749678257,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 23.4,
+   "simSec": 193.5,
+   "dist": 32.5,
+   "deaths": {
+    "offroad": 24,
+    "redlight": 5,
+    "wrongway": 19
+   },
+   "seeds": [
+    1293926,
+    1398655
+   ],
+   "valDist": 138.9
+  },
+  {
+   "gen": 76,
+   "best": 145.62326429192228,
+   "mean": 37.34520967098515,
+   "valBest": 155.3535107248597,
+   "valMean": 516.316839950705,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 31.6,
+   "simSec": 265.3,
+   "dist": 28.5,
+   "deaths": {
+    "wrongway": 25,
+    "stall": 9,
+    "offroad": 12,
+    "collision": 1,
+    "redlight": 1
+   },
+   "seeds": [
+    1301845,
+    1406574
+   ],
+   "valDist": 184.6
+  },
+  {
+   "gen": 77,
+   "best": 258.6809449701933,
+   "mean": 180.17579160920343,
+   "valBest": 163.0173654342441,
+   "valMean": 464.18475393875156,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 42.9,
+   "simSec": 373.4,
+   "dist": 74.8,
+   "deaths": {
+    "wrongway": 19,
+    "redlight": 14,
+    "offroad": 14,
+    "collision": 1
+   },
+   "seeds": [
+    1309764,
+    1414493
+   ],
+   "valDist": 164.7
+  },
+  {
+   "gen": 78,
+   "best": 281.1933759411528,
+   "mean": 222.89514000032298,
+   "valBest": 208.43601224761161,
+   "valMean": 498.888608897547,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 45,
+   "simSec": 404.6,
+   "dist": 89,
+   "deaths": {
+    "redlight": 21,
+    "offroad": 13,
+    "collision": 5,
+    "wrongway": 9
+   },
+   "seeds": [
+    1317683,
+    1422412
+   ],
+   "valDist": 174.4
+  },
+  {
+   "gen": 79,
+   "best": 344.3378523428239,
+   "mean": 124.47778252045272,
+   "valBest": 246.8981653188661,
+   "valMean": 496.57793264326017,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 31.1,
+   "simSec": 281.6,
+   "dist": 56.8,
+   "deaths": {
+    "offroad": 21,
+    "wrongway": 18,
+    "collision": 9
+   },
+   "seeds": [
+    1325602,
+    1430331
+   ],
+   "valDist": 174.8
+  },
+  {
+   "gen": 80,
+   "best": 204.94311896076192,
+   "mean": 103.59202222775274,
+   "valBest": 210.46408571165523,
+   "valMean": 226.97299912902767,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 29.7,
+   "simSec": 274,
+   "dist": 49.8,
+   "deaths": {
+    "wrongway": 22,
+    "offroad": 7,
+    "collision": 4,
+    "redlight": 15
+   },
+   "seeds": [
+    1333521,
+    1438250
+   ],
+   "valDist": 88.3
+  },
+  {
+   "gen": 81,
+   "best": 262.07230856845206,
+   "mean": 113.96602632995571,
+   "valBest": 160.81347358205835,
+   "valMean": 237.67253341843508,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 29.1,
+   "simSec": 274.7,
+   "dist": 54,
+   "deaths": {
+    "offroad": 13,
+    "wrongway": 8,
+    "redlight": 9,
+    "collision": 18
+   },
+   "seeds": [
+    1341440,
+    1446169
+   ],
+   "valDist": 91.3
+  },
+  {
+   "gen": 82,
+   "best": 390.4131506556869,
+   "mean": 310.242974979152,
+   "valBest": 243.6573372035595,
+   "valMean": 75.954222056222,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 53.6,
+   "simSec": 534.2,
+   "dist": 116,
+   "deaths": {
+    "offroad": 15,
+    "redlight": 22,
+    "wrongway": 10,
+    "collision": 1
+   },
+   "seeds": [
+    1349359,
+    1454088
+   ],
+   "valDist": 39.6
+  },
+  {
+   "gen": 83,
+   "best": 325.7542552094967,
+   "mean": 155.06585319438005,
+   "valBest": 470.3911629846832,
+   "valMean": 415.9342101223108,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 36.6,
+   "simSec": 294.6,
+   "dist": 67.5,
+   "deaths": {
+    "wrongway": 27,
+    "offroad": 13,
+    "redlight": 4,
+    "collision": 4
+   },
+   "seeds": [
+    1357278,
+    1462007
+   ],
+   "valDist": 148.6
+  },
+  {
+   "gen": 84,
+   "best": 392.76457078263087,
+   "mean": 148.50054961732545,
+   "valBest": 198.80623396268658,
+   "valMean": 348.097622932773,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 30.5,
+   "simSec": 283.3,
+   "dist": 65.7,
+   "deaths": {
+    "offroad": 12,
+    "wrongway": 21,
+    "redlight": 14,
+    "stall": 1
+   },
+   "seeds": [
+    1365197,
+    1469926
+   ],
+   "valDist": 126.6
+  },
+  {
+   "gen": 85,
+   "best": 205.86898997904785,
+   "mean": 138.29293398797333,
+   "valBest": 292.5415980679995,
+   "valMean": 414.19582001773074,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 33.2,
+   "simSec": 304.6,
+   "dist": 62.3,
+   "deaths": {
+    "offroad": 15,
+    "redlight": 23,
+    "wrongway": 9,
+    "collision": 1
+   },
+   "seeds": [
+    1373116,
+    1477845
+   ],
+   "valDist": 147.4
+  },
+  {
+   "gen": 86,
+   "best": 234.79432158737825,
+   "mean": 84.44231125052924,
+   "valBest": 179.84642033133542,
+   "valMean": 249.34933377027176,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 31.8,
+   "simSec": 274.8,
+   "dist": 44.4,
+   "deaths": {
+    "offroad": 19,
+    "redlight": 23,
+    "wrongway": 5,
+    "collision": 1
+   },
+   "seeds": [
+    1381035,
+    1485764
+   ],
+   "valDist": 95.6
+  },
+  {
+   "gen": 87,
+   "best": 436.60958029952656,
+   "mean": 214.0221379810478,
+   "valBest": 307.57929315484176,
+   "valMean": 240.43942266292302,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 39.8,
+   "simSec": 356,
+   "dist": 87.6,
+   "deaths": {
+    "collision": 10,
+    "offroad": 27,
+    "wrongway": 11
+   },
+   "seeds": [
+    1388954,
+    1493683
+   ],
+   "valDist": 92.7
+  },
+  {
+   "gen": 88,
+   "best": 417.710957072074,
+   "mean": 181.00261168859785,
+   "valBest": 160.82884406804192,
+   "valMean": 221.00152518332544,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 37.2,
+   "simSec": 333,
+   "dist": 75.3,
+   "deaths": {
+    "wrongway": 8,
+    "redlight": 1,
+    "offroad": 36,
+    "collision": 3
+   },
+   "seeds": [
+    1396873,
+    1501602
+   ],
+   "valDist": 85.2
+  },
+  {
+   "gen": 89,
+   "best": 524.6955226639941,
+   "mean": 217.45958654613514,
+   "valBest": 466.40783209714124,
+   "valMean": 313.1368779810848,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 50.5,
+   "simSec": 394.3,
+   "dist": 87,
+   "deaths": {
+    "offroad": 36,
+    "wrongway": 5,
+    "redlight": 5,
+    "collision": 2
+   },
+   "seeds": [
+    1404792,
+    1509521
+   ],
+   "valDist": 114.9
+  },
+  {
+   "gen": 90,
+   "best": 536.1558403171574,
+   "mean": 132.19888300970518,
+   "valBest": 75.01633893997897,
+   "valMean": 227.44613918868455,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 42.9,
+   "simSec": 373.4,
+   "dist": 58.3,
+   "deaths": {
+    "wrongway": 18,
+    "collision": 17,
+    "redlight": 6,
+    "offroad": 5,
+    "timeout": 1,
+    "stall": 1
+   },
+   "seeds": [
+    1412711,
+    1517440
+   ],
+   "valDist": 87.4
+  },
+  {
+   "gen": 91,
+   "best": 327.50506270533685,
+   "mean": 146.9246597374145,
+   "valBest": 570.0979489948693,
+   "valMean": 157.50781412913005,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 46.7,
+   "simSec": 387,
+   "dist": 63.5,
+   "deaths": {
+    "redlight": 11,
+    "offroad": 21,
+    "stall": 3,
+    "wrongway": 9,
+    "collision": 4
+   },
+   "seeds": [
+    1420630,
+    1525359
+   ],
+   "valDist": 64.7
+  },
+  {
+   "gen": 92,
+   "best": 261.08193984017356,
+   "mean": 118.94157599742,
+   "valBest": 71.94928456677482,
+   "valMean": 407.74524512129585,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 41.6,
+   "simSec": 354.1,
+   "dist": 53,
+   "deaths": {
+    "collision": 6,
+    "redlight": 27,
+    "offroad": 10,
+    "stall": 1,
+    "wrongway": 4
+   },
+   "seeds": [
+    1428549,
+    1533278
+   ],
+   "valDist": 145.1
+  },
+  {
+   "gen": 93,
+   "best": 386.60490655342517,
+   "mean": 160.13955147493695,
+   "valBest": 241.08749234516432,
+   "valMean": 468.1242892012875,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 47.2,
+   "simSec": 389,
+   "dist": 67.6,
+   "deaths": {
+    "wrongway": 28,
+    "offroad": 11,
+    "stall": 2,
+    "collision": 6,
+    "redlight": 1
+   },
+   "seeds": [
+    1436468,
+    1541197
+   ],
+   "valDist": 163.3
+  },
+  {
+   "gen": 94,
+   "best": 860.4993018423006,
+   "mean": 231.090760196793,
+   "valBest": 188.42626062761323,
+   "valMean": 477.3705054852502,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 53.8,
+   "simSec": 467.8,
+   "dist": 92.6,
+   "deaths": {
+    "wrongway": 5,
+    "collision": 13,
+    "offroad": 27,
+    "timeout": 1,
+    "stall": 1,
+    "redlight": 1
+   },
+   "seeds": [
+    1444387,
+    1549116
+   ],
+   "valDist": 165.9
+  },
+  {
+   "gen": 95,
+   "best": 447.35732255159166,
+   "mean": 299.2634362520591,
+   "valBest": 303.534178630012,
+   "valMean": 479.4147918065296,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 97.5,
+   "simSec": 844.2,
+   "dist": 107.6,
+   "deaths": {
+    "timeout": 3,
+    "stall": 6,
+    "collision": 6,
+    "wrongway": 13,
+    "redlight": 14,
+    "offroad": 6
+   },
+   "seeds": [
+    1452306,
+    1557035
+   ],
+   "valDist": 166
+  },
+  {
+   "gen": 96,
+   "best": 139.4555853344828,
+   "mean": 51.967604921860755,
+   "valBest": 312.6641970095245,
+   "valMean": 299.7730242088305,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 38.5,
+   "simSec": 275.8,
+   "dist": 34.6,
+   "deaths": {
+    "collision": 4,
+    "wrongway": 20,
+    "redlight": 18,
+    "stall": 1,
+    "offroad": 5
+   },
+   "seeds": [
+    1460225,
+    1564954
+   ],
+   "valDist": 109.9
+  },
+  {
+   "gen": 97,
+   "best": 392.19806025200864,
+   "mean": 250.99283803024414,
+   "valBest": 91.38871185187065,
+   "valMean": 541.7103277371447,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 62.1,
+   "simSec": 584.2,
+   "dist": 99.6,
+   "deaths": {
+    "offroad": 19,
+    "wrongway": 20,
+    "collision": 5,
+    "redlight": 3,
+    "stall": 1
+   },
+   "seeds": [
+    1468144,
+    1572873
+   ],
+   "valDist": 185.5
+  },
+  {
+   "gen": 98,
+   "best": 468.64409500428496,
+   "mean": 219.74646216525176,
+   "valBest": 369.9312353750167,
+   "valMean": 311.06747163853646,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 69.1,
+   "simSec": 597.1,
+   "dist": 88.8,
+   "deaths": {
+    "offroad": 10,
+    "wrongway": 20,
+    "redlight": 13,
+    "stall": 3,
+    "timeout": 1,
+    "collision": 1
+   },
+   "seeds": [
+    1476063,
+    1580792
+   ],
+   "valDist": 111.5
+  },
+  {
+   "gen": 99,
+   "best": 138.92660140714122,
+   "mean": 50.85743503941105,
+   "valBest": 241.21019910274856,
+   "valMean": 540.2318152504247,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 26.4,
+   "simSec": 189.2,
+   "dist": 34.1,
+   "deaths": {
+    "collision": 3,
+    "redlight": 21,
+    "offroad": 20,
+    "wrongway": 4
+   },
+   "seeds": [
+    1483982,
+    1588711
+   ],
+   "valDist": 183.4
+  },
+  {
+   "gen": 100,
+   "best": 482.0169346797841,
+   "mean": 226.23110118450765,
+   "valBest": 329.0784398179953,
+   "valMean": 151.92570306194125,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 81.5,
+   "simSec": 742,
+   "dist": 83.9,
+   "deaths": {
+    "stall": 5,
+    "wrongway": 6,
+    "offroad": 16,
+    "redlight": 14,
+    "collision": 4,
+    "timeout": 3
+   },
+   "seeds": [
+    1491901,
+    1596630
+   ],
+   "valDist": 59.7
+  },
+  {
+   "gen": 101,
+   "best": 115.77980927197237,
+   "mean": 64.04140106451729,
+   "valBest": 433.88610389151734,
+   "valMean": 462.8540379186884,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 51,
+   "simSec": 398.8,
+   "dist": 38.5,
+   "deaths": {
+    "redlight": 30,
+    "offroad": 14,
+    "timeout": 1,
+    "wrongway": 1,
+    "stall": 2
+   },
+   "seeds": [
+    1499820,
+    1604549
+   ],
+   "valDist": 143.4
+  },
+  {
+   "gen": 102,
+   "best": 481.76634215910474,
+   "mean": 202.6193004845553,
+   "valBest": 317.5227517928,
+   "valMean": 252.63898848579515,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 67,
+   "simSec": 604.9,
+   "dist": 78.5,
+   "deaths": {
+    "collision": 6,
+    "redlight": 2,
+    "wrongway": 22,
+    "stall": 7,
+    "offroad": 9,
+    "timeout": 2
+   },
+   "seeds": [
+    1507739,
+    1612468
+   ],
+   "valDist": 76.1
+  },
+  {
+   "gen": 103,
+   "best": 402.48198113078496,
+   "mean": 108.52457665843589,
+   "valBest": 128.38338151631308,
+   "valMean": 224.63176783261088,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 48.2,
+   "simSec": 405.8,
+   "dist": 51.7,
+   "deaths": {
+    "offroad": 29,
+    "wrongway": 8,
+    "collision": 3,
+    "stall": 6,
+    "redlight": 2
+   },
+   "seeds": [
+    1515658,
+    1620387
+   ],
+   "valDist": 70
+  },
+  {
+   "gen": 104,
+   "best": 335.7614584066562,
+   "mean": 77.5850065786385,
+   "valBest": 400.20013130774817,
+   "valMean": 390.15310274051944,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 57,
+   "simSec": 434.4,
+   "dist": 40.6,
+   "deaths": {
+    "offroad": 16,
+    "wrongway": 19,
+    "stall": 6,
+    "collision": 3,
+    "redlight": 3,
+    "timeout": 1
+   },
+   "seeds": [
+    1523577,
+    1628306
+   ],
+   "valDist": 122.3
+  },
+  {
+   "gen": 105,
+   "best": 344.20871960346585,
+   "mean": 81.25344243494548,
+   "valBest": 162.32883482178687,
+   "valMean": 454.3990721220997,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 37.8,
+   "simSec": 302.2,
+   "dist": 43.4,
+   "deaths": {
+    "offroad": 27,
+    "wrongway": 18,
+    "redlight": 1,
+    "collision": 2
+   },
+   "seeds": [
+    1531496,
+    1636225
+   ],
+   "valDist": 140.3
+  },
+  {
+   "gen": 106,
+   "best": 379.5674610174555,
+   "mean": 254.456077380889,
+   "valBest": 275.0497413854125,
+   "valMean": 402.9671333698134,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 88.9,
+   "simSec": 799.5,
+   "dist": 97,
+   "deaths": {
+    "wrongway": 17,
+    "redlight": 7,
+    "offroad": 11,
+    "stall": 9,
+    "collision": 2,
+    "timeout": 2
+   },
+   "seeds": [
+    1539415,
+    1644144
+   ],
+   "valDist": 126.3
+  },
+  {
+   "gen": 107,
+   "best": 119.71284697996043,
+   "mean": 43.452566717406036,
+   "valBest": 483.71680643092384,
+   "valMean": 280.38365643053726,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 47,
+   "simSec": 368.7,
+   "dist": 29.9,
+   "deaths": {
+    "offroad": 6,
+    "redlight": 20,
+    "wrongway": 13,
+    "stall": 7,
+    "collision": 1,
+    "timeout": 1
+   },
+   "seeds": [
+    1547334,
+    1652063
+   ],
+   "valDist": 84.9
+  },
+  {
+   "gen": 108,
+   "best": 267.35705344661176,
+   "mean": 96.20751828040682,
+   "valBest": 50.427211858618435,
+   "valMean": 273.6660623770311,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 64.7,
+   "simSec": 600.9,
+   "dist": 46.8,
+   "deaths": {
+    "offroad": 12,
+    "redlight": 15,
+    "collision": 5,
+    "stall": 13,
+    "timeout": 1,
+    "wrongway": 2
+   },
+   "seeds": [
+    1555253,
+    1659982
+   ],
+   "valDist": 83.6
+  },
+  {
+   "gen": 109,
+   "best": 22.950987542361982,
+   "mean": 11.314945081701374,
+   "valBest": 193.75477224510914,
+   "valMean": 245.39140326302726,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 25.7,
+   "simSec": 157.4,
+   "dist": 20.8,
+   "deaths": {
+    "wrongway": 4,
+    "redlight": 40,
+    "stall": 3,
+    "offroad": 1
+   },
+   "seeds": [
+    1563172,
+    1667901
+   ],
+   "valDist": 71.8
+  },
+  {
+   "gen": 110,
+   "best": 465.769975599442,
+   "mean": 184.42070673480882,
+   "valBest": 143.6625287041492,
+   "valMean": 65.22845244012731,
+   "champ": 954.1606250146807,
+   "newChamp": false,
+   "sec": 90.5,
+   "simSec": 855.6,
+   "dist": 73.2,
+   "deaths": {
+    "stall": 22,
+    "offroad": 9,
+    "collision": 5,
+    "wrongway": 11,
+    "timeout": 1
+   },
+   "seeds": [
+    1571091,
+    1675820
+   ],
+   "valDist": 31.5
+  }
+ ],
+ "champion": {
+  "score": 954.1606250146807,
+  "gen": 56,
+  "from": "평균 가중치",
+  "runs": [
+   {
+    "seed": 424242,
+    "score": 627.7322891302425,
+    "dist": 418.4637619639812,
+    "time": 27.166666666667176,
+    "death": "redlight",
+    "redWait": 0,
+    "parts": {
+     "progress": 627.695642945971,
+     "lane": 30.03664618427131,
+     "red": 0,
+     "death": -30
+    }
+   },
+   {
+    "seed": 515151,
+    "score": 326.4283358844382,
+    "dist": 221.11017176401268,
+    "time": 16.9,
+    "death": "collision",
+    "redWait": 0,
+    "parts": {
+     "progress": 331.6652576460191,
+     "lane": 24.7630782384188,
+     "red": 0,
+     "death": -30
+    }
+   }
+  ]
+ },
+ "totals": {
+  "ep": 5821,
+  "sim": 46233.90000000016,
+  "wall": 4655.378299999995
+ }
+}
