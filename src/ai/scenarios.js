@@ -34,7 +34,7 @@ const BASE_GRADE = {
 };
 export const STAGES = {
   1: {
-    id: 1, name: '1단계 · 극악 코스 차선·코너링 (1차선)', inputs: ['ranging', 'speed', 'delta'], camera: false, world: 'track',
+    id: 1, label: '1', name: '1단계 · 극악 코스 차선·코너링 (1차선)', inputs: ['ranging', 'speed', 'delta'], camera: false, world: 'track',
     // 방향당 1차선 코스 (공식): LiDAR는 차선 페인트를 볼 수 없어 2차선에서는 차선 선택이 학습되지 않음 (실측) → 차선 선택은 카메라가 있는 2단계로
     trackLanes: 1,
     episodeSeconds: 60, lidarNoise: 0.005, randomizeDynamics: true,
@@ -46,7 +46,22 @@ export const STAGES = {
     graduation: { laneErrCm: 25, departures: 0, corr: -0.7, dist: 500 }, gate50: true,
   },
   2: {
-    id: 2, name: '2단계 · 극한 신호·교차로 (2차선 · 딜레마 존)', inputs: ['ranging', 'speed', 'delta', 'nav', 'camera', 'tele'], camera: true, world: 'city',
+    id: 2, label: '2a', name: '2a단계 · 도시 2차선 차선 유지·교차로 통과', inputs: ['ranging', 'speed', 'delta', 'nav', 'camera', 'tele'], camera: true, world: 'city',
+    // 신호 항상 녹색 · 정적 장애물·NPC·보행자 없음 → 차선 선택(안쪽 60%)·교차로 통과·회전 지시에 집중
+    episodeSeconds: 60, npcCount: 0, pedCount: 0, broken: false, dart: false, turns: true,
+    lightTiming: { alwaysGreen: true },
+    innerLane: 0.6, stopLineSpawn: 0.5, stopLineDist: [25, 60], curveApproach: 0.2,
+    visualDR: { brightness: 0.2, contrast: 0.2, pixelNoise: 0.02 },
+    lidarNoise: 0.005, randomizeDynamics: true,
+    spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] },
+    grade: { ...BASE_GRADE, deathPenalty: -50, turnPenalty: -60, overtakeSec: 6, overtakeLook: 35, navLaneChangeSec: 3, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
+    relaxedGrade: { departM: 1.3, departSec: 1.0, laneSigma: 0.8 },
+    rampDist: 300,
+    // 졸업 (검증 → 시험 8 → 처음 보는 50시드): 평균 차선 오차 ≤ 28cm, 차선·도로 이탈 0, 회전 위반 0 (충돌·정체 포함 모든 실패 0)
+    graduation: { laneErrCm: 28, noFailures: true }, gate50: true,
+  },
+  3: {
+    id: 3, label: '2b', name: '2b단계 · 극한 신호·딜레마 존·장애물 (2a 계승)', inputs: ['ranging', 'speed', 'delta', 'nav', 'camera', 'tele'], camera: true, world: 'city',
     episodeSeconds: 60, npcCount: 0, pedCount: undefined, broken: true, dart: false, turns: true,
     lightTiming: { yellow: 1.5 },          // 황색 1.5초 (딜레마 존)
     innerLane: 0.6,                        // 안쪽 차선 출발 비율 (차선 페인트를 읽어야 생존)
@@ -68,22 +83,24 @@ export const STAGES = {
     rampDist: 250,                         // 엄격도 상승 조건: 학습 시나리오 평균 주행 ≥ 250m (신호 대기로 1단계보다 짧음) 10세대 연속
     graduation: { laneErrCm: 28, stopDistM: 3.0, reactionSec: 1.0, noFailures: true }, gate50: true,
   },
-  3: {
-    id: 3, name: '3단계 · 러시아워 (급정거·끼어들기)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
+  4: {
+    id: 4, label: '3', name: '3단계 · 러시아워 (급정거·끼어들기)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
     episodeSeconds: 60, npcCount: 20, broken: true, dart: true, turns: true, stopLineSpawn: 0.3, events: { suddenBrake: true, cutIn: true },
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
     grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3, overtakeSec: 6, overtakeLook: 35 },
     graduation: { collisionsPerKm: 0.5, dist: 400 },
   },
-  4: {
-    id: 4, name: '4단계 · 지옥 모드 (사고 차로 폐쇄·꼬인 교차로)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
+  5: {
+    id: 5, label: '4', name: '4단계 · 지옥 모드 (사고 차로 폐쇄·꼬인 교차로)', inputs: ['ranging', 'speed', 'nav', 'camera', 'tele', 'delta'], camera: true, world: 'city',
     episodeSeconds: 75, npcCount: 20, broken: true, dart: true, turns: true, stopLineSpawn: 0.3, events: { suddenBrake: true, cutIn: true, accident: true, gridlock: true },
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] }, randomizeDynamics: true,
     grade: { ...BASE_GRADE, departSec: 2.0, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3, overtakeSec: 6, overtakeLook: 35 },
     graduation: null,
   },
 };
-export const MAX_STAGE = 4;
+export const MAX_STAGE = 5;
+// 화면 표시용 단계 이름 (내부 번호 1·2·3·4·5 = 1·2a·2b·3·4단계)
+export const stageLabel = (n) => (STAGES[n] && STAGES[n].label) || String(n);
 
 // ----------------------------------------------------- 1단계 극악 코스 ----
 // 극좌표 폐곡선 r(θ) = R0·(1 + c·Σ a_k cos(kθ + φ_k)), k = 2..9 → 연속 S자·급커브.
@@ -272,7 +289,8 @@ export function makeStageWorld(stage, seed, mk = {}) {
     const path = net.paths[ego.route.path], dir = ego.route.dir, lane = ego.route.lane;
     for (let t = 0; t < 8; t++) {
       const sO = path.wrapS(ego.s + dir * r.range(50, 90)), off = net.laneOffset(dir, lane), p = path.pointAt(sO, off);
-      if (net.nearIntersection(p.x, p.z, 30)) continue;
+      // 교차로 45m 이내에는 두지 않음: 회전 차선을 막으면 비켜 간 뒤 회전 차선으로 돌아올 거리가 없어 누구도 회전할 수 없음 (전문가 확인)
+      if (net.nearIntersection(p.x, p.z, 45)) continue;
       const car = createVehicle('npc', { style: 'normal', cruise: 0 });
       Object.assign(car, { x: p.x, z: p.z, h: dir > 0 ? p.heading : p.heading + Math.PI, v: 0, broken: true, blinker: 2, life: 120, route: { path: path.id, dir, lane }, refOffset: off, controls: { steer: 0, throttle: 0, brake: 1 }, driver: 'broken' });
       world.updateProjection(car); world.cars.push(car);

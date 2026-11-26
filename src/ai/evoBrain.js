@@ -1,33 +1,37 @@
 // ============================================================================
 //  자가진화 AI의 뇌 v2: 순수 Float32Array MLP + 단계별 입력 확장 (가중치 계승)
 //
-//  전체 입력 1298차원 (오직 차량 센서 · 내비 명령, 시뮬레이터 내부 정답값 없음):
+//  전체 입력 270차원 v3 (오직 차량 센서 · 내비 명령, 시뮬레이터 내부 정답값 없음):
 //    ranging [0, 48)      LiDAR 28 (최대 거리 정규화) + Radar 5×[존재, 거리, 방위, 상대속도]
 //    speed   [48]         휠 속도 / 최고 속도
 //    nav     [49]         내비 교차로 회전 명령 (좌 -1, 직진 0, 우 +1)
-//    camera  [50, 818)    광각 64×64 RGB → 16×16 블록 평균 (0~1)
-//    tele    [818, 1250)  망원 32×32 RGB 중 전방 상단 중앙 12×12 생픽셀 크롭 (신호등)
-//    delta   [1250, 1298) ranging(t) − ranging(t−1): 끼어들기·급정거 등 횡·종방향 변화
+//    camera  [50, 114)    광각 64×64 RGB → 8×8 블록 평균 휘도(흑백, 0~1)
+//    tele    [114, 222)   망원 32×32의 상단 18×32 영역 → 6×6 RGB 블록 최댓값 (작은 신호 불빛 보존)
+//    delta   [222, 270)   ranging(t) − ranging(t−1): 끼어들기·급정거·횡방향 쏠림
+//  (v2는 카메라 16×16 RGB 768 + 망원 12×12 크롭 432 = 1298차원 → 2단계 파라미터 8.5만 개로 ES가 정체 (iPhone 3,179세대 실측) → v3로 축소)
 //  단계마다 쓰는 입력 묶음만 채우고 나머지는 0. 새 묶음의 첫 층 가중치는 0에서 시작 →
-//  승격 직후 출력이 이전 단계와 완전히 같다 (차선 유지 능력 보존). ES는 '활성' 파라미터만 변이·갱신한다.
-//  구조: 1298 → Dense(64, tanh) → Dense(32, tanh) → Dense(3, tanh) = [조향, 가속, 제동]
+//  승격 직후 출력이 이전 단계와 완전히 같다. ES는 '활성' 파라미터만 변이·갱신한다.
+//  구조: 270 → Dense(64, tanh) → Dense(32, tanh) → Dense(3, tanh) = [조향, 가속, 제동]
 // ============================================================================
 import { CONFIG } from '../config.js';
 import { IMG_W, IMG_H, WIDE_SIZE, TELE_W, TELE_H, LIDAR_N, RADAR_N, RADAR_F } from '../sensors/sensorSuite.js';
 
-export const EVO_CAM = 16;
-export const EVO_CAM_N = EVO_CAM * EVO_CAM * 3;                  // 768
+export const EVO_CAM = 8;
+export const EVO_CAM_N = EVO_CAM * EVO_CAM;                      // 64 (흑백)
 export const EVO_RANGING_N = LIDAR_N + RADAR_N * RADAR_F;        // 48
-export const TELE_CROP = 12, TELE_CROP_N = TELE_CROP * TELE_CROP * 3;   // 432
-export const TELE_CROP_R0 = 4, TELE_CROP_C0 = (TELE_W - TELE_CROP) >> 1; // 상단 중앙 (행 4~15 ≈ 전방 20~60m 신호등 높이)
+// 망원 신호 창: 32×32 프레임의 상단 18행 전체 (신호 불빛이 찍히는 범위: 실측 0~16행, 1~31열) → 6×6 RGB 최댓값 풀링
+export const TELE_WIN = { r0: 0, c0: 0, h: 18, w: 32 };
+export const TELE_OUT = 6, TELE_OUT_N = TELE_OUT * TELE_OUT * 3;  // 108
+export const TELE_CROP = TELE_WIN; export const TELE_CROP_N = TELE_OUT_N;   // (이전 이름 호환)
 
-const SEG_SIZES = [['ranging', EVO_RANGING_N], ['speed', 1], ['nav', 1], ['camera', EVO_CAM_N], ['tele', TELE_CROP_N], ['delta', EVO_RANGING_N]];
+const SEG_SIZES = [['ranging', EVO_RANGING_N], ['speed', 1], ['nav', 1], ['camera', EVO_CAM_N], ['tele', TELE_OUT_N], ['delta', EVO_RANGING_N]];
 export const SEG = {};
 let _o = 0;
 for (const [k, n] of SEG_SIZES) { SEG[k] = [_o, _o + n]; _o += n; }
 export const EVO_IN = _o;                                          // 1298
 export const EVO_LAYERS = [EVO_IN, 64, 32, 3];
-export const EVO_FORMAT = 'vfsd-evo-brain-v2';
+export const EVO_FORMAT = 'vfsd-evo-brain-v3';
+export const EVO_FORMAT_V2 = 'vfsd-evo-brain-v2';
 
 export function paramCount(layers = EVO_LAYERS) {
   let n = 0;
@@ -45,25 +49,31 @@ export function trainableIndices(inputs, layers = EVO_LAYERS) {
   return Int32Array.from(idx);
 }
 
-// 64×64 RGB(uint8, 행 0 = 위) → 16×16 RGB 블록 평균 (0~1)
+// 64×64 RGB(uint8, 행 0 = 위) → 8×8 블록 평균 휘도 (0~1, Rec.601 루마)
 export function downsampleCamera(rgb, out, off = 0) {
   const f = IMG_W / EVO_CAM, g = IMG_H / EVO_CAM, k = 1 / (255 * f * g);
   for (let by = 0; by < EVO_CAM; by++) for (let bx = 0; bx < EVO_CAM; bx++) {
-    let r = 0, gg = 0, b = 0;
+    let s = 0;
     for (let y = by * g; y < (by + 1) * g; y++) {
       let p = (y * IMG_W + bx * f) * 3;
-      for (let x = 0; x < f; x++, p += 3) { r += rgb[p]; gg += rgb[p + 1]; b += rgb[p + 2]; }
+      for (let x = 0; x < f; x++, p += 3) s += 0.299 * rgb[p] + 0.587 * rgb[p + 1] + 0.114 * rgb[p + 2];
     }
-    const o = off + (by * EVO_CAM + bx) * 3;
-    out[o] = r * k; out[o + 1] = gg * k; out[o + 2] = b * k;
+    out[off + by * EVO_CAM + bx] = s * k;
   }
   return out;
 }
-// 망원 32×32 RGB(관측 이미지의 WIDE_SIZE 이후) → 상단 중앙 12×12 생픽셀 (0~1)
+// 망원 32×32 RGB(관측 이미지의 WIDE_SIZE 이후)의 신호 창 → 6×6 RGB 블록 최댓값 (0~1): 1~3픽셀짜리 신호 불빛이 평균에 묻히지 않게
 export function cropTele(image, out, off) {
-  for (let y = 0; y < TELE_CROP; y++) for (let x = 0; x < TELE_CROP; x++) {
-    const p = WIDE_SIZE + ((TELE_CROP_R0 + y) * TELE_W + TELE_CROP_C0 + x) * 3, o = off + (y * TELE_CROP + x) * 3;
-    out[o] = image[p] / 255; out[o + 1] = image[p + 1] / 255; out[o + 2] = image[p + 2] / 255;
+  const W = TELE_WIN, bh = W.h / TELE_OUT, bw = W.w / TELE_OUT;
+  for (let by = 0; by < TELE_OUT; by++) for (let bx = 0; bx < TELE_OUT; bx++) {
+    const y0 = W.r0 + Math.floor(by * bh), y1 = W.r0 + Math.floor((by + 1) * bh), x0 = W.c0 + Math.floor(bx * bw), x1 = W.c0 + Math.floor((bx + 1) * bw);
+    let r = 0, g = 0, b = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const p = WIDE_SIZE + (y * TELE_W + x) * 3;
+      if (image[p] > r) r = image[p]; if (image[p + 1] > g) g = image[p + 1]; if (image[p + 2] > b) b = image[p + 2];
+    }
+    const o = off + (by * TELE_OUT + bx) * 3;
+    out[o] = r / 255; out[o + 1] = g / 255; out[o + 2] = b / 255;
   }
   void TELE_H;
   return out;
@@ -151,8 +161,24 @@ export function b64ToF32(b64) {
 export function brainToJSON(params, meta = {}) {
   return { format: EVO_FORMAT, version: 2, layers: EVO_LAYERS, segments: SEG, ...meta, params: f32ToB64(params) };
 }
+// v2(1298입력) 가중치 → v3(270입력): ranging·speed·nav·delta 열은 그대로 옮기고, 카메라·망원 열은 버림
+//  (1단계 모델은 카메라·망원 가중치가 0이라 손실 없음 · dropped = 버린 0이 아닌 가중치 수)
+export const V2_LAYERS = [1298, 64, 32, 3];
+const V2_SEG = { ranging: [0, 48], speed: [48, 49], nav: [49, 50], camera: [50, 818], tele: [818, 1250], delta: [1250, 1298] };
+export function migrateV2(p2) {
+  if (p2.length !== paramCount(V2_LAYERS)) throw new Error('v2 파라미터 수가 아닙니다');
+  const p3 = new Float32Array(paramCount()), H = EVO_LAYERS[1], n2 = V2_LAYERS[0], n3 = EVO_IN;
+  let dropped = 0;
+  for (let j = 0; j < H; j++) {
+    for (const k of ['ranging', 'speed', 'nav', 'delta']) { const [a2, b2] = V2_SEG[k], [a3] = SEG[k]; for (let i = 0; i < b2 - a2; i++) p3[j * n3 + a3 + i] = p2[j * n2 + a2 + i]; }
+    for (const k of ['camera', 'tele']) { const [a2, b2] = V2_SEG[k]; for (let i = a2; i < b2; i++) if (p2[j * n2 + i] !== 0) dropped++; }
+  }
+  p3.set(p2.subarray(n2 * H), n3 * H);   // 첫 층 편향 + 이후 층은 같은 배치
+  return { params: p3, dropped };
+}
 export function brainFromJSON(obj) {
-  if (!obj || obj.format !== EVO_FORMAT) throw new Error(obj && obj.format === 'vfsd-evo-brain' ? '구버전(v1, 818입력) 챔피언 파일입니다. v2 엔진과 입력 구조가 달라 불러올 수 없습니다' : '자가진화 v2 챔피언 파일이 아닙니다');
+  if (obj && obj.format === EVO_FORMAT_V2) return migrateV2(b64ToF32(obj.params)).params;   // v2 파일 자동 변환
+  if (!obj || obj.format !== EVO_FORMAT) throw new Error(obj && obj.format === 'vfsd-evo-brain' ? '구버전(v1, 818입력) 챔피언 파일입니다. 현재 엔진과 입력 구조가 달라 불러올 수 없습니다' : '자가진화 챔피언 파일이 아닙니다');
   if (JSON.stringify(obj.layers) !== JSON.stringify(EVO_LAYERS)) throw new Error(`신경망 구조가 다릅니다: ${JSON.stringify(obj.layers)}`);
   const p = b64ToF32(obj.params);
   if (p.length !== paramCount()) throw new Error('파라미터 수가 맞지 않습니다');

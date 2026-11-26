@@ -159,8 +159,8 @@ export class Lab {
     if (this.evo.running) this.evo.resume();
     else this.evo.start().catch((e) => { this.notify('진화 오류: ' + e.message, 'err'); console.error(e); }).finally(() => this._wakeLock(false));
   }
-  // 2단계 시작: 1단계 공식 챔피언(1차선 극악 코스, 세대 730: 처음 보는 50시드 이탈 0 · 4.6cm) 가중치 계승
-  //  새 입력(회전 명령·카메라 16×16·망원 크롭 12×12) 가중치는 0 → 시작 직후 1단계와 같은 조향
+  // 2a단계 시작: 1단계 공식 챔피언(1차선 극악 코스, 세대 730: 처음 보는 50시드 이탈 0 · 4.6cm) 가중치 계승
+  //  새 입력(회전 명령·카메라 8×8 흑백·망원 신호 6×6) 가중치는 0 → 시작 직후 1단계와 같은 조향
   async startStage2FromChampion() {
     if (this.evo.running && !this.evo.paused) { this.notify('진화를 일시정지한 뒤 시작하세요', 'warn'); return false; }
     const res = await fetch('evo/stage1-champion-gen730.json');

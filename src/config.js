@@ -274,9 +274,11 @@ export const CONFIG = {
     harshStart: 0, harshRamp: true, harshRampStep: 0.1, harshRampDist: 400, harshRampStreak: 10,   // 10세대 연속 통과 시에만 +0.1
     sliceMs: 30,             // 브라우저: 이 시간마다 화면에 양보
     autosaveEvery: 2,        // 2세대마다 진화 상태 자동 저장 (IndexedDB: Safari localStorage 5MB 한도와 무관)
-    // 모바일 경량 모드 (iPhone 등): 세대당 연산 약 1/4 — 모바일 기기 접속 시 자동으로 켜짐
+    // 모바일 경량 모드 (iPhone 등): 모바일 기기 접속 시 자동으로 켜짐
+    //  개체 24(대칭 12쌍: 기울기 추정 정확도 유지) · 학습 시나리오 1 또는 2 · 검증 시드 4 · 세대 사이 200ms 휴식
+    //  (개체 12로 줄였던 이전 설정은 2단계 8.5만 파라미터에서 3,179세대 동안 정체 — iPhone 실측)
     mobileLite: false,
-    lite: { population: 12, scenarios: 2, valSeeds: 4, restMs: 200 },
+    lite: { population: 24, scenarios: 1, valSeeds: 4, restMs: 200 },
     // 2단계 이상 정체 판정 보조 (1단계는 STAGES[1].grade의 저속 규칙)
     stallSeconds: 3,
   },

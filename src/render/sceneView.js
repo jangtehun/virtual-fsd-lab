@@ -265,7 +265,9 @@ export class SceneView {
       m.matrixAutoUpdate = false;
       this.scene.add(m);
     }
-    const lampMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), lamps.length);
+    // 램프 = 진입 차량 쪽(-x 로컬)만 향하는 단면 원판: 옆·뒤에서는 보이지 않음 (실제 신호등처럼 정면에서만 색이 보임)
+    //  (구형 램프는 박스 앞으로 튀어나와 교차 도로 신호의 반대 색이 옆에서 보였음 → 카메라 신호 인식을 방해)
+    const lampMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.3, 16).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), lamps.length);
     lamps.forEach((l, i) => {
       lampMesh.setMatrixAt(i, l.m);
       const h = this.signalHeads[l.head];
@@ -545,7 +547,7 @@ export class SceneView {
   }
 
   // 실험용 차량 전방 카메라 렌더 → RGB Uint8Array [광각 W×H×3 | 망원 TW×TH×3] (각각 행 0 = 이미지 상단)
-  // mode: false/'full' = 광각 + 망원 32×32, true/'wide' = 광각만, { crop: [r0, c0, n] } = 광각 + 망원 n×n 크롭만 (자가진화 2단계)
+  // mode: false/'full' = 광각 + 망원 32×32, true/'wide' = 광각만, { crop: [r0, c0, h, w] } = 광각 + 망원 h×w 창만 (자가진화)
   renderSensorCamera(ego, out, mode = false) {
     const wideOnly = mode === true || mode === 'wide';
     const crop = mode && typeof mode === 'object' && mode.crop ? mode.crop : null;
@@ -570,17 +572,17 @@ export class SceneView {
     this.renderer.render(this.scene, this.sensorCam);
     this.renderer.readRenderTargetPixels(this.sensorRT, 0, 0, cc.width, cc.height, this.sensorBuf);
     if (crop) {
-      const [r0, c0, n] = crop;
-      if (!this.cropRT || this.cropN !== n) {
+      const [r0, c0, h, w = h] = crop, key = `${r0},${c0},${h},${w}`;
+      if (!this.cropRT || this.cropKey !== key) {
         if (this.cropRT) this.cropRT.dispose();
-        this.cropRT = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true });
+        this.cropRT = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true });
         this.cropRT.texture.colorSpace = THREE.SRGBColorSpace;
-        this.cropBuf = new Uint8Array(n * n * 4); this.cropN = n;
-        this.cropCam.setViewOffset(tc.width, tc.height, c0, r0, n, n);
+        this.cropBuf = new Uint8Array(w * h * 4); this.cropKey = key;
+        this.cropCam.setViewOffset(tc.width, tc.height, c0, r0, w, h);
       }
       this.renderer.setRenderTarget(this.cropRT);
       this.renderer.render(this.scene, this.cropCam);
-      this.renderer.readRenderTargetPixels(this.cropRT, 0, 0, n, n, this.cropBuf);
+      this.renderer.readRenderTargetPixels(this.cropRT, 0, 0, w, h, this.cropBuf);
     } else if (!wideOnly) {
       this.renderer.setRenderTarget(this.teleRT);
       this.renderer.render(this.scene, this.teleCam);
@@ -603,9 +605,9 @@ export class SceneView {
     copy(this.sensorBuf, cc.width, cc.height, 0);
     if (crop) {
       // 크롭 픽셀을 망원 32×32 버퍼의 같은 위치에 기록 (나머지 망원 픽셀은 쓰지 않음 → 입력 구성은 동일)
-      const [r0, c0, n] = crop, base = cc.width * cc.height * 3;
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-        const sp = ((n - 1 - y) * n + x) * 4, dp = base + ((r0 + y) * tc.width + c0 + x) * 3;
+      const [r0, c0, h, w = h] = crop, base = cc.width * cc.height * 3;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const sp = ((h - 1 - y) * w + x) * 4, dp = base + ((r0 + y) * tc.width + c0 + x) * 3;
         out[dp] = this.cropBuf[sp]; out[dp + 1] = this.cropBuf[sp + 1]; out[dp + 2] = this.cropBuf[sp + 2];
       }
     } else if (!wideOnly) copy(this.teleBuf, tc.width, tc.height, cc.width * cc.height * 3);

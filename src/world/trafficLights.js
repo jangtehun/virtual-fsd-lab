@@ -20,6 +20,7 @@ export class TrafficLights {
 
   // 교차로 interId에서 경로 pathId 진입 방향 신호 → 'green' | 'yellow' | 'red'
   state(interId, pathId) {
+    if (this.L.alwaysGreen) return 'green';   // 자가진화 2a단계: 신호 항상 녹색
     const local = this._local(interId, pathId), L = this.L;
     if (local < L.green) return 'green';
     if (local < L.green + L.yellow) return 'yellow';
@@ -27,6 +28,7 @@ export class TrafficLights {
   }
   // 해당 경로 방향 신호가 '빨강'으로 유지될 남은 시간(보행자 횡단 판단용)
   redRemaining(interId, pathId) {
+    if (this.L.alwaysGreen) return 0;
     const local = this._local(interId, pathId), redStart = this.L.green + this.L.yellow;
     if (local < redStart) return 0;
     return this.cycle - local;

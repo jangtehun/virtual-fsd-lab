@@ -13,7 +13,7 @@ import { SensorSuite, LIDAR_N, IMG_W, IMG_H, TELE_W } from '../sensors/sensorSui
 import { Navigator } from '../agents/navigator.js';
 import { expertAction, nextSignal } from '../agents/expert.js';
 import { rng, wrapAngle } from '../util/math.js';
-import { EvoBrain, EVO_IN, EVO_RANGING_N, EVO_LAYERS, SEG, TELE_CROP, TELE_CROP_R0, TELE_CROP_C0, buildEvoInput, paramCount, trainableIndices, f32ToB64, b64ToF32 } from './evoBrain.js';
+import { EvoBrain, EVO_IN, EVO_RANGING_N, EVO_LAYERS, SEG, TELE_WIN, migrateV2, V2_LAYERS, buildEvoInput, paramCount, trainableIndices, f32ToB64, b64ToF32 } from './evoBrain.js';
 import { STAGES, MAX_STAGE, makeStageWorld, laneErrorNearest, laneIndexNearest } from './scenarios.js';
 
 export function makeGauss(seed) {
@@ -85,7 +85,8 @@ export class EvoEpisode {
     const W3 = IMG_W * IMG_H * 3;
     for (let i = 0; i < W3; i++) px(i);
     if (wideOnly) return;
-    for (let y = 0; y < TELE_CROP; y++) for (let x = 0; x < TELE_CROP; x++) { const p = W3 + ((TELE_CROP_R0 + y) * TELE_W + TELE_CROP_C0 + x) * 3; px(p); px(p + 1); px(p + 2); }
+    const T = TELE_WIN;
+    for (let y = 0; y < T.h; y++) for (let x = 0; x < T.w; x++) { const p = W3 + ((T.r0 + y) * TELE_W + T.c0 + x) * 3; px(p); px(p + 1); px(p + 2); }
   }
 
   // 2단계 신호 채점 (매 물리 스텝): 적색 중 앞범퍼가 정지선을 redLineTol 넘으면 즉사, 정밀 정차 보상, 녹색 출발 타이머
@@ -135,7 +136,7 @@ export class EvoEpisode {
     } else {
       this.view.sync(w);
       const tele = S.inputs.includes('tele');
-      const obs = this.sensors.read(w, ego, this.nav, this.view, dtS, this.img, true, tele ? { teleCrop: [TELE_CROP_R0, TELE_CROP_C0, TELE_CROP] } : { wideOnly: true });
+      const obs = this.sensors.read(w, ego, this.nav, this.view, dtS, this.img, true, tele ? { teleCrop: [TELE_WIN.r0, TELE_WIN.c0, TELE_WIN.h, TELE_WIN.w] } : { wideOnly: true });
       this.img = image = obs.image;
       if (this.visual) this._applyVisual(image, !S.inputs.includes('tele'));
       this.ranging.set(obs.vec.subarray(0, EVO_RANGING_N));
@@ -197,7 +198,12 @@ export class EvoEpisode {
       if (ev.type === 'centerline') { this._end('wrongway'); return; }
       if (ev.type === 'redlight' && !G.redRule) { this._end('redlight'); return; }
       if (ev.type === 'turnDone') this.st.turnsOk++;
-      if (ev.type === 'turnAbort') { this._end('turn'); return; }
+      if (ev.type === 'turnAbort') {
+        // 내비의 회전 차선 변경 요청이 월드에서 아직 실행 대기 중(lcPending: 적색 정지·보행자 양보 중 요청)이면 운전자가 회전할 방법이 없음
+        //  → 위반으로 보지 않고 경로만 다시 잡음 (BC 엔진과 같은 처리). 그 외 회전 포기는 회전 명령 위반으로 즉사
+        if (ego.lcPending) { this.st.turnExcused = (this.st.turnExcused || 0) + 1; if (this.nav) this.nav.newTrip(w, ego); continue; }
+        this._end('turn'); return;
+      }
     }
     // 이탈 시간: 차선 중심에서 departM 넘게 벗어난 '주행' 시간 (정차 중 < 1m/s에는 쌓지 않음: 차선 변경 중 적색 정차 등)
     if (!(ae > G.departM) || net.isConnector(ego.route.path)) this.departT = 0;
@@ -503,24 +509,31 @@ export class EvoTrainer {
 
   serialize() {
     return {
-      v: 2, harsh: this.harsh, gen: this.gen, stage: this.stage, stageGen: this.stageGen, t: this.t, theta: f32ToB64(this.theta), m: f32ToB64(this.m), v2: f32ToB64(this.v),
+      v: 3, harsh: this.harsh, gen: this.gen, stage: this.stage, stageGen: this.stageGen, t: this.t, theta: f32ToB64(this.theta), m: f32ToB64(this.m), v2: f32ToB64(this.v),
       history: this.history, totals: { ep: this.totalEpisodes, sim: this.totalSimSec, wall: this.totalWallSec },
       champion: this.champion ? { ...this.champion, params: f32ToB64(this.champion.params) } : null,
       graduations: this.graduations.map((g) => ({ ...g, params: f32ToB64(g.params) })),
       archive: this.archive.map((a) => ({ ...a, theta: f32ToB64(a.theta), champion: a.champion ? { ...a.champion, params: f32ToB64(a.champion.params) } : null })),
     };
   }
+  // 저장 상태 복원. v2(1298입력·단계 번호 1/2/3/4) 상태는 v3(270입력·단계 1/2a=2/2b=3/4/5)로 자동 변환
+  //  (카메라·망원 가중치는 버림 → 2단계 진행분은 시각 입력을 처음부터 다시 배움, Adam 상태 초기화)
   deserialize(s) {
-    if (s.v !== 2) throw new Error('구버전(v1) 진화 상태라 v2 엔진에서 이어갈 수 없습니다 (백지에서 시작)');
-    const th = b64ToF32(s.theta);
+    if (s.v !== 2 && s.v !== 3) throw new Error('구버전(v1) 진화 상태라 현재 엔진에서 이어갈 수 없습니다 (백지에서 시작)');
+    const old = s.v === 2;
+    const P = (b64) => { const a = b64ToF32(b64); return old ? migrateV2(a).params : a; };
+    const st = (n) => (old && n >= 2 ? n + 1 : n);
+    const th = P(s.theta);
     if (th.length !== this.n) throw new Error('저장된 진화 상태의 신경망 구조가 다릅니다');
-    this.stage = s.stage; this._setStageState(); this.harsh = s.harsh ?? 1;
-    this.theta = th; this.m = b64ToF32(s.m); this.v = b64ToF32(s.v2); this.t = s.t; this.gen = s.gen; this.stageGen = s.stageGen || 0;
+    this.stage = st(s.stage); this._setStageState(); this.harsh = s.harsh ?? 1;
+    this.theta = th; this.gen = s.gen; this.stageGen = s.stageGen || 0;
+    if (!old) { this.m = b64ToF32(s.m); this.v = b64ToF32(s.v2); this.t = s.t; }
     this.history = s.history || []; this.lastGen = this.history[this.history.length - 1] || null;
-    this.champion = s.champion ? { ...s.champion, params: b64ToF32(s.champion.params) } : null;
-    this.graduations = (s.graduations || []).map((g) => ({ ...g, params: b64ToF32(g.params) }));
-    this.archive = (s.archive || []).map((a) => ({ ...a, theta: b64ToF32(a.theta), champion: a.champion ? { ...a.champion, params: b64ToF32(a.champion.params) } : null }));
+    this.champion = s.champion ? { ...s.champion, stage: st(s.champion.stage), params: P(s.champion.params) } : null;
+    this.graduations = (s.graduations || []).map((g) => ({ ...g, stage: st(g.stage), params: P(g.params) }));
+    this.archive = (s.archive || []).map((a) => ({ ...a, stage: st(a.stage), theta: P(a.theta), champion: a.champion ? { ...a.champion, params: P(a.champion.params) } : null }));
     const T = s.totals || {}; this.totalEpisodes = T.ep || 0; this.totalSimSec = T.sim || 0; this.totalWallSec = T.wall || 0;
+    this.migratedFromV2 = old;
   }
   adoptChampion(params, meta = {}) {
     const st = meta.stage && STAGES[meta.stage] ? meta.stage : this.stage;

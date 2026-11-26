@@ -16,7 +16,7 @@ const { chromium, devices } = require('playwright');
   const ui = await p.evaluate(() => ({ lite: window.__CONFIG.evo.mobileLite, eff: lab.evo.eff, w: innerWidth, h: innerHeight, liteBox: !!document.getElementById('evoLite') && document.getElementById('evoLite').checked, scrollW: document.documentElement.scrollWidth }));
   console.log('초기', JSON.stringify(ui));
   await p.evaluate(async () => { await lab.startStage2FromChampion(); });
-  console.log('2단계', JSON.stringify(await p.evaluate(() => ({ stage: lab.evo.stage, active: lab.evo.idx.length }))));
+  console.log('2a단계', JSON.stringify(await p.evaluate(() => ({ stage: lab.evo.stage, label: lab.evo.stageInfo.label, active: lab.evo.idx.length, eff: lab.evo.eff }))));
   const GENS = Number(process.env.GENS || 2);
   const t0 = Date.now();
   await p.evaluate(() => lab.startEvolution());

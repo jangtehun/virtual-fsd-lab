@@ -18,7 +18,7 @@ const ttcTxt = (p) => `${p < 0.05 ? '안전' : p < 0.5 ? '주의' : '위험'} <s
 import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawGrowth, drawSeries, cameraDataURL, drawSaliency, drawEvo } from './panels.js';
 import { brainToJSON, brainFromJSON, paramCount, downsampleCamera, EVO_CAM, EVO_CAM_N } from '../ai/evoBrain.js';
 import { DEATH_LABEL } from '../ai/evoTrainer.js';
-import { STAGES, MAX_STAGE } from '../ai/scenarios.js';
+import { STAGES, MAX_STAGE, stageLabel } from '../ai/scenarios.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(0) + ' m');
@@ -163,15 +163,17 @@ export class UI {
     if (!this._evoSetBuilt) {
       this._evoSetBuilt = true;
       $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoActs"></div><div id="evoBench"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">입력은 단계별로 확장됩니다: 1단계 LiDAR·Radar·속도 → 2단계 + 회전 명령·카메라 16×16·신호등 망원 크롭 12×12 → 3단계 + LiDAR/Radar 변화량. 승격 시 평균 θ를 그대로 계승하고, 새 입력의 가중치는 0에서 시작합니다. 운전 규칙 코드는 없습니다.</p>';
-      $('evoActs').innerHTML = '<button id="evoWatchMean" title="평균 θ(기본 주행·계승 모델)로 3D 주행">평균 θ 주행 보기</button><button id="evoBenchMean" title="BC 4단계 기준선과 같은 8시드·90초 벤치마크">BC 동일 벤치마크 (평균 θ)</button><button id="evoBenchChamp">BC 동일 벤치마크 (챔피언)</button><button id="evoStage2" class="accent" title="1단계 공식 챔피언(세대 730, 처음 보는 50시드 이탈 0)을 계승해 2단계 진화 준비">2단계 시작 (1단계 챔피언 계승)</button><button id="evoPromote" title="졸업 전이라도 다음 단계로 (평균 θ 계승)">다음 단계로 승격</button><label><input type="checkbox" id="evoAuto" checked> 졸업 시 자동 승격</label><label title="개체 12 · 학습 시나리오 2 · 검증 시드 4 · 세대 사이 200ms 휴식 (졸업 시험 8 · 게이트 50은 그대로)"><input type="checkbox" id="evoLite"> 모바일 경량 모드 (iPhone 최적화)</label>';
+      $('evoActs').innerHTML = '<button id="evoWatchMean" title="평균 θ(기본 주행·계승 모델)로 3D 주행">평균 θ 주행 보기</button><button id="evoBenchMean" title="BC 4단계 기준선과 같은 8시드·90초 벤치마크">BC 동일 벤치마크 (평균 θ)</button><button id="evoBenchChamp">BC 동일 벤치마크 (챔피언)</button><button id="evoStage2" class="accent" title="1단계 공식 챔피언(세대 730, 처음 보는 50시드 이탈 0)을 계승해 2a단계(도시 2차선 · 신호 항상 녹색) 진화 준비">2a단계 시작 (1단계 챔피언 계승)</button><button id="evoPromote" title="졸업 전이라도 다음 단계로 (평균 θ 계승)">다음 단계로 승격</button><label><input type="checkbox" id="evoAuto" checked> 졸업 시 자동 승격</label><label title="개체 24 · 학습 시나리오 1~2 · 검증 시드 4 · 세대 사이 200ms 휴식 (졸업 시험 8 · 게이트 50은 그대로)"><input type="checkbox" id="evoLite"> 모바일 경량 모드 (iPhone 최적화)</label><label>경량 시나리오 <select id="evoLiteScn"><option value="1">1개</option><option value="2">2개</option></select></label>';
       $('evoWatchMean').addEventListener('click', () => { lab.watchChampion('mean'); this.setViewport(true); });
       $('evoBenchMean').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('mean'); });
       $('evoBenchChamp').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('champion'); });
       $('evoPromote').addEventListener('click', (ev) => { if (!armed(ev.target)) return; if (E.running && !E.paused) { this.toast('진화를 일시정지한 뒤 승격하세요', 'warn'); return; } if (!E.promote()) this.toast('마지막 단계입니다', 'warn'); this._evoDirty = true; });
-      $('evoStage2').addEventListener('click', async (ev) => { if (!armed(ev.target)) return; try { if (await lab.startStage2FromChampion()) { this.toast('2단계 준비 완료: [진화 시작]을 누르세요', 'ok'); this._evoDirty = true; } } catch (e) { this.toast(e.message, 'err'); } });
+      $('evoStage2').addEventListener('click', async (ev) => { if (!armed(ev.target)) return; try { if (await lab.startStage2FromChampion()) { this.toast('2a단계 준비 완료: [진화 시작]을 누르세요', 'ok'); this._evoDirty = true; } } catch (e) { this.toast(e.message, 'err'); } });
       $('evoAuto').addEventListener('change', (ev) => { E.autoPromote = ev.target.checked; });
       $('evoLite').checked = !!C.mobileLite;
-      $('evoLite').addEventListener('change', (ev) => { C.mobileLite = ev.target.checked; lab.notify(`모바일 경량 모드 ${C.mobileLite ? '켜짐: 개체 12 · 시나리오 2 · 검증 4' : '꺼짐'} (다음 세대부터)`); this._evoDirty = true; });
+      $('evoLite').addEventListener('change', (ev) => { C.mobileLite = ev.target.checked; lab.notify(`모바일 경량 모드 ${C.mobileLite ? `켜짐: 개체 ${C.lite.population} · 시나리오 ${C.lite.scenarios} · 검증 ${C.lite.valSeeds}` : '꺼짐'} (다음 세대부터)`); this._evoDirty = true; });
+      $('evoLiteScn').value = String(C.lite.scenarios);
+      $('evoLiteScn').addEventListener('change', (ev) => { C.lite.scenarios = Number(ev.target.value); lab.notify(`경량 모드 학습 시나리오 ${C.lite.scenarios}개 (다음 세대부터)`); this._evoDirty = true; });
       E.onLog = (m) => lab.notify(m, 'ok');
       const fields = [['population', '개체 수 N', 2, 2, 256], ['sigma', '변이 σ', 0.005, 0.001, 1], ['learningRate', '학습률', 0.005, 0.001, 1], ['scenarios', '세대당 시나리오', 1, 1, 8]];
       $('evoSet').innerHTML = fields.map(([k, l, st, mn, mx]) => `<label>${l} <input type="number" data-k="${k}" step="${st}" min="${mn}" max="${mx}" value="${C[k]}"></label>`).join('') + '<label><button id="evoReset" title="평균 θ·챔피언·기록을 모두 지우고 1단계 백지 상태에서 다시 시작">진화 초기화</button></label>';
@@ -196,11 +198,11 @@ export class UI {
         <tr><td>세대</td><td><b>${E.gen}</b> (이 단계 ${E.stageGen}세대)${pr ? ` · 세대 ${pr.gen} ${pr.phase} ${pr.done}/${pr.total}` : ''}</td></tr>
         <tr><td>설정</td><td>${C.mobileLite ? '<b>모바일 경량</b> · ' : ''}개체 ${E.eff.population} (대칭 ${E.eff.population / 2}쌍) · σ ${C.sigma} · 학습률 ${C.learningRate} · 시나리오 ${E.eff.scenarios} · 검증 ${E.eff.valSeeds.length} · 활성 파라미터 ${E.idx.length.toLocaleString()} / ${paramCount().toLocaleString()}</td></tr>
         ${g ? `<tr><td>최근 세대 ${g.gen}</td><td>최고 <b>${f(g.best, 0)}</b> · 평균 ${f(g.mean, 0)} · 학습 평균 주행 ${f(g.dist, 0)}m · ${g.sec}초</td></tr><tr><td>학습 종료 원인</td><td>${dl(g.deaths)}</td></tr>` : ''}
-        ${vm && E.stage >= 2 ? `<tr><td>신호 (검증 ${E.eff.valSeeds.length}시드)</td><td>실패 ${vm.failures ?? '-'}/${E.eff.valSeeds.length} · 신호 위반 ${vm.redRuns} · 적색 정차 거리 ${f(vm.stopDistMean)}m (${vm.stopN ?? 0}회) · 녹색 출발 반응 ${f(vm.reactionMean, 2)}초 (${vm.reactionN ?? 0}회) · 회전 위반 ${vm.turnFails}</td></tr>` : ''}
+        ${vm && STAGES[E.stage].grade.redRule ? `<tr><td>신호 (검증 ${E.eff.valSeeds.length}시드)</td><td>실패 ${vm.failures ?? '-'}/${E.eff.valSeeds.length} · 신호 위반 ${vm.redRuns} · 적색 정차 거리 ${f(vm.stopDistMean)}m (${vm.stopN ?? 0}회) · 녹색 출발 반응 ${f(vm.reactionMean, 2)}초 (${vm.reactionN ?? 0}회) · 회전 위반 ${vm.turnFails}</td></tr>` : ''}
         ${vm ? `<tr><td>평균 θ 검증 (${E.eff.valSeeds.length}시드)</td><td>주행 <b>${f(vm.dist, 0)}m</b> · 차선 오차 <b>${f(vm.laneErrCm)}cm</b> · 이탈 ${vm.departures} · 조향-차선 상관 ${f(vm.corr, 2)} (곡률 제거 ${f(vm.corrFF, 2)}) · 복귀 최대 ${vm.recoveryMax >= 99 ? '실패' : f(vm.recoveryMax, 1) + '초'}<br><span class="hint">${dl(vm.deaths)}</span></td></tr>` : ''}
         ${crit && crit.length ? `<tr><td>졸업 기준</td><td>${crit.map((i) => `${i.ok ? '✅' : '⬜'} ${i.k} (${i.v === null ? '-' : f(i.v, i.k.includes('주행') ? 0 : 1)})`).join('<br>')}<br><span class="hint">조향-차선 상관 −0.7은 보고만 합니다 (차선 오차 8cm의 전문가도 +0.65 → 졸업 조건에서 제외)</span></td></tr>` : ''}
         <tr><td>챔피언</td><td>${c ? `검증 점수 <b>${f(c.score, 0)}</b> · ${STAGES[c.stage].name.split(' ·')[0]} 세대 ${c.gen} ${c.from}` : '없음'}</td></tr>
-        ${E.graduations.length ? `<tr><td>졸업</td><td>${E.graduations.map((x) => `🎓 ${x.stage}단계 세대 ${x.gen} ${x.who || ''} (${x.gate ? `처음 보는 ${x.gate.n}시드 실패 ${x.gate.failures}` : '시험 8시드'} · 차선 ${f((x.gate || x.test).laneErrCm)}cm · ${f((x.gate || x.test).dist, 0)}m)`).join('<br>')}</td></tr>` : ''}
+        ${E.graduations.length ? `<tr><td>졸업</td><td>${E.graduations.map((x) => `🎓 ${stageLabel(x.stage)}단계 세대 ${x.gen} ${x.who || ''} (${x.gate ? `처음 보는 ${x.gate.n}시드 실패 ${x.gate.failures}` : '시험 8시드'} · 차선 ${f((x.gate || x.test).laneErrCm)}cm · ${f((x.gate || x.test).dist, 0)}m)`).join('<br>')}</td></tr>` : ''}
         <tr><td>누적</td><td>에피소드 ${E.totalEpisodes.toLocaleString()} · 시뮬 ${(E.totalSimSec / 3600).toFixed(2)}시간 · 실제 ${(E.totalWallSec / 60).toFixed(1)}분 · ${sps.toFixed(0)}× 실시간</td></tr>
         ${lab.mode === 'evowatch' ? `<tr><td>관전 (${W.which === 'mean' ? '평균 θ' : '챔피언'})</td><td>종료 ${W.runs}회 · 현재 ${(W.cur || 0).toFixed(0)}m · 최장 ${W.best.toFixed(0)}m${W.runs ? ' · ' + dl(W.deaths) : ''}</td></tr>` : ''}
       </table>`;
@@ -211,7 +213,7 @@ export class UI {
     tb.textContent = on ? '진화 일시정지' : E.running ? '진화 재개' : E.gen ? '진화 계속' : '진화 시작';
     tb.classList.toggle('active', on);
     document.querySelector('#toolbar button[data-evo="watch"]').classList.toggle('active', lab.mode === 'evowatch');
-    $('evoDeaths').textContent = g ? `세대 ${g.gen} 학습 시드 ${g.seeds.join(', ')} · 고정 검증 시드 8개 · 최대 단계 ${MAX_STAGE}` : '';
+    $('evoDeaths').textContent = g ? `세대 ${g.gen} 학습 시드 ${g.seeds.join(', ')} · 고정 검증 시드 ${E.eff.valSeeds.length}개 · 단계 1 → 2a → 2b → 3 → 4` : '';
   }
 
   _bindTabs() {
@@ -274,9 +276,9 @@ export class UI {
       this.lastSensor = now;
       if (lab.engine === 'evo') {
         // 자가진화 AI가 실제로 받는 입력: 광각 64×64 → 16×16 블록 평균 (큰 화면), 작은 칸 = 원본 광각
-        if (!this._evoCam) { this._evoCamF = new Float32Array(EVO_CAM_N); this._evoCam = new Uint8Array(EVO_CAM_N); }
-        downsampleCamera(obs.image, this._evoCamF, 0);
-        for (let i = 0; i < EVO_CAM_N; i++) this._evoCam[i] = this._evoCamF[i] * 255;
+        if (!this._evoCam) { this._evoCamF = new Float32Array(EVO_CAM_N); this._evoCam = new Uint8Array(EVO_CAM_N * 3); }
+        downsampleCamera(obs.image, this._evoCamF, 0);   // 8×8 흑백 → 미리보기용 RGB
+        for (let i = 0; i < EVO_CAM_N; i++) this._evoCam[i * 3] = this._evoCam[i * 3 + 1] = this._evoCam[i * 3 + 2] = this._evoCamF[i] * 255;
         drawCamera(this.ctx.camCanvas, this._evoCam, EVO_CAM, EVO_CAM);
         drawCamera(this.ctx.teleCanvas, obs.image, IMG_W, IMG_H);
       } else {
@@ -312,7 +314,7 @@ export class UI {
         <tr><td>종가속도</td><td>${obs.imu.accel.toFixed(2)} m/s²</td><td>횡가속도</td><td>${obs.imu.latAccel.toFixed(2)} m/s²</td></tr>
         <tr><td>헤딩</td><td>${((obs.imu.heading * 180) / Math.PI).toFixed(0)}°</td><td>경유점 방위</td><td>${((obs.route.b1 * 180) / Math.PI).toFixed(0)}° / ${((obs.route.b2 * 180) / Math.PI).toFixed(0)}°</td></tr>`;
       this._renderPerception(isAI);
-      $('camInfo').textContent = lab.engine === 'evo' ? `자가진화 AI 입력 ${EVO_CAM}×${EVO_CAM} RGB (광각 ${IMG_W}×${IMG_H} 다운샘플) @ ${CONFIG.sensors.sensorHz}Hz` : `광각 ${IMG_W}×${IMG_H} + 망원 ${TELE_W}×${TELE_H} @ ${CONFIG.sensors.sensorHz}Hz`;
+      $('camInfo').textContent = lab.engine === 'evo' ? `자가진화 AI 입력 ${EVO_CAM}×${EVO_CAM} 흑백 (광각 ${IMG_W}×${IMG_H} 블록 평균) + 망원 신호 6×6 RGB @ ${CONFIG.sensors.sensorHz}Hz` : `광각 ${IMG_W}×${IMG_H} + 망원 ${TELE_W}×${TELE_H} @ ${CONFIG.sensors.sensorHz}Hz`;
       const tl = document.querySelector('.telebox small'); if (tl) tl.textContent = lab.engine === 'evo' ? `원본 광각 ${IMG_W}×${IMG_H}` : `망원 ${TELE_W}×${TELE_H}`;
       if (lab.view.enabled !== false) this._radarLabels(obs);
     }
