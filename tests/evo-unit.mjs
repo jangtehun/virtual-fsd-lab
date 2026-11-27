@@ -85,6 +85,17 @@ assert.equal(e(1234).score, e(1234).score);
   assert.ok(tr.idx.length > trainableIndices(STAGES[1].inputs).length);
 }
 
+// 6b) 2a단계 출발 엄격도 0.5: 새로 시작하든, 엄격도 0으로 저장된 진행분을 이어받든 0.5 이상
+{
+  const tr = new EvoTrainer(null, async () => []);
+  tr.seedStage(2, p1.slice());
+  assert.equal(tr.harsh, STAGES[2].strictStart);
+  const st = tr.serialize(); st.harsh = 0; st.rampStreak = 3;
+  const tr2 = new EvoTrainer(null, async () => []); tr2.deserialize(st);
+  assert.equal(tr2.stage, 2); assert.equal(tr2.harsh, 0.5); assert.equal(tr2.rampStreak, 3);
+  st.harsh = 0.8; const tr3 = new EvoTrainer(null, async () => []); tr3.deserialize(st); assert.equal(tr3.harsh, 0.8);   // 더 엄격했으면 유지
+}
+
 // 5) ES 갱신식(대칭 변이 + centered rank + Adam)이 장난감 목적함수 f(θ) = -|θ - θ*|² 에서 수렴
 {
   const n = 50, N = 24, sigma = 0.08, lr = 0.03, target = Float32Array.from({ length: n }, () => g());

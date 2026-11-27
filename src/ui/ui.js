@@ -162,7 +162,7 @@ export class UI {
     const W = lab.evoWatch;
     if (!this._evoSetBuilt) {
       this._evoSetBuilt = true;
-      $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoActs"></div><div id="evoBench"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">입력은 단계별로 확장됩니다: 1단계 LiDAR·Radar·속도 → 2단계 + 회전 명령·카메라 16×16·신호등 망원 크롭 12×12 → 3단계 + LiDAR/Radar 변화량. 승격 시 평균 θ를 그대로 계승하고, 새 입력의 가중치는 0에서 시작합니다. 운전 규칙 코드는 없습니다.</p>';
+      $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoActs"></div><div id="evoBench"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">입력은 단계별로 확장됩니다: 1단계 LiDAR·Radar·속도·LiDAR/Radar 변화량 → 2a단계부터 + 회전 명령·카메라 8×8 흑백·신호등 망원 6×6 RGB (총 270). 다음 단계는 이전 단계 모델을 그대로 계승하고, 새 입력의 가중치는 0에서 시작합니다. 운전 규칙 코드는 없습니다.</p>';
       $('evoActs').innerHTML = '<button id="evoWatchMean" title="평균 θ(기본 주행·계승 모델)로 3D 주행">평균 θ 주행 보기</button><button id="evoBenchMean" title="BC 4단계 기준선과 같은 8시드·90초 벤치마크">BC 동일 벤치마크 (평균 θ)</button><button id="evoBenchChamp">BC 동일 벤치마크 (챔피언)</button><button id="evoStage2" class="accent" title="1단계 공식 챔피언(세대 730, 처음 보는 50시드 이탈 0)을 계승해 2a단계(도시 2차선 · 신호 항상 녹색) 진화 준비">2a단계 시작 (1단계 챔피언 계승)</button><button id="evoPromote" title="졸업 전이라도 다음 단계로 (평균 θ 계승)">다음 단계로 승격</button><label><input type="checkbox" id="evoAuto" checked> 졸업 시 자동 승격</label><label title="개체 24 · 학습 시나리오 1~2 · 검증 시드 4 · 세대 사이 200ms 휴식 (졸업 시험 8 · 게이트 50은 그대로)"><input type="checkbox" id="evoLite"> 모바일 경량 모드 (iPhone 최적화)</label><label>경량 시나리오 <select id="evoLiteScn"><option value="1">1개</option><option value="2">2개</option></select></label>';
       $('evoWatchMean').addEventListener('click', () => { lab.watchChampion('mean'); this.setViewport(true); });
       $('evoBenchMean').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('mean'); });
@@ -191,11 +191,16 @@ export class UI {
       });
     }
     const vm = g && g.stage === E.stage ? g.vm : null;
+    // 현재 학습 채점 엄격도에서의 실제 기준 (검증은 항상 1.0)
+    const R = S.relaxedGrade, G0 = S.grade, lv = E.harsh ?? 1, eg = {};
+    for (const k of ['departM', 'departSec', 'laneSigma']) eg[k] = R && lv < 1 ? R[k] + (G0[k] - R[k]) * lv : G0[k];
+    const rampD = S.rampDist ?? C.harshRampDist;
     const crit = g && g.stage === E.stage ? g.gradCheck : [];
     $('evoStats').innerHTML = `
-      <h4>자가진화 엔진 v2 (OpenAI-ES) — <b>${state}</b> · <b>${S.name}</b></h4>
+      <h4>자가진화 엔진 v3 (OpenAI-ES) — <b>${state}</b> · <b>${S.name}</b></h4>
       <table class="evo-kv">
         <tr><td>세대</td><td><b>${E.gen}</b> (이 단계 ${E.stageGen}세대)${pr ? ` · 세대 ${pr.gen} ${pr.phase} ${pr.done}/${pr.total}` : ''}</td></tr>
+        <tr><td>학습 엄격도</td><td><b>${(E.harsh ?? 1).toFixed(1)}</b> / 1.0 (이탈 ${f(eg.departM, 2)}m·${f(eg.departSec, 2)}초 · 중앙 σ ${f(eg.laneSigma, 2)}) · 상승 조건: 학습 평균 주행 ≥ ${rampD}m ${C.harshRampStreak}세대 연속 (현재 ${E.rampStreak || 0}세대)<br><span class="hint">검증·졸업 시험은 항상 1.0 (0.75m·0.3초 · σ 0.35)</span></td></tr>
         <tr><td>설정</td><td>${C.mobileLite ? '<b>모바일 경량</b> · ' : ''}개체 ${E.eff.population} (대칭 ${E.eff.population / 2}쌍) · σ ${C.sigma} · 학습률 ${C.learningRate} · 시나리오 ${E.eff.scenarios} · 검증 ${E.eff.valSeeds.length} · 활성 파라미터 ${E.idx.length.toLocaleString()} / ${paramCount().toLocaleString()}</td></tr>
         ${g ? `<tr><td>최근 세대 ${g.gen}</td><td>최고 <b>${f(g.best, 0)}</b> · 평균 ${f(g.mean, 0)} · 학습 평균 주행 ${f(g.dist, 0)}m · ${g.sec}초</td></tr><tr><td>학습 종료 원인</td><td>${dl(g.deaths)}</td></tr>` : ''}
         ${vm && STAGES[E.stage].grade.redRule ? `<tr><td>신호 (검증 ${E.eff.valSeeds.length}시드)</td><td>실패 ${vm.failures ?? '-'}/${E.eff.valSeeds.length} · 신호 위반 ${vm.redRuns} · 적색 정차 거리 ${f(vm.stopDistMean)}m (${vm.stopN ?? 0}회) · 녹색 출발 반응 ${f(vm.reactionMean, 2)}초 (${vm.reactionN ?? 0}회) · 회전 위반 ${vm.turnFails}</td></tr>` : ''}
@@ -208,6 +213,10 @@ export class UI {
       </table>`;
     const br = lab.evoBenchRun, bres = lab.evoBenchResults || [];
     $('evoBench').innerHTML = (br && br.running ? `<p class="hint" style="text-align:left">BC 동일 벤치마크 진행 중: ${br.which === 'mean' ? '평균 θ' : '챔피언'} ${br.k}/8 시드</p>` : '') + (bres.length ? `<h4>BC 동일 벤치마크 (8시드 · 90초)</h4><table class="evo-kv"><tr><td>모델</td><td>사건/km</td><td>차선 이탈/km</td><td>도로 이탈/km</td><td>신호 위반/km</td><td>충돌/km</td><td>차선 오차</td><td>시드당</td></tr><tr><td>BC 4단계 기준</td><td>17.2</td><td>12.31</td><td>0.49</td><td>3.08</td><td>1.38</td><td>101cm</td><td>515m</td></tr>${bres.map((b) => `<tr><td>${b.which === 'mean' ? '평균 θ' : '챔피언'} ${b.stage}단계·세대 ${b.gen}</td><td><b>${b.eventsKm}</b></td><td>${b.laneKm}</td><td>${b.offKm}</td><td>${b.redKm}</td><td>${b.colKm}</td><td>${b.laneErrCm ?? '-'}cm</td><td>${b.mPerRun}m</td></tr>`).join('')}</table>` : '');
+    // 진화 중에는 2a 시작(가중치 재설정)·승격 버튼 잠금 (실수로 진행분을 지우지 않도록)
+    const lock = E.running && !E.paused;
+    for (const id of ['evoStage2', 'evoPromote', 'evoReset']) { const b = $(id); if (b) { b.disabled = lock; b.title = lock ? '진화 중에는 잠김 (일시정지 후 사용)' : b.title.replace('진화 중에는 잠김 (일시정지 후 사용)', ''); if (lock && b.dataset.armed === '1') { b.dataset.armed = ''; } } }
+    if (lock && $('evoStage2').textContent !== '2a단계 시작 (1단계 챔피언 계승)') $('evoStage2').textContent = '2a단계 시작 (1단계 챔피언 계승)';
     const tb = document.querySelector('#toolbar button[data-evo="toggle"]');
     const on = E.running && !E.paused && lab.mode === 'evolve';
     tb.textContent = on ? '진화 일시정지' : E.running ? '진화 재개' : E.gen ? '진화 계속' : '진화 시작';

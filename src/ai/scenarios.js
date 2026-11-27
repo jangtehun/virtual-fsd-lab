@@ -56,7 +56,10 @@ export const STAGES = {
     spawn: { lat: 0.3, headingDeg: 6, outwardDeg: 4, speed: [8, 11] },
     grade: { ...BASE_GRADE, deathPenalty: -50, turnPenalty: -60, overtakeSec: 6, overtakeLook: 35, navLaneChangeSec: 3, stallNeedsGo: true, minSpeed: 0.5, minSpeedSec: 3 },
     relaxedGrade: { departM: 1.3, departSec: 1.0, laneSigma: 0.8 },
-    rampDist: 300,
+    // 학습 채점 엄격도 0.5에서 출발 (이탈 약 1.0m·0.65초, σ 약 0.58): 1단계 챔피언은 이미 실력이 있으므로 가장 느슨한 0에서 시작할 필요가 없음
+    //  (iPhone 실측: 엄격도 0에서 307세대 → 좌우로 흔들리며 1.3m 한도 안에서만 버티는 습관, 검증 차선 오차 54cm)
+    strictStart: 0.5,
+    rampDist: 200,
     // 졸업 (검증 → 시험 8 → 처음 보는 50시드): 평균 차선 오차 ≤ 28cm, 차선·도로 이탈 0, 회전 위반 0 (충돌·정체 포함 모든 실패 0)
     graduation: { laneErrCm: 28, noFailures: true }, gate50: true,
   },

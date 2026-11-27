@@ -351,7 +351,8 @@ export class EvoTrainer {
     this.totalEpisodes = 0; this.totalSimSec = 0; this.totalWallSec = 0;
   }
   _setStageState() {
-    this.harsh = CONFIG.evo.harshStart ?? 1;
+    this.harsh = STAGES[this.stage].strictStart ?? CONFIG.evo.harshStart ?? 1;
+    this.rampStreak = 0;
     this.idx = trainableIndices(STAGES[this.stage].inputs);
     this.m = new Float32Array(this.idx.length); this.v = new Float32Array(this.idx.length); this.t = 0;
   }
@@ -509,7 +510,7 @@ export class EvoTrainer {
 
   serialize() {
     return {
-      v: 3, harsh: this.harsh, gen: this.gen, stage: this.stage, stageGen: this.stageGen, t: this.t, theta: f32ToB64(this.theta), m: f32ToB64(this.m), v2: f32ToB64(this.v),
+      v: 3, harsh: this.harsh, rampStreak: this.rampStreak || 0, gen: this.gen, stage: this.stage, stageGen: this.stageGen, t: this.t, theta: f32ToB64(this.theta), m: f32ToB64(this.m), v2: f32ToB64(this.v),
       history: this.history, totals: { ep: this.totalEpisodes, sim: this.totalSimSec, wall: this.totalWallSec },
       champion: this.champion ? { ...this.champion, params: f32ToB64(this.champion.params) } : null,
       graduations: this.graduations.map((g) => ({ ...g, params: f32ToB64(g.params) })),
@@ -525,7 +526,8 @@ export class EvoTrainer {
     const st = (n) => (old && n >= 2 ? n + 1 : n);
     const th = P(s.theta);
     if (th.length !== this.n) throw new Error('저장된 진화 상태의 신경망 구조가 다릅니다');
-    this.stage = st(s.stage); this._setStageState(); this.harsh = s.harsh ?? 1;
+    // 저장된 엄격도가 단계의 출발 엄격도보다 낮으면 출발값으로 올림 (이어서 진화할 때 새 설정 반영)
+    this.stage = st(s.stage); this._setStageState(); this.harsh = Math.max(s.harsh ?? 1, STAGES[this.stage].strictStart ?? 0); this.rampStreak = s.rampStreak || 0;
     this.theta = th; this.gen = s.gen; this.stageGen = s.stageGen || 0;
     if (!old) { this.m = b64ToF32(s.m); this.v = b64ToF32(s.v2); this.t = s.t; }
     this.history = s.history || []; this.lastGen = this.history[this.history.length - 1] || null;
