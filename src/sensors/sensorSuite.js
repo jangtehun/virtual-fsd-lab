@@ -35,7 +35,9 @@ export const STATE_LABELS = [
 ];
 
 export class SensorSuite {
-  constructor() {
+  // opts.rng: 환경별 노이즈 난수 (병렬 환경 결정론용). 없으면 전역 rng (기존 동작)
+  constructor(opts = {}) {
+    this.rng = opts.rng || rng;
     this.gpsBias = [0, 0];
     this.prevRadar = new Map(); // 객체 id → 직전 측정 거리 (상대속도 추정용)
     const n = LIDAR_N, fov = (S.lidar.fovDeg * Math.PI) / 180;
@@ -65,7 +67,7 @@ export class SensorSuite {
       for (const s of segs) { const r = raySegment(ox, oz, dx, dz, s[0], s[1], s[2], s[3]); if (r < t) t = r; }
       for (const c of cars) { const r = rayOBB(ox, oz, dx, dz, c.x, c.z, c.h, c.hl, c.hw); if (r < t) t = r; }
       for (const p of peds) { const r = rayCircle(ox, oz, dx, dz, p.x, p.z, CONFIG.pedestrians.radius); if (r < t) t = r; }
-      t = clamp(t * (1 + rng.gauss() * this.lidarNoise), 0, maxR);
+      t = clamp(t * (1 + this.rng.gauss() * this.lidarNoise), 0, maxR);
       ranges[i] = t;
     }
     return { ranges, dirs, ox, oz };
@@ -90,9 +92,9 @@ export class SensorSuite {
       const vr = (o.vx - evx) * ux + (o.vz - evz) * uz; // 도플러: 음수 = 접근
       targets.push({
         id: o.id,
-        dist: dist + rng.gauss() * R.noise,
-        bearing: bearing + rng.gauss() * 0.01,
-        vr: vr + rng.gauss() * 0.1,
+        dist: dist + this.rng.gauss() * R.noise,
+        bearing: bearing + this.rng.gauss() * 0.01,
+        vr: vr + this.rng.gauss() * 0.1,
       });
     }
     targets.sort((a, b) => a.dist - b.dist);
@@ -110,18 +112,18 @@ export class SensorSuite {
   // ------------------------------------------------------- GPS / IMU / 내비 ----
   gnssImu(world, ego, nav, dt) {
     const G = S.gps, I = S.imu;
-    this.gpsBias[0] = clamp(this.gpsBias[0] + rng.gauss() * G.biasWalk * dt, -1.5, 1.5);
-    this.gpsBias[1] = clamp(this.gpsBias[1] + rng.gauss() * G.biasWalk * dt, -1.5, 1.5);
+    this.gpsBias[0] = clamp(this.gpsBias[0] + this.rng.gauss() * G.biasWalk * dt, -1.5, 1.5);
+    this.gpsBias[1] = clamp(this.gpsBias[1] + this.rng.gauss() * G.biasWalk * dt, -1.5, 1.5);
     const gps = {
-      x: ego.x + this.gpsBias[0] + rng.gauss() * G.noise,
-      z: ego.z + this.gpsBias[1] + rng.gauss() * G.noise,
+      x: ego.x + this.gpsBias[0] + this.rng.gauss() * G.noise,
+      z: ego.z + this.gpsBias[1] + this.rng.gauss() * G.noise,
     };
     const imu = {
-      yawRate: ego.yawRate + rng.gauss() * I.gyroNoise,
-      accel: ego.accel + rng.gauss() * I.accNoise,
-      latAccel: ego.latAccel + rng.gauss() * I.accNoise,
-      heading: ego.h + rng.gauss() * I.headingNoise,
-      speed: Math.max(0, ego.v + rng.gauss() * 0.05),       // 휠 오도메트리
+      yawRate: ego.yawRate + this.rng.gauss() * I.gyroNoise,
+      accel: ego.accel + this.rng.gauss() * I.accNoise,
+      latAccel: ego.latAccel + this.rng.gauss() * I.accNoise,
+      heading: ego.h + this.rng.gauss() * I.headingNoise,
+      speed: Math.max(0, ego.v + this.rng.gauss() * 0.05),       // 휠 오도메트리
       steer: ego.steerAngle,                                 // 조향각 센서
     };
     // 내비게이션: 노이즈 낀 GPS 위치를 지도 경로에 맵매칭 → 전방 경유점 방위

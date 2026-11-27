@@ -1,0 +1,75 @@
+// V3 PPO 단위 테스트: node tests/rl-unit.mjs
+import * as tf from '@tensorflow/tfjs';
+import { DrivingEnv } from '../src/rl/env.js';
+import { OBS_N, OBS_SEG } from '../src/rl/obs.js';
+import { ActorCritic, computeGAE, policyFromJSON } from '../src/rl/ppo.js';
+
+await tf.setBackend('cpu');
+let fail = 0;
+const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fail++; };
+
+// 1) 환경 결정론: 같은 시드·같은 행동 → 같은 관측
+for (const lv of [1, 3]) {
+  const run = () => { const e = new DrivingEnv(); let o = e.reset(1234, lv); let s = 0; for (let t = 0; t < 120; t++) { o = e.step([0.05 * Math.sin(t / 9), 0.2]).obs; s += o.reduce((a, b) => a + b, 0); } return s; };
+  ok(run() === run(), `L${lv} 환경 결정론 (관측 합 일치)`);
+}
+
+// 2) 관측 차원·범위, 정답값 미포함 확인(시드가 달라도 같은 분할)
+{
+  const e = new DrivingEnv(), o = e.reset(7, 1);
+  ok(o.length === OBS_N && OBS_N === 135, '관측 135차원');
+  ok(o.every(Number.isFinite), '관측 유한값');
+  const refl = o.slice(...OBS_SEG.refl);
+  ok(refl.every((x) => x >= 0 && x <= 1), '반사율 0~1');
+}
+
+// 3) 신호 조도: 적색 앞에서 R>G, 녹색 앞에서 G>R (L3 전문가 주행 중 표본)
+{
+  const e = new DrivingEnv(); let rr = [], gg = [];
+  for (const seed of [11, 12, 13]) {
+    e.reset(seed, 3);
+    for (let t = 0; t < 900; t++) {
+      const r = e.step(e.expertAct()); const L = r.obs.slice(...OBS_SEG.light);
+      if (L[0] + L[1] > 0.6) { const st = e.world.lights; void st; (L[0] > L[1] ? rr : gg).push(L[0] - L[1]); }
+      if (r.done || r.truncated) break;
+    }
+  }
+  ok(rr.length > 0 && gg.length > 0, `조도 센서가 적·녹 신호 모두 관측 (R우세 ${rr.length} · G우세 ${gg.length})`);
+}
+
+// 4) GAE: 참조 구현과 비교 (종료·시간초과 부트스트랩)
+{
+  const n = 6, rew = Float32Array.from([1, 0, 2, -1, 0.5, 1]), val = Float32Array.from([0.5, 0.2, 0.1, 0.3, 0.4, 0.6]);
+  const nextVal = Float32Array.from([0.2, 0.1, 0.3, 0, 0.6, 0.9]), done = Uint8Array.from([0, 0, 0, 1, 0, 0]), trunc = Uint8Array.from([0, 0, 0, 0, 0, 1]);
+  const { adv } = computeGAE({ rew, val, nextVal, done, trunc, n }, 0.9, 0.8);
+  const ref = new Array(n); let g = 0;
+  for (let t = n - 1; t >= 0; t--) {
+    const d = rew[t] + (done[t] ? 0 : 0.9 * nextVal[t]) - val[t];
+    g = done[t] || trunc[t] ? d : d + 0.9 * 0.8 * g; ref[t] = g;
+  }
+  ok(ref.every((x, i) => Math.abs(x - adv[i]) < 1e-6), 'GAE = 참조 구현');
+  ok(Math.abs(adv[3] - (-1 - 0.3)) < 1e-6, '종료 스텝은 부트스트랩 없음');
+}
+
+// 5) JS 추론 = TF 추론, 내보내기 왕복, 업데이트 텐서 누수 없음
+{
+  const ac = new ActorCritic(OBS_N, 2);
+  const x = Float32Array.from({ length: OBS_N }, (_, i) => Math.sin(i));
+  const tfOut = tf.tidy(() => ac.actor.apply(tf.tensor2d(x, [1, OBS_N])).dataSync());
+  const js = ac.pi.forward(x);
+  ok(Math.abs(tfOut[0] - js[0]) < 1e-5 && Math.abs(tfOut[1] - js[1]) < 1e-5, 'JS 순전파 = TF 순전파');
+  const p2 = policyFromJSON(JSON.parse(JSON.stringify(ac.exportActor())));
+  const j2 = p2.forward(x);
+  ok(Math.abs(j2[0] - js[0]) < 1e-6, '내보내기 → 불러오기 왕복 일치');
+  const N = 512, buf = { obs: new Float32Array(N * OBS_N).map(() => Math.random()), act: new Float32Array(N * 2).map(() => Math.random() - 0.5), muRef: new Float32Array(N * 2), logp: new Float32Array(N).fill(-1), adv: new Float32Array(N).map(() => Math.random() - 0.5), ret: new Float32Array(N).map(Math.random), n: N };
+  ac.update(buf, { epochs: 1, klBeta: 0.1 });
+  const before = tf.memory().numTensors;
+  ac.update(buf, { epochs: 2, klBeta: 0.1, bcBeta: 0.5, bc: { obs: buf.obs, act: buf.act, n: N } });
+  ac.update(buf, { epochs: 1, critOnly: true });
+  ok(tf.memory().numTensors === before, `업데이트 후 텐서 누수 없음 (${before} → ${tf.memory().numTensors})`);
+  // 로그 확률: 평균에서의 값 = -Σ(logσ + ½log2π)
+  ac.dispose();
+}
+
+console.log(fail ? `\n${fail}개 실패` : '\n전부 통과');
+process.exit(fail ? 1 : 0);

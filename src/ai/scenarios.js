@@ -149,9 +149,9 @@ export function buildTrackPath(seed, minR = 24) {
 }
 
 // 코스 도로망: RoadNetwork 인터페이스를 그대로 제공 (교차로·횡단보도·건물 없음, 양쪽 연석만 → LiDAR가 감지)
-export function buildTrackNetwork(seed, lanes = CONFIG.road.lanesPerDirection) {
+export function buildTrackNetwork(seed, lanes = CONFIG.road.lanesPerDirection, minR = 24) {
   const net = Object.create(RoadNetwork.prototype);
-  net.paths = [buildTrackPath(seed)];
+  net.paths = [buildTrackPath(seed, minR)];
   net.lanes = lanes;   // 방향당 차선 수 (진단용 1차선 코스 가능)
   net.halfRoad = CONFIG.road.laneWidth * lanes;
   net.edge = net.halfRoad + CONFIG.road.shoulder;
@@ -162,11 +162,11 @@ export function buildTrackNetwork(seed, lanes = CONFIG.road.lanesPerDirection) {
   return net;
 }
 const trackCache = new Map();
-export function getTrack(seed, lanes = CONFIG.road.lanesPerDirection) {
-  const key = `${seed}:${lanes}`;
+export function getTrack(seed, lanes = CONFIG.road.lanesPerDirection, minR = 24) {
+  const key = `${seed}:${lanes}:${minR}`;
   if (!trackCache.has(key)) {
     if (trackCache.size > 24) trackCache.delete(trackCache.keys().next().value);
-    trackCache.set(key, buildTrackNetwork(seed, lanes));
+    trackCache.set(key, buildTrackNetwork(seed, lanes, minR));
   }
   return trackCache.get(key);
 }

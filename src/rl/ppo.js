@@ -1,0 +1,182 @@
+// ============================================================================
+//  V3 PPO 핵심 (TensorFlow.js + 순수 JS 추론)
+//  - Actor: OBS → 64 → 64 → 2 (tanh 은닉), 학습 가능한 로그 표준편차 / Critic: OBS → 64 → 64 → 1
+//  - 롤아웃 추론은 순수 JS(JSPolicy, 가중치 캐시) → 매 스텝 텐서 할당 없음
+//  - 학습: BC 사전학습(MSE) · Critic 웜업(Actor 동결) · PPO(클리핑) + BC 정책 KL 앵커 + 교관 샘플 BC 보조 손실
+//  - 모든 학습 연산은 tf.tidy 안에서 → 텐서 누수 없음 (단위 테스트로 확인)
+// ============================================================================
+import * as tf from '@tensorflow/tfjs';
+
+export const HID = 64;
+const LOG2PI = Math.log(2 * Math.PI);
+
+// --------------------------------------------------------------- JS 추론 ----
+export class JSPolicy {
+  // layers: [{ W: Float32Array(in*out, 행 = 입력), b: Float32Array(out), act: 'tanh'|null }]
+  constructor(layers, logStd = null) { this.layers = layers; this.logStd = logStd; this.bufs = layers.map((l) => new Float32Array(l.b.length)); }
+  forward(x) {
+    let inp = x;
+    this.layers.forEach((l, li) => {
+      const nOut = l.b.length, nIn = l.W.length / nOut, out = this.bufs[li];
+      for (let j = 0; j < nOut; j++) out[j] = l.b[j];
+      for (let i = 0; i < nIn; i++) { const xi = inp[i]; if (xi === 0) continue; const row = i * nOut; for (let j = 0; j < nOut; j++) out[j] += xi * l.W[row + j]; }
+      if (l.act === 'tanh') for (let j = 0; j < nOut; j++) out[j] = Math.tanh(out[j]);
+      inp = out;
+    });
+    return inp;
+  }
+}
+function denseLayers(model) {
+  const ws = model.getWeights(), out = [];
+  for (let i = 0; i < ws.length; i += 2) out.push({ W: ws[i].dataSync().slice(), b: ws[i + 1].dataSync().slice(), act: i + 2 < ws.length ? 'tanh' : null });
+  return out;
+}
+
+function mlp(nIn, nOut, name) {
+  return tf.sequential({ name, layers: [
+    tf.layers.dense({ inputShape: [nIn], units: HID, activation: 'tanh', kernelInitializer: 'glorotUniform' }),
+    tf.layers.dense({ units: HID, activation: 'tanh' }),
+    tf.layers.dense({ units: nOut, kernelInitializer: tf.initializers.randomNormal({ stddev: 0.01 }) }),
+  ] });
+}
+
+// 가우시안 로그 확률 (차원 합) / KL(N(μ,σ) ‖ N(μ_b,σ_b))
+function logProb(mu, logStd, a) {
+  return tf.tidy(() => tf.sum(tf.sub(tf.mul(-0.5, tf.square(tf.div(tf.sub(a, mu), tf.exp(logStd)))), tf.add(logStd, 0.5 * LOG2PI)), 1));
+}
+function klToRef(mu, logStd, muRef, logStdRef) {
+  return tf.tidy(() => {
+    const v = tf.exp(tf.mul(2, logStd)), vr = Math.exp(2 * logStdRef);
+    return tf.sum(tf.sub(tf.add(tf.sub(logStdRef, logStd), tf.div(tf.add(v, tf.square(tf.sub(mu, muRef))), 2 * vr)), 0.5), 1);
+  });
+}
+
+// 전역 기울기 노름 클리핑 후 적용
+function applyClipped(opt, grads, maxNorm) {
+  const keys = Object.keys(grads);
+  const gn = Math.sqrt(keys.reduce((s, k) => s + tf.sum(tf.square(grads[k])).dataSync()[0], 0));
+  const sc = Math.min(1, maxNorm / (gn + 1e-8));
+  opt.applyGradients(Object.fromEntries(keys.map((k) => [k, tf.mul(grads[k], sc)])));
+  return gn;
+}
+
+export class ActorCritic {
+  constructor(obsN, actN, opts = {}) {
+    this.obsN = obsN; this.actN = actN;
+    this.actor = mlp(obsN, actN, 'actor'); this.critic = mlp(obsN, 1, 'critic');
+    this.logStd = tf.variable(tf.fill([actN], opts.logStd0 ?? -1.2), true, 'logStd');
+    this.optA = tf.train.adam(opts.lrActor ?? 1e-4); this.optC = tf.train.adam(opts.lrCritic ?? 1e-3); this.optBC = tf.train.adam(opts.lrBC ?? 1e-3);
+    this.sync();
+  }
+  aVars() { return [...this.actor.trainableWeights.map((w) => w.val), this.logStd]; }
+  cVars() { return this.critic.trainableWeights.map((w) => w.val); }
+  // 학습 후 JS 추론용 가중치 갱신
+  sync() { this.pi = new JSPolicy(denseLayers(this.actor)); this.vf = new JSPolicy(denseLayers(this.critic)); this.logStdArr = this.logStd.dataSync().slice(); }
+
+  // BC 사전학습: 관측(정규화) → 전문가 행동, MSE
+  bcFit(obs, act, { epochs = 20, batch = 256, onEpoch } = {}) {
+    const N = act.length / this.actN, idx = Array.from({ length: N }, (_, i) => i);
+    const hist = [];
+    for (let e = 0; e < epochs; e++) {
+      for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      let sum = 0, nb = 0;
+      for (let b = 0; b + batch <= N; b += batch) {
+        const xo = new Float32Array(batch * this.obsN), ya = new Float32Array(batch * this.actN);
+        for (let k = 0; k < batch; k++) { const r = idx[b + k]; xo.set(obs.subarray(r * this.obsN, (r + 1) * this.obsN), k * this.obsN); ya.set(act.subarray(r * this.actN, (r + 1) * this.actN), k * this.actN); }
+        sum += tf.tidy(() => {
+          const X = tf.tensor2d(xo, [batch, this.obsN]), Y = tf.tensor2d(ya, [batch, this.actN]);
+          const { value, grads } = tf.variableGrads(() => tf.mean(tf.square(tf.sub(this.actor.apply(X), Y))), this.actor.trainableWeights.map((w) => w.val));
+          applyClipped(this.optBC, grads, 1.0);
+          return value.dataSync()[0];
+        });
+        nb++;
+      }
+      hist.push(sum / nb); if (onEpoch) onEpoch(e, sum / nb);
+    }
+    this.sync();
+    return hist;
+  }
+
+  // PPO 업데이트. buf: { obs, act, logp, adv, ret, muRef, n }, bc: { obs, act, n } (교관 샘플) | null
+  update(buf, { epochs = 6, batch = 256, clip = 0.2, critOnly = false, klBeta = 0, logStdRef = -1.2, bcBeta = 0, bc = null, targetKL = 0.02 } = {}) {
+    const N = buf.n, O = this.obsN, A = this.actN, idx = Array.from({ length: N }, (_, i) => i);
+    let stats = { pg: 0, vf: 0, kl: 0, ent: 0, nb: 0, approxKL: 0, stopped: false };
+    for (let e = 0; e < epochs && !stats.stopped; e++) {
+      for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      let epochKL = 0, nbE = 0;
+      for (let b = 0; b + batch <= N; b += batch) {
+        const xo = new Float32Array(batch * O), xa = new Float32Array(batch * A), xl = new Float32Array(batch), xadv = new Float32Array(batch), xret = new Float32Array(batch), xmu = new Float32Array(batch * A);
+        for (let k = 0; k < batch; k++) {
+          const r = idx[b + k];
+          xo.set(buf.obs.subarray(r * O, (r + 1) * O), k * O); xa.set(buf.act.subarray(r * A, (r + 1) * A), k * A); xmu.set(buf.muRef.subarray(r * A, (r + 1) * A), k * A);
+          xl[k] = buf.logp[r]; xadv[k] = buf.adv[r]; xret[k] = buf.ret[r];
+        }
+        const out = tf.tidy(() => {
+          const X = tf.tensor2d(xo, [batch, O]), Ac = tf.tensor2d(xa, [batch, A]), Lp0 = tf.tensor1d(xl), Adv = tf.tensor1d(xadv), Ret = tf.tensor1d(xret), MuR = tf.tensor2d(xmu, [batch, A]);
+          // Critic
+          const cg = tf.variableGrads(() => tf.mean(tf.square(tf.sub(tf.squeeze(this.critic.apply(X), [1]), Ret))), this.cVars());
+          applyClipped(this.optC, cg.grads, 0.5);
+          if (critOnly) return { vf: cg.value.dataSync()[0], pg: 0, kl: 0, ak: 0 };
+          // Actor: 클리핑 대리 손실 + KL 앵커(BC 정책) + 교관 샘플 BC 보조 손실
+          let akl = 0, klv = 0;
+          const ag = tf.variableGrads(() => {
+            const mu = this.actor.apply(X), lp = logProb(mu, this.logStd, Ac);
+            const ratio = tf.exp(tf.sub(lp, Lp0));
+            const pg = tf.neg(tf.mean(tf.minimum(tf.mul(ratio, Adv), tf.mul(tf.clipByValue(ratio, 1 - clip, 1 + clip), Adv))));
+            akl = tf.mean(tf.sub(Lp0, lp)).dataSync()[0];
+            let loss = pg;
+            if (klBeta > 0) { const kl = tf.mean(klToRef(mu, this.logStd, MuR, logStdRef)); klv = kl.dataSync()[0]; loss = tf.add(loss, tf.mul(klBeta, kl)); }
+            if (bcBeta > 0 && bc && bc.n >= 16) {
+              const m = Math.min(bc.n, 64), bo = new Float32Array(m * O), ba = new Float32Array(m * A);
+              for (let q = 0; q < m; q++) { const r = Math.floor(Math.random() * bc.n); bo.set(bc.obs.subarray(r * O, (r + 1) * O), q * O); ba.set(bc.act.subarray(r * A, (r + 1) * A), q * A); }
+              loss = tf.add(loss, tf.mul(bcBeta, tf.mean(tf.square(tf.sub(this.actor.apply(tf.tensor2d(bo, [m, O])), tf.tensor2d(ba, [m, A]))))));
+            }
+            return loss;
+          }, this.aVars());
+          applyClipped(this.optA, ag.grads, 0.5);
+          return { vf: cg.value.dataSync()[0], pg: ag.value.dataSync()[0], kl: klv, ak: akl };
+        });
+        stats.vf += out.vf; stats.pg += out.pg; stats.kl += out.kl; stats.nb++; epochKL += out.ak; nbE++;
+      }
+      stats.approxKL = epochKL / Math.max(1, nbE);
+      if (!critOnly && stats.approxKL > targetKL) stats.stopped = true;   // 근사 KL 초과 시 조기 종료
+      stats.epochs = e + 1;
+    }
+    // 로그 표준편차 하한 (탐색 소멸 방지)
+    tf.tidy(() => this.logStd.assign(tf.maximum(this.logStd, -2.5)));
+    this.sync();
+    for (const k of ['pg', 'vf', 'kl']) stats[k] /= Math.max(1, stats.nb);
+    return stats;
+  }
+
+  // 챔피언 내보내기 (Actor만 · 추론 전용)
+  exportActor(meta = {}) {
+    const layers = denseLayers(this.actor).map((l) => ({ in: l.W.length / l.b.length, out: l.b.length, act: l.act, W: b64(l.W), b: b64(l.b) }));
+    return { format: 'vfsd-ppo-actor-v1', layers, logStd: Array.from(this.logStdArr), ...meta };
+  }
+  dispose() { this.actor.dispose(); this.critic.dispose(); this.logStd.dispose(); }
+}
+
+// 내보낸 Actor → JS 추론 정책
+export function policyFromJSON(o) {
+  if (!o || o.format !== 'vfsd-ppo-actor-v1') throw new Error('PPO 챔피언 파일이 아닙니다');
+  return new JSPolicy(o.layers.map((l) => ({ W: unb64(l.W), b: unb64(l.b), act: l.act })), Float32Array.from(o.logStd));
+}
+
+// GAE (순수 JS). done: 종료(부트스트랩 없음), trunc: 시간 초과(다음 상태 가치로 부트스트랩)
+export function computeGAE({ rew, val, nextVal, done, trunc, n }, gamma = 0.99, lam = 0.95, adv = new Float32Array(n), ret = new Float32Array(n)) {
+  let g = 0;
+  for (let t = n - 1; t >= 0; t--) {
+    const term = done[t] ? 1 : 0, cut = term || trunc[t];
+    const delta = rew[t] + (term ? 0 : gamma * nextVal[t]) - val[t];
+    g = delta + (cut ? 0 : gamma * lam * g);
+    adv[t] = g; ret[t] = g + val[t];
+  }
+  return { adv, ret };
+}
+
+export function b64(f32) { return typeof Buffer !== 'undefined' ? Buffer.from(f32.buffer, f32.byteOffset, f32.byteLength).toString('base64') : btoa(String.fromCharCode(...new Uint8Array(f32.buffer))); }
+export function unb64(s) {
+  if (typeof Buffer !== 'undefined') { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
+  const bin = atob(s), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Float32Array(u8.buffer);
+}
