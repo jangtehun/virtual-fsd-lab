@@ -13,7 +13,7 @@ import { SensorSuite } from '../sensors/sensorSuite.js';
 import { Navigator } from '../agents/navigator.js';
 import { expertAction, accelToPedals, nextSignal, scanObstacles } from '../agents/expert.js';
 import { RNG, wrapAngle, clamp } from '../util/math.js';
-import { getTrack, placeCar, makeStageWorld, laneErrorNearest, laneIndexNearest } from '../ai/scenarios.js';
+import { getTrack, placeCar, makeStageWorld, laneErrorNearest, laneIndexNearest, cityVariant } from '../ai/scenarios.js';
 import { ObservationBuilder, OBS_N } from './obs.js';
 
 export const ACT_N = 2, ACCEL_SCALE = 7, PRIV_N = 9;
@@ -26,6 +26,8 @@ export const LEVELS = {
   2: { name: 'L2 · 앞차 추종·추월', world: 'track', minR: 60, lanes: 2, npc: 8, seconds: 60, departSec: 1.5 },
   3: { name: 'L3 · 도시 신호·회전', world: 'city', stage: 3, seconds: 60, departSec: 1.5, turnStrict: true },
   4: { name: 'L4 · 끼어들기·딜레마 존·고장 차량', world: 'city', stage: 5, seconds: 60, departSec: 1.5, turnStrict: true },
+  // 평가 전용: L3와 같은 과제를 시드마다 다른 '변형 도시'에서 (학습에는 쓰지 않음 → 미학습 도로 일반화 검증)
+  5: { name: 'L3U · 미학습 변형 도시 신호·회전', world: 'city', stage: 3, variant: true, seconds: 60, departSec: 1.5, turnStrict: true },
 };
 
 // 연속 행동 → 차량 제어
@@ -70,7 +72,7 @@ export class DrivingEnv {
       ego.dyn = { grip: r.range(0.75, 1.0), steerGain: r.range(0.9, 1.1), accelGain: r.range(0.85, 1.1) };
       this.nav = null;
     } else {
-      world = makeStageWorld(L.stage, seed).world;
+      world = makeStageWorld(L.stage, seed, L.variant ? { network: cityVariant(seed) } : {}).world;
       this.nav = new Navigator(); this.nav.reset(); this.nav.newTrip(world, world.ego);
     }
     this.world = world; this.ego = world.ego;
@@ -182,8 +184,10 @@ export class DrivingEnv {
       if (!this.nav && !net.isConnector(ego.route.path)) { const ln = laneIndexNearest(w, ego); if (ln !== ego.route.lane) { ego.route.lane = ln; ego.refOffset = net.laneOffset(ego.route.dir, ln); } }
       const path = net.path(ego.route.path), p = path.pointAt(ego.s), tg = ego.route.dir < 0 ? p.heading + Math.PI : p.heading;
       const err = wrapAngle(ego.h - tg), dp = ego.v * dt * Math.cos(err);
-      progress += Math.min(ego.v, V_CAP) * dt * Math.cos(err); this.stats.dist += Math.max(0, dp);
       const e = Math.abs(laneErrorNearest(w, ego));
+      // 보상 모드 'lateral' (MetaDrive driving_reward × lateral_factor): 차선 중앙에서 벗어날수록 진행 보상 감소 (학습 보상 전용)
+      const latF = this.opts.reward === 'lateral' && !net.isConnector(ego.route.path) ? clamp(1 - (2 * e) / CONFIG.road.laneWidth, 0, 1) : 1;
+      progress += Math.min(ego.v, V_CAP) * dt * Math.cos(err) * latF; this.stats.dist += Math.max(0, dp);
       if (ego.v > 1 && !net.isConnector(ego.route.path)) { this.stats.laneAbs += e; this.stats.laneN++; }
       for (const ev of w.events) {
         if (ev.car !== ego) continue;

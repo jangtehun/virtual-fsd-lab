@@ -1,0 +1,14 @@
+
+============================
+Hi, looks like you are running TensorFlow.js in Node.js. To speed things up dramatically, install our node backend, visit https://github.com/tensorflow/tfjs-node for more details. 
+============================
+[base s1 35s] upd 10: 원보상/스텝 0.036 · V손실 0.980 · KL(출발) 0.032 · σ 0.19/0.20
+[base s1 92s] upd 20: 원보상/스텝 0.023 · V손실 1.505 · KL(출발) 0.066 · σ 0.19/0.20
+[base s1 160s] upd 30: 원보상/스텝 0.029 · V손실 1.087 · KL(출발) 0.051 · σ 0.19/0.20
+[base s1 226s] upd 40: 원보상/스텝 0.032 · V손실 1.450 · KL(출발) 0.066 · σ 0.19/0.20
+[base s1 281s] upd 50: 원보상/스텝 0.025 · V손실 2.272 · KL(출발) 0.059 · σ 0.19/0.20
+[base s1 329s] upd 60: 원보상/스텝 0.031 · V손실 2.345 · KL(출발) 0.074 · σ 0.19/0.20
+[base s1 338s] 블라인드 L3: 완주 10/50 · 252m · 차선 32.5cm · 신호위반율 0.122 · 회전실패 0/6 · {"departure":11,"collision":13,"redlight":12,"wrongway":2,"offroad":1,"stall":1}
+[base s1 348s] 블라인드 L5: 완주 13/50 · 262m · 차선 33.4cm · 신호위반율 0.098 · 회전실패 0/10 · {"collision":12,"redlight":10,"departure":13,"stall":1,"wrongway":1}
+[base s1 354s] 블라인드 L1: 완주 50/50 · 674m · 차선 16.5cm · 신호위반율 0 · 회전실패 0/0 · {}
+[base s1 361s] 블라인드 L2: 완주 45/50 · 637m · 차선 15.2cm · 신호위반율 0 · 회전실패 0/0 · {"departure":4,"collision":1}

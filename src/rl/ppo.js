@@ -32,13 +32,17 @@ function denseLayers(model) {
   return out;
 }
 
-function mlp(nIn, nOut, name) {
+// seed가 있으면 초기 가중치를 재현 가능하게 (같은 시드 = 같은 초기화)
+function mlp(nIn, nOut, name, seed = null, hid = HID) {
+  const g = (k) => (seed === null ? {} : { seed: seed * 7 + k });
   return tf.sequential({ name, layers: [
-    tf.layers.dense({ inputShape: [nIn], units: HID, activation: 'tanh', kernelInitializer: 'glorotUniform' }),
-    tf.layers.dense({ units: HID, activation: 'tanh' }),
-    tf.layers.dense({ units: nOut, kernelInitializer: tf.initializers.randomNormal({ stddev: 0.01 }) }),
+    tf.layers.dense({ inputShape: [nIn], units: hid, activation: 'tanh', kernelInitializer: tf.initializers.glorotUniform(g(1)) }),
+    tf.layers.dense({ units: hid, activation: 'tanh', kernelInitializer: tf.initializers.glorotUniform(g(2)) }),
+    tf.layers.dense({ units: nOut, kernelInitializer: tf.initializers.randomNormal({ stddev: 0.01, ...g(3) }) }),
   ] });
 }
+// 재현 가능한 난수 (mulberry32). 셔플·BC 보조 표본 추출에 사용
+function seededRand(seed) { let t = seed >>> 0; return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), t | 1); r ^= r + Math.imul(r ^ (r >>> 7), r | 61); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
 
 // 가우시안 로그 확률 (차원 합) / KL(N(μ,σ) ‖ N(μ_b,σ_b))
 function logProb(mu, logStd, a) {
@@ -65,9 +69,11 @@ export class ActorCritic {
     this.obsN = obsN; this.actN = actN;
     // 비대칭 Actor-Critic: Critic만 특권 상태(privN차원)를 추가로 받는다. Actor 입력은 언제나 obsN(물리 센서)뿐
     this.privN = opts.privN ?? 0;
-    this.actor = mlp(obsN, actN, 'actor'); this.critic = mlp(obsN + this.privN, 1, 'critic');
+    this.seed = opts.seed ?? null; this.rand = this.seed === null ? Math.random : seededRand(this.seed);
+    this.hid = opts.hid ?? HID;   // 은닉층 폭 (기본 64)
+    this.actor = mlp(obsN, actN, 'actor', this.seed, this.hid); this.critic = mlp(obsN + this.privN, 1, 'critic', this.seed === null ? null : this.seed + 1, this.hid);
     this._cin = new Float32Array(obsN + this.privN);
-    this.logStd = tf.variable(tf.fill([actN], opts.logStd0 ?? -1.2), true, 'logStd');
+    this.logStd = tf.variable(tf.fill([actN], opts.logStd0 ?? -1.2), true, 'logStd_' + (ActorCritic._uid = (ActorCritic._uid || 0) + 1));   // 인스턴스마다 고유 이름 (여러 개 동시 생성 가능)
     this.optA = tf.train.adam(opts.lrActor ?? 1e-4); this.optC = tf.train.adam(opts.lrCritic ?? 1e-3); this.optBC = tf.train.adam(opts.lrBC ?? 1e-3);
     this.sync();
   }
@@ -94,7 +100,7 @@ export class ActorCritic {
     const N = act.length / this.actN, idx = Array.from({ length: N }, (_, i) => i);
     const hist = [];
     for (let e = 0; e < epochs; e++) {
-      for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      for (let i = N - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
       let sum = 0, nb = 0;
       for (let b = 0; b + batch <= N; b += batch) {
         const xo = new Float32Array(batch * this.obsN), ya = new Float32Array(batch * this.actN);
@@ -114,11 +120,11 @@ export class ActorCritic {
   }
 
   // PPO 업데이트. buf: { obs, act, logp, adv, ret, muRef, n }, bc: { obs, act, n } (교관 샘플) | null
-  update(buf, { epochs = 6, batch = 256, clip = 0.2, critOnly = false, klBeta = 0, logStdRef = -1.2, bcBeta = 0, bc = null, targetKL = 0.02 } = {}) {
+  update(buf, { epochs = 6, batch = 256, clip = 0.2, critOnly = false, klBeta = 0, logStdRef = -1.2, bcBeta = 0, bc = null, targetKL = 0.02, entCoef = 0 } = {}) {
     const N = buf.n, O = this.obsN, A = this.actN, P = this.privN, idx = Array.from({ length: N }, (_, i) => i);
     let stats = { pg: 0, vf: 0, kl: 0, ent: 0, nb: 0, approxKL: 0, stopped: false };
     for (let e = 0; e < epochs && !stats.stopped; e++) {
-      for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      for (let i = N - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
       let epochKL = 0, nbE = 0;
       for (let b = 0; b + batch <= N; b += batch) {
         const xo = new Float32Array(batch * O), xa = new Float32Array(batch * A), xl = new Float32Array(batch), xadv = new Float32Array(batch), xret = new Float32Array(batch), xmu = new Float32Array(batch * A), xp = P ? new Float32Array(batch * P) : null;
@@ -143,10 +149,12 @@ export class ActorCritic {
             const pg = tf.neg(tf.mean(tf.minimum(tf.mul(ratio, Adv), tf.mul(tf.clipByValue(ratio, 1 - clip, 1 + clip), Adv))));
             akl = tf.mean(tf.sub(Lp0, lp)).dataSync()[0];
             let loss = pg;
+            // 엔트로피 보너스 (SB3 ent_coef): 가우시안 엔트로피 = Σ logσ + 상수
+            if (entCoef > 0) loss = tf.sub(loss, tf.mul(entCoef, tf.sum(this.logStd)));
             if (klBeta > 0) { const kl = tf.mean(klToRef(mu, this.logStd, MuR, logStdRef)); klv = kl.dataSync()[0]; loss = tf.add(loss, tf.mul(klBeta, kl)); }
             if (bcBeta > 0 && bc && bc.n >= 16) {
               const m = Math.min(bc.n, 64), bo = new Float32Array(m * O), ba = new Float32Array(m * A);
-              for (let q = 0; q < m; q++) { const r = Math.floor(Math.random() * bc.n); bo.set(bc.obs.subarray(r * O, (r + 1) * O), q * O); ba.set(bc.act.subarray(r * A, (r + 1) * A), q * A); }
+              for (let q = 0; q < m; q++) { const r = Math.floor(this.rand() * bc.n); bo.set(bc.obs.subarray(r * O, (r + 1) * O), q * O); ba.set(bc.act.subarray(r * A, (r + 1) * A), q * A); }
               loss = tf.add(loss, tf.mul(bcBeta, tf.mean(tf.square(tf.sub(this.actor.apply(tf.tensor2d(bo, [m, O])), tf.tensor2d(ba, [m, A]))))));
             }
             return loss;

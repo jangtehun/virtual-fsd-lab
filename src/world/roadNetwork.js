@@ -150,13 +150,17 @@ function buildLoop(id, W, H, r, wiggles) {
 }
 
 export class RoadNetwork {
-  constructor() {
-    const A = R.loopA, B = R.loopB, amp = R.wiggleAmplitude;
+  // opts: { loopA, loopB, wiggle } — 생략하면 기본 도시(CONFIG.road). 변형 도시(미학습 도로 평가)는 scenarios.cityVariant(seed)
+  constructor(opts = {}) {
+    const A = opts.loopA || R.loopA, B = opts.loopB || R.loopB, amp = opts.wiggle ?? R.wiggleAmplitude;
+    // S자 범프 구간: 교차로(x = ±B.halfW) 22m 뒤 ~ 코너 시작 2m 전 (기본 도시: 72 ~ 118m)
+    const wx0 = B.halfW + 22, wx1 = A.halfW - A.radius - 2;
+    this.variant = opts.variant ?? null;
     this.paths = [
-      buildLoop(0, A.halfW, A.halfH, A.radius, [
-        { z: -A.halfH, x0: 72, x1: 118, amp: -amp },
-        { z: A.halfH, x0: -118, x1: -72, amp: amp },
-      ]),
+      buildLoop(0, A.halfW, A.halfH, A.radius, wx1 - wx0 > 20 ? [
+        { z: -A.halfH, x0: wx0, x1: wx1, amp: -amp },
+        { z: A.halfH, x0: -wx1, x1: -wx0, amp: amp },
+      ] : []),
       buildLoop(1, B.halfW, B.halfH, B.radius, []),
     ];
     this.paths[0].name = 'A'; this.paths[1].name = 'B';

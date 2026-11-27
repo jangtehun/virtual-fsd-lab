@@ -1,0 +1,9 @@
+
+============================
+Hi, looks like you are running TensorFlow.js in Node.js. To speed things up dramatically, install our node backend, visit https://github.com/tensorflow/tfjs-node for more details. 
+============================
+[hid256·hist1 421s] BC 40000표본 MSE 0.0016 · 파라미터 124162
+[hid256·hist1 704s] DAgger 1/3 β=0.50 · 70000표본 MSE 0.0023
+[hid256·hist1 1105s] DAgger 2/3 β=0.25 · 100000표본 MSE 0.0027
+[hid256·hist1 1624s] DAgger 3/3 β=0.00 · 130000표본 MSE 0.0039
+[hid256·hist1 1642s] 결과 블라인드 L3 완주 9/50 {"departure":18,"collision":8,"stall":5,"redlight":6,"turnmiss":1,"offroad":3} · L5(미학습 도시) 5/50 {"departure":18,"collision":8,"offroad":3,"stall":6,"wrongway":3,"redlight":7} · 최종 MSE 0.0039

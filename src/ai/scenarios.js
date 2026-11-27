@@ -210,13 +210,31 @@ export function placeCar(world, car, { pathId, dir, lane, s, lat = 0, headingErr
 // ------------------------------------------------------ 에피소드 월드 ----
 // 같은 (단계, 시드) → 같은 코스·출발 자세·마찰·교통·이벤트 (결정론)
 // opts.harsh (0~1): 출발 자세 외란 크기 배율 (단계 내부 혹독도 상승 커리큘럼용. 검증·졸업 시험은 항상 1)
+// 변형 도시 (MetaDrive의 절차적 지도 생성 아이디어를 현재 2루프 도로망에 맞게 축소 적용)
+//  루프 A·B의 폭·높이·코너 반경·S자 범프를 시드로 바꿔 '학습에 쓰지 않은 도시 도로'를 만든다. 교차로 4개 구조는 유지
+const _cities = new Map();
+export function cityVariant(seed) {
+  if (_cities.has(seed)) return _cities.get(seed);
+  const r = new RNG((seed * 2246822519) >>> 0 || 3);
+  let A, B;
+  for (let t = 0; t < 200; t++) {
+    A = { halfW: r.range(125, 180), halfH: r.range(48, 72), radius: r.range(22, 36) };
+    B = { halfW: r.range(36, 64), halfH: r.range(110, 160), radius: r.range(22, 36) };
+    if (B.halfH >= A.halfH + B.radius + 30 && A.halfW >= B.halfW + A.radius + 50) break;   // 교차로가 두 루프의 직선 구간에 생기도록
+  }
+  const net = new RoadNetwork({ loopA: A, loopB: B, wiggle: r.range(-7, 7), variant: seed });
+  if (_cities.size > 64) _cities.clear();
+  _cities.set(seed, net);
+  return net;
+}
+
 export function makeStageWorld(stage, seed, mk = {}) {
   const harsh = mk.harsh ?? 1;
   const S = STAGES[stage];
   const ctl = { ev: null };
   const opts = S.world === 'track'
     ? { network: getTrack(seed, S.trackLanes ?? CONFIG.road.lanesPerDirection), npcCount: 0, pedCount: 0, hazards: false }
-    : { npcCount: S.npcCount, pedCount: S.pedCount, broken: S.broken, dart: S.dart, lightTiming: S.lightTiming, controlOverride: S.events ? (w, dt) => stageEvents(w, dt, S, ctl) : null };
+    : { network: mk.network, npcCount: S.npcCount, pedCount: S.pedCount, broken: S.broken, dart: S.dart, lightTiming: S.lightTiming, controlOverride: S.events ? (w, dt) => stageEvents(w, dt, S, ctl) : null };
   const world = new World(seed, opts);
   world.npcController = null;
   const ego = world.ego, r = world.rng, sp = S.spawn;

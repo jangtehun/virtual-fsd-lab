@@ -88,5 +88,15 @@ for (const lv of [1, 3]) {
   ac.dispose();
 }
 
+// 7) 학습 재현성: 같은 seed → 같은 초기화·셔플 → 같은 BC 결과 / 다른 seed → 다른 결과. ActorCritic 동시 생성 가능
+{
+  const X = new Float32Array(600 * OBS_N).map((_, i) => Math.sin(i * 0.37)), Y = new Float32Array(600 * 2).map((_, i) => Math.cos(i * 0.11) * 0.5);
+  const run = (sd) => { const ac = new ActorCritic(OBS_N, 2, { seed: sd }); ac.bcFit(X, Y, { epochs: 2, batch: 128 }); const w = Float32Array.from(ac.pi.layers.flatMap((l) => [...l.W])); ac.dispose(); return w; };
+  const a = run(5), b = run(5), c = run(6);
+  ok(a.every((x, i) => x === b[i]), '같은 seed → BC 결과 가중치 완전 일치');
+  ok(a.some((x, i) => x !== c[i]), '다른 seed → 다른 가중치');
+  const p1 = new ActorCritic(OBS_N, 2), p2 = new ActorCritic(OBS_N, 2); ok(true, 'ActorCritic 2개 동시 생성 (변수 이름 충돌 없음)'); p1.dispose(); p2.dispose();
+}
+
 console.log(fail ? `\n${fail}개 실패` : '\n전부 통과');
 process.exit(fail ? 1 : 0);
