@@ -163,7 +163,8 @@ export class UI {
     if (!this._evoSetBuilt) {
       this._evoSetBuilt = true;
       $('evoInfo').innerHTML = '<div id="evoStats"></div><div class="evo-set" id="evoActs"></div><div id="evoBench"></div><div class="evo-set" id="evoSet"></div><p class="hint" style="text-align:left">입력은 단계별로 확장됩니다: 1단계 LiDAR·Radar·속도·LiDAR/Radar 변화량 → 2a단계부터 + 회전 명령·카메라 8×8 흑백·신호등 망원 6×6 RGB (총 270). 다음 단계는 이전 단계 모델을 그대로 계승하고, 새 입력의 가중치는 0에서 시작합니다. 운전 규칙 코드는 없습니다.</p>';
-      $('evoActs').innerHTML = '<button id="evoWatchMean" title="평균 θ(기본 주행·계승 모델)로 3D 주행">평균 θ 주행 보기</button><button id="evoBenchMean" title="BC 4단계 기준선과 같은 8시드·90초 벤치마크">BC 동일 벤치마크 (평균 θ)</button><button id="evoBenchChamp">BC 동일 벤치마크 (챔피언)</button><button id="evoStage2" class="accent" title="1단계 공식 챔피언(세대 730, 처음 보는 50시드 이탈 0)을 계승해 2a단계(도시 2차선 · 신호 항상 녹색) 진화 준비">2a단계 시작 (1단계 챔피언 계승)</button><button id="evoPromote" title="졸업 전이라도 다음 단계로 (평균 θ 계승)">다음 단계로 승격</button><label><input type="checkbox" id="evoAuto" checked> 졸업 시 자동 승격</label><label title="개체 24 · 학습 시나리오 1~2 · 검증 시드 4 · 세대 사이 200ms 휴식 (졸업 시험 8 · 게이트 50은 그대로)"><input type="checkbox" id="evoLite"> 모바일 경량 모드 (iPhone 최적화)</label><label>경량 시나리오 <select id="evoLiteScn"><option value="1">1개</option><option value="2">2개</option></select></label>';
+      $('evoActs').innerHTML = '<button id="evoTrack" class="primary" title="1단계 공식 챔피언(세대 730)이 처음 보는 1차선 급커브 코스 50개를 차례로 달리는 모습 (학습에 쓰지 않은 코스)">1단계 코스 관전 (챔피언)</button><button id="evoWatchMean" title="평균 θ(기본 주행·계승 모델)로 3D 주행">평균 θ 주행 보기</button><button id="evoBenchMean" title="BC 4단계 기준선과 같은 8시드·90초 벤치마크">BC 동일 벤치마크 (평균 θ)</button><button id="evoBenchChamp">BC 동일 벤치마크 (챔피언)</button><button id="evoStage2" class="accent" title="1단계 공식 챔피언(세대 730, 처음 보는 50시드 이탈 0)을 계승해 2a단계(도시 2차선 · 신호 항상 녹색) 진화 준비">2a단계 시작 (1단계 챔피언 계승)</button><button id="evoPromote" title="졸업 전이라도 다음 단계로 (평균 θ 계승)">다음 단계로 승격</button><label><input type="checkbox" id="evoAuto" checked> 졸업 시 자동 승격</label><label title="개체 24 · 학습 시나리오 1~2 · 검증 시드 4 · 세대 사이 200ms 휴식 (졸업 시험 8 · 게이트 50은 그대로)"><input type="checkbox" id="evoLite"> 모바일 경량 모드 (iPhone 최적화)</label><label>경량 시나리오 <select id="evoLiteScn"><option value="1">1개</option><option value="2">2개</option></select></label>';
+      $('evoTrack').addEventListener('click', async () => { try { await lab.startTrackWatch(); this.setViewport(true); this.toast('1단계 챔피언: 처음 보는 급커브 코스 관전 (60초 완주 또는 이탈 시 다음 코스)', 'ok'); } catch (e) { this.toast(e.message, 'err'); } });
       $('evoWatchMean').addEventListener('click', () => { lab.watchChampion('mean'); this.setViewport(true); });
       $('evoBenchMean').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('mean'); });
       $('evoBenchChamp').addEventListener('click', () => { this.setViewport(true); lab.evoBench8('champion'); });
@@ -209,6 +210,7 @@ export class UI {
         <tr><td>챔피언</td><td>${c ? `검증 점수 <b>${f(c.score, 0)}</b> · ${STAGES[c.stage].name.split(' ·')[0]} 세대 ${c.gen} ${c.from}` : '없음'}</td></tr>
         ${E.graduations.length ? `<tr><td>졸업</td><td>${E.graduations.map((x) => `🎓 ${stageLabel(x.stage)}단계 세대 ${x.gen} ${x.who || ''} (${x.gate ? `처음 보는 ${x.gate.n}시드 실패 ${x.gate.failures}` : '시험 8시드'} · 차선 ${f((x.gate || x.test).laneErrCm)}cm · ${f((x.gate || x.test).dist, 0)}m)`).join('<br>')}</td></tr>` : ''}
         <tr><td>누적</td><td>에피소드 ${E.totalEpisodes.toLocaleString()} · 시뮬 ${(E.totalSimSec / 3600).toFixed(2)}시간 · 실제 ${(E.totalWallSec / 60).toFixed(1)}분 · ${sps.toFixed(0)}× 실시간</td></tr>
+        ${lab.mode === 'evotrack' && lab.trackWatch ? (() => { const T = lab.trackWatch, done = T.runs, ok = done.filter((r) => r.death === 'timeout').length, ep = T.ep; return `<tr><td>코스 관전</td><td>코스 #${T.course} (처음 보는 코스) · 현재 ${ep ? ep.dist.toFixed(0) : 0}m · ${ep ? ep.world.time.toFixed(0) : 0}/60초<br>지금까지 ${done.length}개 코스: 완주 <b>${ok}</b> · 이탈 ${done.length - ok}${done.length ? ` · 평균 차선 오차 ${f(done.reduce((a, r) => a + (r.laneErr || 0), 0) / done.length * 100)}cm` : ''}</td></tr>`; })() : ''}
         ${lab.mode === 'evowatch' ? `<tr><td>관전 (${W.which === 'mean' ? '평균 θ' : '챔피언'})</td><td>종료 ${W.runs}회 · 현재 ${(W.cur || 0).toFixed(0)}m · 최장 ${W.best.toFixed(0)}m${W.runs ? ' · ' + dl(W.deaths) : ''}</td></tr>` : ''}
       </table>`;
     const br = lab.evoBenchRun, bres = lab.evoBenchResults || [];
@@ -280,6 +282,9 @@ export class UI {
   // ------------------------------------------------------------- 매 프레임 ----
   update(now) {
     const lab = this.lab, world = lab.world, ego = world.ego, obs = lab.lastObs;
+    // 1단계 코스 관전: 도시 주행의 센서 오버레이(레이더 거리 라벨)가 남지 않게 숨김
+    if (lab.mode === 'evotrack' && !this._trackHid) { this._trackHid = true; this.labels.forEach((d) => { d.style.display = 'none'; }); }
+    else if (lab.mode !== 'evotrack') this._trackHid = false;
     // 센서 패널 (약 15fps)
     if (now - this.lastSensor > CONFIG.ui.sensorPanelMs && obs) {
       this.lastSensor = now;
@@ -341,7 +346,7 @@ export class UI {
     $('recBadge').textContent = lab.mode === 'collect' ? '● REC 전문가 데이터' : lab.mode === 'dagger' ? `● REC DAgger 교정 ${lab.daggerAdded}` : lab.mode === 'replay' ? '● REC 재연 시범' : '';
     const db = $('driverBadge');
     db.className = ego.driver === 'ai' || ego.driver === 'evo' ? 'ai' : 'expert';
-    db.textContent = ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : ego.driver === 'evo' ? `조종: 자가진화 챔피언 (세대 ${lab.evo.champion ? lab.evo.champion.gen : '-'})` : '조종: 전문가';
+    db.textContent = lab.mode === 'evotrack' ? '조종: 1단계 챔피언 (세대 730)' : ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : ego.driver === 'evo' ? `조종: 자가진화 챔피언 (세대 ${lab.evo.champion ? lab.evo.champion.gen : '-'})` : '조종: 전문가';
     const busy = lab.busy || (lab.loop ? 'loop' : null);
     $('busyBadge').classList.toggle('hidden', !busy && !lab.loop);
     $('busyBadge').textContent = lab.loop ? `자동 성장 루프 · ${lab.loop.phase}` : lab.busy === 'finetune' ? '전문가 피드백 반영 학습 중…' : lab.busy === 'train-ai' ? 'AI 학습 중 (시뮬레이션 일시정지)' : lab.busy === 'train-npc' ? 'NPC 학습 중 (시뮬레이션 일시정지)' : '';

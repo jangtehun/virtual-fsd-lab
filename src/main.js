@@ -83,8 +83,11 @@ async function boot() {
     const ego = lab.world.ego;
     view.setPredictedPath(lab.predictedPath(), ego.driver === 'ai' ? 0x2f7bff : 0x3aa0ff);
     view.setLidar(ego, lab.lastObs ? lab.lastObs.lidar : null);
-    view.setDestination(lab.nav.destPoint(lab.world));
-    if (now - (lab._routeVizT || 0) > 250) { lab._routeVizT = now; view.setRoute(lab.nav.routePolyline(lab.world)); }
+    if (lab.mode === 'evotrack') { view.setDestination(null); view.setRoute([]); }   // 코스 관전: 도시 내비 경로 없음
+    else {
+      view.setDestination(lab.nav.destPoint(lab.world));
+      if (now - (lab._routeVizT || 0) > 250) { lab._routeVizT = now; view.setRoute(lab.nav.routePolyline(lab.world)); }
+    }
     view.render();
     lab.prof.add('render', performance.now() - tr0);
     const tu0 = performance.now();

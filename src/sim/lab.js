@@ -18,7 +18,7 @@ import { Navigator } from '../agents/navigator.js';
 import { NPCController, npcFeatures } from '../agents/npcBrain.js';
 import { SensorSuite, IMG_SIZE, VEC_N, RANGING_IN, STATE_IN, IMG_W, IMG_H, WIDE_SIZE, TELE_SIZE, TELE_W, TELE_H } from '../sensors/sensorSuite.js';
 import { dartStep, idleKeepProb } from '../agents/dartRecovery.js';
-import { EvoTrainer } from '../ai/evoTrainer.js';
+import { EvoTrainer, EvoEpisode } from '../ai/evoTrainer.js';
 import { EvoBrain, EVO_IN, EVO_RANGING_N, buildEvoInput, brainFromJSON } from '../ai/evoBrain.js';
 import { STAGES } from '../ai/scenarios.js';
 import { FutureLabeler } from '../ml/futureLabels.js';
@@ -49,7 +49,7 @@ export function decodePerception(out) {
 export const MODE_LABEL = {
   idle: '대기', expert: '전문가 시범 주행', collect: '전문가 데이터 수집', auto: '자율주행 (AI 단독)',
   dagger: 'DAgger 반복 학습 주행', replay: '사고 재연 · 전문가 시범', bench: '벤치마크 평가',
-  evowatch: '자가진화 챔피언 주행', evolve: '자가진화 진행 중',
+  evowatch: '자가진화 챔피언 주행', evolve: '자가진화 진행 중', evotrack: '1단계 코스 관전 (챔피언 세대 730)',
 };
 
 // 벤치마크 집계 (tests/rebench·BC 4단계 기준선과 같은 정의): 사건 = 충돌 + 신호 위반 + 도로 이탈 + 차선 이탈
@@ -169,6 +169,44 @@ export class Lab {
     this.evo.seedStage(2, params, '1단계 챔피언 세대 730');
     return true;
   }
+  // ---------------------------------------- 1단계 코스 관전 (공식 챔피언) ----
+  //  1단계 공식 챔피언(세대 730)이 '처음 보는' 1차선 급커브 코스(졸업 게이트 시드)에서 운전하는 모습을 3D로 보여 줌.
+  //  진화 에피소드와 같은 센서·채점으로 진행하며, 한 코스가 끝나면(60초 완주 또는 이탈) 다음 코스로 넘어간다.
+  async startTrackWatch() {
+    if (this.evo.running && !this.evo.paused) this.evo.pause();
+    const res = await fetch('evo/stage1-champion-gen730.json');
+    if (!res.ok) throw new Error('1단계 챔피언 파일을 불러오지 못했습니다 (' + res.status + ')');
+    const params = brainFromJSON(await res.json());
+    if (this.mode !== 'evotrack') this._cityWorld = this.world;
+    this.setMode('evotrack');
+    this.trackWatch = { params, k: 0, runs: [], ep: null };
+    this._nextTrackEp();
+  }
+  _nextTrackEp() {
+    const T = this.trackWatch, k = T.k++;
+    const seed = (123457 + (k % 50) * 7919 + 1000003) >>> 0;   // 졸업 게이트의 처음 보는 코스 50개를 차례로
+    T.ep = new EvoEpisode(T.params, seed, 1, null);
+    T.course = (k % 50) + 1; T.acc = 0;
+    this.world = T.ep.world;
+    this.view.setTrackScene(T.ep.world.network);
+    this.view.snapCamera && this.view.snapCamera();
+    this.lastObs = null;
+  }
+  _stepTrackWatch(realDt) {
+    const T = this.trackWatch;
+    if (!T || !T.ep) return;
+    T.acc = Math.min(T.acc + Math.min(realDt, 0.1) * this.timeScale, 0.5);
+    const dt = CONFIG.sim.dt, n = Math.floor(T.acc / dt);
+    if (n > 0) { T.ep.run(n); T.acc -= n * dt; }
+    if (T.ep.done) {
+      const r = T.ep.result();
+      T.runs.push({ course: T.course, dist: r.dist, laneErr: r.laneErr, death: r.death });
+      const DL = { timeout: '60초 완주', departure: '차선 이탈', offroad: '도로 이탈', wrongway: '역주행·중앙선', stall: '저속 정체', collision: '충돌' };
+      this.notify(`코스 #${T.course}: ${DL[r.death] || r.death} · ${r.dist.toFixed(0)}m · 평균 차선 오차 ${((r.laneErr || 0) * 100).toFixed(1)}cm`, r.death === 'timeout' ? 'ok' : 'warn');
+      this._nextTrackEp();
+    }
+  }
+
   pauseEvolution() { this.evo.pause(); this._wakeLock(false); this.notify(`진화 일시정지 (세대 ${this.evo.gen})`); }
   // 화면 꺼짐 방지 (Screen Wake Lock): 진화 중에만 유지. 탭이 가려지면 브라우저가 자동 해제하므로 다시 보이면 재요청
   async _wakeLock(on) {
@@ -307,6 +345,7 @@ export class Lab {
       this.recorder.clear();
       this.respawnEgo(mode === 'collect');
     }
+    if (prev === 'evotrack' && mode !== 'evotrack') { this.trackWatch = null; this.view.setTrackScene(null); if (this._cityWorld) { this.world = this._cityWorld; this._cityWorld = null; } this.view.snapCamera && this.view.snapCamera(); }
     if (prev === 'evolve' && mode !== 'evolve') { if (this.evo.running && !this.evo.paused) this.evo.pause(); this._wakeLock(false); }
     if (mode === 'dagger') this.daggerAdded = 0;
     this.paused = false;
@@ -342,6 +381,11 @@ export class Lab {
 
   // --------------------------------------------------------- 메인 루프 ----
   frame(realDt) {
+    if (this.mode === 'evotrack') {   // 1단계 코스 관전: 메인 시뮬레이션 대신 관전 에피소드 진행
+      if (!this.paused) this._stepTrackWatch(realDt);
+      for (let i = this.waiters.length - 1; i >= 0; i--) if (this.waiters[i].pred()) { const w = this.waiters.splice(i, 1)[0]; w.res(); }
+      return;
+    }
     // 진화 중에는 메인 시뮬레이션 정지 (진화 에피소드가 센서 난수열을 독점해야 같은 시드 = 같은 노이즈)
     if (!this.paused && !this.blocking && this.mode !== 'evolve') {
       // 프레임 시간 예산 안에서만 물리 스텝 실행 → 과부하여도 화면/UI가 멈추지 않음.

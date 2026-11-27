@@ -63,6 +63,8 @@ export class SceneView {
     const before = new Set(this.scene.children);
     this._buildStatic();
     this._mergeStatic(before);   // 정적 지오메트리 병합 → 드로우콜 감소
+    this.cityStatic = this.scene.children.filter((c) => !before.has(c));   // 도시 정적 메시 (코스 관전 시 숨김)
+    this.trackGroup = null;
     this.egoMesh = null;
     this._dummy = new THREE.Object3D();
     this._m4 = new THREE.Matrix4();
@@ -429,6 +431,39 @@ export class SceneView {
     for (let i = 0; i < n; i++) a.setXYZ(i, points[i][0], 0.09, points[i][1]);
     this.routeLine.geometry.setDrawRange(0, n);
     a.needsUpdate = true;
+  }
+
+  // 자가진화 1단계 코스 관전: 도시 정적 메시를 숨기고 코스 도로(1차선 급커브 폐곡선)를 그린다. net = null이면 도시로 복귀
+  setTrackScene(net) {
+    if (this.trackGroup) {
+      this.scene.remove(this.trackGroup);
+      this.trackGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+      this.trackGroup = null;
+    }
+    for (const o of this.cityStatic) o.visible = !net;
+    if (!net) return;
+    const g = new THREE.Group(), path = net.paths[0], half = net.halfRoad, edge = net.edge;
+    const strip = (d0, d1, y, color, keep, basic) => {
+      const pos = [], idx = []; let v = 0;
+      for (let i = 0; i < path.n; i++) {
+        const sA = i * path.spacing, sB = (i + 1) * path.spacing;
+        if (keep && !keep(sA)) continue;
+        const a0 = path.pointAt(sA, d0), a1 = path.pointAt(sA, d1), b0 = path.pointAt(sB, d0), b1 = path.pointAt(sB, d1);
+        pos.push(a0.x, y, a0.z, a1.x, y, a1.z, b0.x, y, b0.z, b1.x, y, b1.z);
+        idx.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); v += 4;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      g.add(new THREE.Mesh(geo, basic ? new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })));
+    };
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ color: COLORS.ground }));
+    ground.rotation.x = -Math.PI / 2; g.add(ground);
+    strip(-edge, edge, 0.02, COLORS.road);
+    strip(edge, edge + 1.5, 0.12, COLORS.sidewalk); strip(-edge - 1.5, -edge, 0.12, COLORS.sidewalk);   // 연석·보도 (LiDAR가 보는 경계)
+    strip(-0.28, -0.12, 0.045, COLORS.yellow, null, true); strip(0.12, 0.28, 0.045, COLORS.yellow, null, true);   // 중앙선
+    strip(half - 0.15, half, 0.045, COLORS.white, null, true); strip(-half, -half + 0.15, 0.045, COLORS.white, null, true);
+    this.scene.add(g);
+    this.trackGroup = g;
   }
 
   setDestination(p) {
