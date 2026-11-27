@@ -1,0 +1,62 @@
+[0s] 설정 {"from":"public/models/ppo-l12-b05e766.json","bcSteps":50000,"bcEpochs":15,"dartSteer":0.08,"dartAccel":0.15,"envLevels":"33333312","T":256,"epochs":6,"batch":256,"gamma":0.99,"lam":0.95,"clip":0.2,"critWarm":5,"updates":100,"kFrac":0.6,"logStdRef":-1.6,"klBeta0":0.5,"klBetaMin":0.1,"bcBeta":0.5,"k0":1,"dagger":4,"daggerSteps":40000,"daggerEpochs":4,"evalSeeds":50,"valSeeds":20,"asym":true,"gate":{"l3":0.8,"retain":2},"out":"public/models/ppo-champion.json","candidate":"public/models/ppo-l3-candidate.json"}
+[0s] 0) 이전 챔피언 public/models/ppo-l12-b05e766.json (학습 2026-11-27T08:00:27.563Z, 79)
+[6s]    이전 챔피언 L1 블라인드: 완주 50/50 (100.0%) · 평균 680m · 차선 8.1cm · 신호위반 0/0교차 (0.0%) · 회전위반 0/0회 (0.0%) · 충돌률 0.0% · 실패 {}
+[13s]    이전 챔피언 L2 블라인드: 완주 46/50 (92.0%) · 평균 650m · 차선 10.8cm · 신호위반 0/0교차 (0.0%) · 회전위반 0/0회 (0.0%) · 충돌률 4.0% · 실패 {"offroad":1,"collision":2,"departure":1}
+[15s]    이전 챔피언 L3 블라인드: 완주 0/50 (0.0%) · 평균 96m · 차선 30.5cm · 신호위반 25/82교차 (30.5%) · 회전위반 0/0회 (0.0%) · 충돌률 8.0% · 실패 {"departure":10,"redlight":25,"wrongway":5,"stall":6,"collision":4}
+[26s]    (참고) 전문가 L3 블라인드: 완주 50/50 (100.0%) · 평균 366m · 차선 11.8cm · 신호위반 0/115교차 (0.0%) · 회전위반 0/23회 (0.0%) · 충돌률 0.0% · 실패 {}
+[26s] 1) L3 BC Warm-Start: DART 시연 50000 스텝 (L1 15% · L2 15% · L3 70%)
+[37s]    수집 50000 스텝 · 에피소드 90 · 잡음 중 종료 {"departure":46,"redlight":3}
+
+============================
+Hi, looks like you are running TensorFlow.js in Node.js. To speed things up dramatically, install our node backend, visit https://github.com/tensorflow/tfjs-node for more details. 
+============================
+[44s]    epoch 1 MSE 0.0077
+[67s]    epoch 5 MSE 0.0048
+[96s]    epoch 10 MSE 0.0040
+[125s]    epoch 15 MSE 0.0035
+[180s]    DAgger 1/4 β=0.50 · 정책 주행 종료 {"redlight":3,"departure":1} · 데이터 90000 · MSE 0.0045 · 검증 L3 20.0% {"departure":4,"collision":4,"redlight":3,"turnmiss":1,"stall":3,"offroad":1}
+[252s]    DAgger 2/4 β=0.33 · 정책 주행 종료 {"redlight":3,"stall":1,"departure":1} · 데이터 130000 · MSE 0.0056 · 검증 L3 10.0% {"departure":3,"collision":3,"redlight":6,"stall":3,"offroad":3}
+[343s]    DAgger 3/4 β=0.17 · 정책 주행 종료 {"redlight":5,"departure":4,"turnmiss":1,"stall":5,"collision":1} · 데이터 170000 · MSE 0.0076 · 검증 L3 15.0% {"stall":4,"redlight":4,"departure":7,"collision":1,"offroad":1}
+[451s]    DAgger 4/4 β=0.00 · 정책 주행 종료 {"stall":21,"redlight":11,"departure":10,"offroad":4,"turnmiss":2,"collision":6,"wrongway":1} · 데이터 210000 · MSE 0.0123 · 검증 L3 10.0% {"turnmiss":1,"redlight":4,"departure":11,"offroad":1,"stall":1}
+[457s]    BC 미세조정 후 L1 블라인드: 완주 49/50 (98.0%) · 평균 664m · 차선 12.9cm · 신호위반 0/0교차 (0.0%) · 회전위반 0/0회 (0.0%) · 충돌률 0.0% · 실패 {"departure":1}
+[464s]    BC 미세조정 후 L2 블라인드: 완주 39/50 (78.0%) · 평균 609m · 차선 14.6cm · 신호위반 0/0교차 (0.0%) · 회전위반 0/0회 (0.0%) · 충돌률 8.0% · 실패 {"departure":7,"collision":4}
+[469s]    BC 미세조정 후 L3 블라인드: 완주 8/50 (16.0%) · 평균 170m · 차선 33.9cm · 신호위반 7/85교차 (8.2%) · 회전위반 4/8회 (50.0%) · 충돌률 10.0% · 실패 {"turnmiss":4,"stall":6,"redlight":7,"departure":17,"wrongway":1,"offroad":2,"collision":5}
+[473s]    검증 BC: L3 10.0% {"turnmiss":1,"redlight":4,"departure":11,"offroad":1,"stall":1} · L1 100.0% · L2 70.0%
+[473s] 2/3) 비대칭 Critic ON (관측 135 + 특권 9) · 웜업 5회 → PPO 100회
+[476s]    upd 0 [Critic 웜업] κ=1.00 보상/스텝 -0.045 · 가치설명력 -0.02 · L3 최근50 무개입완주 0.0% · V손실 2.910 · KL(BC) 0.000 · σ 0.19/0.20 · 교관샘플 710
+[492s]    upd 5 κ=0.92 보상/스텝 -0.022 · 가치설명력 0.05 · L3 최근50 무개입완주 0.0% · V손실 1.418 · KL(BC) 0.008 · σ 0.19/0.20 · 교관샘플 5622
+[513s]    검증 upd 9: L3 15.0% {"departure":7,"stall":2,"redlight":3,"offroad":1,"collision":3,"turnmiss":1} · L1 100.0% · L2 100.0%  ★ 챔피언 갱신
+[517s]    upd 10 κ=0.83 보상/스텝 -0.001 · 가치설명력 0.61 · L3 최근50 무개입완주 0.0% · V손실 1.059 · KL(BC) 0.022 · σ 0.19/0.20 · 교관샘플 9081
+[538s]    upd 15 κ=0.75 보상/스텝 -0.040 · 가치설명력 0.73 · L3 최근50 무개입완주 0.0% · V손실 0.604 · KL(BC) 0.023 · σ 0.19/0.20 · 교관샘플 14171
+[559s]    검증 upd 19: L3 0.0% {"turnmiss":2,"stall":5,"departure":7,"collision":1,"offroad":2,"redlight":3} · L1 100.0% · L2 100.0%
+[563s]    upd 20 κ=0.67 보상/스텝 0.017 · 가치설명력 0.73 · L3 최근50 무개입완주 0.0% · V손실 0.750 · KL(BC) 0.031 · σ 0.19/0.20 · 교관샘플 15854
+[583s]    upd 25 κ=0.58 보상/스텝 0.011 · 가치설명력 0.44 · L3 최근50 무개입완주 0.0% · V손실 2.349 · KL(BC) 0.056 · σ 0.19/0.20 · 교관샘플 18161
+[603s]    검증 upd 29: L3 15.0% {"turnmiss":1,"redlight":6,"collision":2,"departure":4,"offroad":3,"stall":1} · L1 100.0% · L2 90.0%
+[607s]    upd 30 κ=0.50 보상/스텝 0.010 · 가치설명력 0.80 · L3 최근50 무개입완주 0.0% · V손실 0.889 · KL(BC) 0.052 · σ 0.19/0.20 · 교관샘플 20161
+[628s]    upd 35 κ=0.42 보상/스텝 0.019 · 가치설명력 0.72 · L3 최근50 무개입완주 0.0% · V손실 1.227 · KL(BC) 0.056 · σ 0.19/0.20 · 교관샘플 22405
+[649s]    검증 upd 39: L3 20.0% {"turnmiss":1,"collision":5,"stall":1,"redlight":5,"departure":3,"wrongway":1} · L1 100.0% · L2 80.0%
+[653s]    upd 40 κ=0.33 보상/스텝 0.016 · 가치설명력 0.76 · L3 최근50 무개입완주 0.0% · V손실 0.607 · KL(BC) 0.056 · σ 0.19/0.20 · 교관샘플 25297
+[674s]    upd 45 κ=0.25 보상/스텝 0.009 · 가치설명력 0.69 · L3 최근50 무개입완주 0.0% · V손실 0.796 · KL(BC) 0.057 · σ 0.19/0.20 · 교관샘플 28643
+[695s]    검증 upd 49: L3 25.0% {"turnmiss":1,"redlight":5,"collision":3,"departure":4,"offroad":1,"wrongway":1} · L1 100.0% · L2 80.0%
+[700s]    upd 50 κ=0.17 보상/스텝 0.010 · 가치설명력 0.83 · L3 최근50 무개입완주 0.0% · V손실 0.727 · KL(BC) 0.077 · σ 0.19/0.20 · 교관샘플 30000
+[720s]    upd 55 κ=0.08 보상/스텝 -0.043 · 가치설명력 0.60 · L3 최근50 무개입완주 0.0% · V손실 1.420 · KL(BC) 0.071 · σ 0.19/0.20 · 교관샘플 30000
+[741s]    검증 upd 59: L3 20.0% {"turnmiss":1,"collision":3,"redlight":2,"departure":9,"offroad":1} · L1 100.0% · L2 90.0%
+[745s]    upd 60 κ=0.00 보상/스텝 0.027 · 가치설명력 0.72 · L3 최근50 무개입완주 0.0% · V손실 0.618 · KL(BC) 0.068 · σ 0.19/0.20 · 교관샘플 30000
+[763s]    upd 65 κ=0.00 보상/스텝 0.018 · 가치설명력 0.79 · L3 최근50 무개입완주 2.0% · V손실 1.727 · KL(BC) 0.079 · σ 0.19/0.20 · 교관샘플 30000
+[783s]    검증 upd 69: L3 10.0% {"turnmiss":2,"redlight":5,"departure":3,"offroad":1,"collision":3,"wrongway":1,"stall":3} · L1 100.0% · L2 90.0%
+[786s]    upd 70 κ=0.00 보상/스텝 0.028 · 가치설명력 0.70 · L3 최근50 무개입완주 8.0% · V손실 1.413 · KL(BC) 0.055 · σ 0.19/0.20 · 교관샘플 30000
+[804s]    upd 75 κ=0.00 보상/스텝 0.024 · 가치설명력 0.37 · L3 최근50 무개입완주 10.0% · V손실 2.758 · KL(BC) 0.071 · σ 0.19/0.20 · 교관샘플 30000
+[823s]    검증 upd 79: L3 30.0% {"redlight":3,"collision":4,"departure":4,"offroad":1,"stall":1,"wrongway":1} · L1 100.0% · L2 80.0%  ★ 챔피언 갱신
+[827s]    upd 80 κ=0.00 보상/스텝 0.032 · 가치설명력 0.80 · L3 최근50 무개입완주 4.0% · V손실 1.043 · KL(BC) 0.080 · σ 0.19/0.20 · 교관샘플 30000
+[845s]    upd 85 κ=0.00 보상/스텝 0.022 · 가치설명력 0.75 · L3 최근50 무개입완주 12.0% · V손실 1.912 · KL(BC) 0.083 · σ 0.19/0.20 · 교관샘플 30000
+[865s]    검증 upd 89: L3 15.0% {"turnmiss":1,"redlight":4,"departure":7,"offroad":2,"collision":2,"wrongway":1} · L1 100.0% · L2 90.0%
+[869s]    upd 90 κ=0.00 보상/스텝 0.045 · 가치설명력 0.85 · L3 최근50 무개입완주 14.0% · V손실 0.521 · KL(BC) 0.073 · σ 0.19/0.20 · 교관샘플 30000
+[887s]    upd 95 κ=0.00 보상/스텝 0.022 · 가치설명력 0.76 · L3 최근50 무개입완주 10.0% · V손실 1.580 · KL(BC) 0.094 · σ 0.19/0.20 · 교관샘플 30000
+[901s]    upd 99 κ=0.00 보상/스텝 0.023 · 가치설명력 0.94 · L3 최근50 무개입완주 8.0% · V손실 0.492 · KL(BC) 0.139 · σ 0.19/0.20 · 교관샘플 30000
+[906s]    검증 upd 99: L3 35.0% {"redlight":1,"collision":3,"departure":4,"stall":2,"offroad":3} · L1 100.0% · L2 80.0%  ★ 챔피언 갱신
+[906s] 4) 블라인드 평가 (50시드 900000~ · 결정론 μ · 교관/전문가 OFF) · 챔피언 = PPO upd 99
+[912s]    L3: 완주 11/50 (22.0%) · 평균 202m · 차선 36.1cm · 신호위반 10/93교차 (10.8%) · 회전위반 2/7회 (28.6%) · 충돌률 12.0% · 실패 {"departure":14,"redlight":10,"collision":6,"wrongway":1,"stall":3,"offroad":3,"turnmiss":2}
+[918s]    L1: 완주 50/50 (100.0%) · 평균 693m · 차선 11.1cm · 신호위반 0/0교차 (0.0%) · 회전위반 0/0회 (0.0%) · 충돌률 0.0% · 실패 {}
+[925s]    L2: 완주 37/50 (74.0%) · 평균 609m · 차선 17.0cm · 신호위반 0/0교차 (0.0%) · 회전위반 0/0회 (0.0%) · 충돌률 8.0% · 실패 {"collision":4,"departure":8,"offroad":1}
+[925s] 5) 통과 기준 L3 완주 ≥ 80.0% · L1/L2 퇴보 ≤ 2시드 → 미통과
+[925s] 내보내기 public/models/ppo-l3-candidate.json (85 KB) · 텐서 59

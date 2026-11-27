@@ -256,7 +256,7 @@ export const CONFIG = {
 
   // --------------------------------------------- 자가진화 엔진 (OpenAI-ES) ----
   //  engine: 'evo' = 자가진화 AI (보상만으로 진화, 기본), 'bc' = 기존 모방학습 (BC/DAgger)
-  engine: 'evo',
+  engine: 'ppo',   // 'ppo' = V3 PPO (물리 센서, 기본: 챔피언 관전·평가)
   evo: {
     // v2: 4단계 커리큘럼 (src/ai/scenarios.js의 STAGES에 단계별 환경·채점·졸업 기준)
     population: 24,          // 세대당 개체 수 N = 대칭 쌍 12개 (+ε 12, −ε 12)

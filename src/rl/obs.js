@@ -23,7 +23,7 @@ export class ObservationBuilder {
   frame(world, ego, nav, prev, dtS, radar = null) {
     const f = new Float32Array(FRAME_N), S = CONFIG.sensors, rng = this.rng;
     // 거리 LiDAR: 28빔을 12구역으로
-    const lid = this.sensors.lidar(world, ego), R = lid.ranges, per = R.length / 12;
+    const lid = (this.lastLidar = this.sensors.lidar(world, ego)), R = lid.ranges, per = R.length / 12;
     for (let k = 0; k < 12; k++) { let m = Infinity; for (let i = Math.floor(k * per); i < Math.floor((k + 1) * per); i++) m = Math.min(m, R[i]); f[k] = m / S.lidar.maxRange; }
     // 노면 반사율: 차 앞 지점들의 노면 반사율 (차체 좌표 → 월드)
     const c = Math.cos(ego.h), s = Math.sin(ego.h), net = world.network;
@@ -44,7 +44,7 @@ export class ObservationBuilder {
     const L = lightSensor(world, ego, rng, { ambient: this.ambient });
     f[28] = L[0]; f[29] = L[1]; f[30] = L[2];
     // Radar 가까운 목표 2개
-    const rad = radar || this.sensors.radar(world, ego, dtS), half = (S.radar.fovDeg * Math.PI) / 360;
+    const rad = (this.lastRadar = radar || this.sensors.radar(world, ego, dtS)), half = (S.radar.fovDeg * Math.PI) / 360;
     for (let k = 0; k < 2; k++) {
       const t = rad.targets[k], b = 31 + k * 3;
       if (t) { f[b] = t.dist / S.radar.range; f[b + 1] = t.bearing / half; f[b + 2] = Math.max(-1.5, Math.min(1.5, t.vr / 15)); }

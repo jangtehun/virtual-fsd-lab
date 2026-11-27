@@ -39,6 +39,7 @@ async function boot() {
   function governor(now) {
     gov.frames++;
     if (now - gov.t0 < 1000) return;
+    if (lab.world.time < gov.sim0) { gov.t0 = now; gov.sim0 = lab.world.time; gov.frames = 0; return; }   // 관전 월드 교체 직후
     const wall = (now - gov.t0) / 1000;
     const running = !lab.paused && !lab.blocking;
     gov.speed = (lab.world.time - gov.sim0) / wall;
@@ -79,12 +80,17 @@ async function boot() {
     // 메인 화면 동기화 (월드 복원 시 객체가 바뀌므로 lab.world 사용)
     view.world = lab.world;
     view.sync(lab.world);
+    if ((lab.mode === 'ppowatch' || lab.mode === 'evotrack') && lab.timeScale > 1) view.snapCamera();   // 고배속 관전: 추적 카메라가 뒤처지지 않게
     view.updateCamera(lab.world, dt);
     const ego = lab.world.ego;
     view.setPredictedPath(lab.predictedPath(), ego.driver === 'ai' ? 0x2f7bff : 0x3aa0ff);
     view.setLidar(ego, lab.lastObs ? lab.lastObs.lidar : null);
     if (lab.mode === 'evotrack') { view.setDestination(null); view.setRoute([]); }   // 코스 관전: 도시 내비 경로 없음
-    else {
+    else if (lab.mode === 'ppowatch') {   // PPO 관전: 관전 환경의 내비 (코스 레벨은 없음)
+      const nv = lab.ppoWatch && lab.ppoWatch.env.nav;
+      view.setDestination(nv ? nv.destPoint(lab.world) : null);
+      if (now - (lab._routeVizT || 0) > 250) { lab._routeVizT = now; view.setRoute(nv ? nv.routePolyline(lab.world) : []); }
+    } else {
       view.setDestination(lab.nav.destPoint(lab.world));
       if (now - (lab._routeVizT || 0) > 250) { lab._routeVizT = now; view.setRoute(lab.nav.routePolyline(lab.world)); }
     }

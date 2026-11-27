@@ -11,9 +11,20 @@
     <header id="toolbar">
       <div class="brand"><span class="dot"></span>Virtual FSD Lab<small>가상 자율주행 연구소</small></div>
       <select id="engineSel" title="AI 엔진 선택 (기존 모방학습 코드는 그대로 보존)">
+        <option value="ppo">V3 PPO (물리 센서)</option>
         <option value="evo">자가진화 AI (RL/ES)</option>
         <option value="bc">기존 모방학습 (BC)</option>
       </select>
+      <div class="btn-group" id="ppoButtons">
+        <select id="ppoModel" title="관전·평가할 PPO 정책 파일 (public/models)">
+          <option value="champion">PPO 챔피언</option>
+          <option value="l3">L3 후보 (기준 미달)</option>
+        </select>
+        <button data-ppo="1" class="primary" title="L1 완만한 코스 차선 유지 · 처음 보는 블라인드 시드">L1 관전</button>
+        <button data-ppo="2" class="primary" title="L2 앞차 추종·추월 · 처음 보는 블라인드 시드">L2 관전</button>
+        <button data-ppo="3" class="primary" title="L3 도시 신호·회전 · 처음 보는 블라인드 시드">L3 관전</button>
+        <button data-ppo="eval" class="accent" title="브라우저에서 L1~L3 블라인드 50시드 결정론 평가 (교관·전문가 OFF)">블라인드 평가</button>
+      </div>
       <div class="btn-group" id="evoButtons">
         <button data-act="expert" title="전문가 정책이 실험용 차량을 운전 (관전용)">전문가 시범 주행</button>
         <button data-evo="toggle" class="accent" title="3D 화면을 끄고 개체 평가를 최고 속도로 실행 (OpenAI-ES)">진화 시작</button>
@@ -130,6 +141,7 @@
 
     <section id="bottom">
       <nav id="tabs">
+        <button data-tab="ppo" class="ppo-only">V3 PPO</button>
         <button data-tab="evo" class="evo-only">자가진화</button>
         <button data-tab="train" class="on">학습</button>
         <button data-tab="records">성장 기록</button>
@@ -138,6 +150,16 @@
         <button data-tab="settings">설정</button>
         <button data-tab="log">로그</button>
       </nav>
+      <div class="tab" id="tab-ppo">
+        <div class="grid2">
+          <div>
+            <h4>AI가 지금 받는 관측 (최신 프레임 45차원 · 물리 센서만)</h4>
+            <canvas id="ppoObsCanvas" width="560" height="200" role="img" aria-label="PPO 정책 관측: 거리 LiDAR 12구역, 노면 반사율 16칸, 신호 조도 RGB, 레이더, 자차, 내비"></canvas>
+            <div id="ppoAct" class="hint" style="text-align:left"></div>
+          </div>
+          <div id="ppoInfo"></div>
+        </div>
+      </div>
       <div class="tab" id="tab-evo">
         <div class="grid2">
           <div>

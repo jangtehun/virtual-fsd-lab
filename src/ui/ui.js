@@ -19,6 +19,7 @@ import { drawCamera, drawLidar, drawRadar, drawSpeed, drawWheel, drawLoss, drawG
 import { brainToJSON, brainFromJSON, paramCount, downsampleCamera, EVO_CAM, EVO_CAM_N } from '../ai/evoBrain.js';
 import { DEATH_LABEL } from '../ai/evoTrainer.js';
 import { STAGES, MAX_STAGE, stageLabel } from '../ai/scenarios.js';
+import { bindPPO, renderPPO } from './ppoPanel.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtM = (m) => (m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(0) + ' m');
@@ -36,7 +37,7 @@ export class UI {
   constructor(lab) {
     this.lab = lab;
     this.ctx = {};
-    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas', 'evoCanvas']) this.ctx[id] = $(id).getContext('2d');
+    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas', 'evoCanvas', 'ppoObsCanvas']) this.ctx[id] = $(id).getContext('2d');
     this.labels = [];
     this.lastSlow = 0;
     this.lastSensor = 0;
@@ -44,7 +45,9 @@ export class UI {
     this._bindTabs();
     this._buildSettings();
     this._bindEvo();
+    bindPPO(this);
     if (lab.engine === 'evo') this.showTab('evo');
+    if (lab.engine === 'ppo') this.showTab('ppo');
     lab.onNotify = (msg, kind) => this.toast(msg, kind);
     lab.onIncident = () => { this._renderIncidents(); };
   }
@@ -106,11 +109,12 @@ export class UI {
     const applyEngine = () => {
       document.body.classList.toggle('engine-evo', lab.engine === 'evo');
       document.body.classList.toggle('engine-bc', lab.engine === 'bc');
+      document.body.classList.toggle('engine-ppo', lab.engine === 'ppo');
       $('engineSel').value = lab.engine;
     };
     $('engineSel').addEventListener('change', (e) => {
       lab.setEngine(e.target.value); applyEngine();
-      this.showTab(lab.engine === 'evo' ? 'evo' : 'train');
+      this.showTab(lab.engine === 'evo' ? 'evo' : lab.engine === 'ppo' ? 'ppo' : 'train');
     });
     applyEngine();
     lab.evo.onUpdate = () => { this._evoDirty = true; };
@@ -239,6 +243,7 @@ export class UI {
     if (name === 'records') this._renderRecords();
     if (name === 'log') this._renderLog();
     if (name === 'evo') this._renderEvo();
+    if (name === 'ppo') renderPPO(this);
   }
 
   _buildSettings() {
@@ -283,8 +288,20 @@ export class UI {
   update(now) {
     const lab = this.lab, world = lab.world, ego = world.ego, obs = lab.lastObs;
     // 1단계 코스 관전: 도시 주행의 센서 오버레이(레이더 거리 라벨)가 남지 않게 숨김
-    if (lab.mode === 'evotrack' && !this._trackHid) { this._trackHid = true; this.labels.forEach((d) => { d.style.display = 'none'; }); }
-    else if (lab.mode !== 'evotrack') this._trackHid = false;
+    const hideLbl = lab.mode === 'evotrack' || lab.mode === 'ppowatch';
+    if (hideLbl && !this._trackHid) { this._trackHid = true; this.labels.forEach((d) => { d.style.display = 'none'; }); }
+    else if (!hideLbl) this._trackHid = false;
+    // PPO 관전: 정책 환경의 실제 센서 (카메라 없음 — 정책은 카메라를 쓰지 않는다)
+    if (lab.mode === 'ppowatch' && lab.ppoWatch && now - this.lastSensor > CONFIG.ui.sensorPanelMs) {
+      this.lastSensor = now;
+      const B = lab.ppoWatch.env.obsB, e = lab.ppoWatch.env;
+      if (B.lastLidar) drawLidar(this.ctx.lidarCanvas, B.lastLidar.ranges, e.sensors.lidarAngles, CONFIG.sensors.lidar.maxRange);
+      if (B.lastRadar) drawRadar(this.ctx.radarCanvas, B.lastRadar.targets, CONFIG.sensors.radar.range, CONFIG.sensors.radar.fovDeg);
+      drawSpeed(this.ctx.speedCanvas, ego.v * 3.6, null);
+      drawWheel(this.ctx.wheelCanvas, ego.steerAngle);
+      $('thrBar').style.width = ego.controls.throttle * 100 + '%';
+      $('brkBar').style.width = ego.controls.brake * 100 + '%';
+    }
     // 센서 패널 (약 15fps)
     if (now - this.lastSensor > CONFIG.ui.sensorPanelMs && obs) {
       this.lastSensor = now;
@@ -346,7 +363,7 @@ export class UI {
     $('recBadge').textContent = lab.mode === 'collect' ? '● REC 전문가 데이터' : lab.mode === 'dagger' ? `● REC DAgger 교정 ${lab.daggerAdded}` : lab.mode === 'replay' ? '● REC 재연 시범' : '';
     const db = $('driverBadge');
     db.className = ego.driver === 'ai' || ego.driver === 'evo' ? 'ai' : 'expert';
-    db.textContent = lab.mode === 'evotrack' ? '조종: 1단계 챔피언 (세대 730)' : ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : ego.driver === 'evo' ? `조종: 자가진화 챔피언 (세대 ${lab.evo.champion ? lab.evo.champion.gen : '-'})` : '조종: 전문가';
+    db.textContent = lab.mode === 'ppowatch' && lab.ppoWatch ? `조종: ${lab.ppoWatch.model.label} (물리 센서 · μ)` : lab.mode === 'evotrack' ? '조종: 1단계 챔피언 (세대 730)' : ego.driver === 'ai' ? `조종: 신경망 ${lab.aiLabel}` : ego.driver === 'evo' ? `조종: 자가진화 챔피언 (세대 ${lab.evo.champion ? lab.evo.champion.gen : '-'})` : '조종: 전문가';
     const busy = lab.busy || (lab.loop ? 'loop' : null);
     $('busyBadge').classList.toggle('hidden', !busy && !lab.loop);
     $('busyBadge').textContent = lab.loop ? `자동 성장 루프 · ${lab.loop.phase}` : lab.busy === 'finetune' ? '전문가 피드백 반영 학습 중…' : lab.busy === 'train-ai' ? 'AI 학습 중 (시뮬레이션 일시정지)' : lab.busy === 'train-npc' ? 'NPC 학습 중 (시뮬레이션 일시정지)' : '';
@@ -469,6 +486,7 @@ export class UI {
     set('pause', lab.paused, lab.paused ? '재개' : '일시정지');
     $('setNPC').value = lab.npcCtl.active ? 'model' : 'expert';
 
+    if (this.tab === 'ppo') { this._ppoDirty = false; renderPPO(this); }
     if (this.tab === 'evo' || this._evoDirty) { this._evoDirty = false; if (this.tab === 'evo') this._renderEvo(); }
     if (this.tab === undefined || this.tab === 'train') this._renderTrain();
     if (this.tab === 'records') this._renderRecords();

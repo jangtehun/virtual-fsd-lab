@@ -63,7 +63,10 @@ function applyClipped(opt, grads, maxNorm) {
 export class ActorCritic {
   constructor(obsN, actN, opts = {}) {
     this.obsN = obsN; this.actN = actN;
-    this.actor = mlp(obsN, actN, 'actor'); this.critic = mlp(obsN, 1, 'critic');
+    // 비대칭 Actor-Critic: Critic만 특권 상태(privN차원)를 추가로 받는다. Actor 입력은 언제나 obsN(물리 센서)뿐
+    this.privN = opts.privN ?? 0;
+    this.actor = mlp(obsN, actN, 'actor'); this.critic = mlp(obsN + this.privN, 1, 'critic');
+    this._cin = new Float32Array(obsN + this.privN);
     this.logStd = tf.variable(tf.fill([actN], opts.logStd0 ?? -1.2), true, 'logStd');
     this.optA = tf.train.adam(opts.lrActor ?? 1e-4); this.optC = tf.train.adam(opts.lrCritic ?? 1e-3); this.optBC = tf.train.adam(opts.lrBC ?? 1e-3);
     this.sync();
@@ -72,6 +75,19 @@ export class ActorCritic {
   cVars() { return this.critic.trainableWeights.map((w) => w.val); }
   // 학습 후 JS 추론용 가중치 갱신
   sync() { this.pi = new JSPolicy(denseLayers(this.actor)); this.vf = new JSPolicy(denseLayers(this.critic)); this.logStdArr = this.logStd.dataSync().slice(); }
+  // 가치 추정 (학습 전용). priv는 privN > 0일 때만 사용
+  value(obs, priv = null) {
+    if (!this.privN) return this.vf.forward(obs)[0];
+    this._cin.set(obs, 0); this._cin.set(priv, this.obsN);
+    return this.vf.forward(this._cin)[0];
+  }
+  // 내보낸 Actor(JSON)에서 이어 학습
+  loadActor(o) {
+    const ws = o.layers.flatMap((l) => [tf.tensor2d(unb64(l.W), [l.in, l.out]), tf.tensor1d(unb64(l.b))]);
+    this.actor.setWeights(ws); ws.forEach((t) => t.dispose());
+    this.logStd.assign(tf.tensor1d(Float32Array.from(o.logStd)));
+    this.sync();
+  }
 
   // BC 사전학습: 관측(정규화) → 전문가 행동, MSE
   bcFit(obs, act, { epochs = 20, batch = 256, onEpoch } = {}) {
@@ -99,22 +115,24 @@ export class ActorCritic {
 
   // PPO 업데이트. buf: { obs, act, logp, adv, ret, muRef, n }, bc: { obs, act, n } (교관 샘플) | null
   update(buf, { epochs = 6, batch = 256, clip = 0.2, critOnly = false, klBeta = 0, logStdRef = -1.2, bcBeta = 0, bc = null, targetKL = 0.02 } = {}) {
-    const N = buf.n, O = this.obsN, A = this.actN, idx = Array.from({ length: N }, (_, i) => i);
+    const N = buf.n, O = this.obsN, A = this.actN, P = this.privN, idx = Array.from({ length: N }, (_, i) => i);
     let stats = { pg: 0, vf: 0, kl: 0, ent: 0, nb: 0, approxKL: 0, stopped: false };
     for (let e = 0; e < epochs && !stats.stopped; e++) {
       for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
       let epochKL = 0, nbE = 0;
       for (let b = 0; b + batch <= N; b += batch) {
-        const xo = new Float32Array(batch * O), xa = new Float32Array(batch * A), xl = new Float32Array(batch), xadv = new Float32Array(batch), xret = new Float32Array(batch), xmu = new Float32Array(batch * A);
+        const xo = new Float32Array(batch * O), xa = new Float32Array(batch * A), xl = new Float32Array(batch), xadv = new Float32Array(batch), xret = new Float32Array(batch), xmu = new Float32Array(batch * A), xp = P ? new Float32Array(batch * P) : null;
         for (let k = 0; k < batch; k++) {
           const r = idx[b + k];
           xo.set(buf.obs.subarray(r * O, (r + 1) * O), k * O); xa.set(buf.act.subarray(r * A, (r + 1) * A), k * A); xmu.set(buf.muRef.subarray(r * A, (r + 1) * A), k * A);
           xl[k] = buf.logp[r]; xadv[k] = buf.adv[r]; xret[k] = buf.ret[r];
+          if (P) xp.set(buf.priv.subarray(r * P, (r + 1) * P), k * P);
         }
         const out = tf.tidy(() => {
           const X = tf.tensor2d(xo, [batch, O]), Ac = tf.tensor2d(xa, [batch, A]), Lp0 = tf.tensor1d(xl), Adv = tf.tensor1d(xadv), Ret = tf.tensor1d(xret), MuR = tf.tensor2d(xmu, [batch, A]);
-          // Critic
-          const cg = tf.variableGrads(() => tf.mean(tf.square(tf.sub(tf.squeeze(this.critic.apply(X), [1]), Ret))), this.cVars());
+          // Critic (비대칭: 관측 + 특권 상태). 특권 상태는 여기서만 쓰이고 Actor 그래프에는 들어가지 않는다
+          const Xc = P ? tf.concat([X, tf.tensor2d(xp, [batch, P])], 1) : X;
+          const cg = tf.variableGrads(() => tf.mean(tf.square(tf.sub(tf.squeeze(this.critic.apply(Xc), [1]), Ret))), this.cVars());
           applyClipped(this.optC, cg.grads, 0.5);
           if (critOnly) return { vf: cg.value.dataSync()[0], pg: 0, kl: 0, ak: 0 };
           // Actor: 클리핑 대리 손실 + KL 앵커(BC 정책) + 교관 샘플 BC 보조 손실
@@ -175,7 +193,12 @@ export function computeGAE({ rew, val, nextVal, done, trunc, n }, gamma = 0.99, 
   return { adv, ret };
 }
 
-export function b64(f32) { return typeof Buffer !== 'undefined' ? Buffer.from(f32.buffer, f32.byteOffset, f32.byteLength).toString('base64') : btoa(String.fromCharCode(...new Uint8Array(f32.buffer))); }
+export function b64(f32) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(f32.buffer, f32.byteOffset, f32.byteLength).toString('base64');
+  const u8 = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength); let bin = '';
+  for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192));
+  return btoa(bin);
+}
 export function unb64(s) {
   if (typeof Buffer !== 'undefined') { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
   const bin = atob(s), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Float32Array(u8.buffer);

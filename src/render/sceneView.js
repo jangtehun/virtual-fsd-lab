@@ -462,6 +462,9 @@ export class SceneView {
     strip(edge, edge + 1.5, 0.12, COLORS.sidewalk); strip(-edge - 1.5, -edge, 0.12, COLORS.sidewalk);   // 연석·보도 (LiDAR가 보는 경계)
     strip(-0.28, -0.12, 0.045, COLORS.yellow, null, true); strip(0.12, 0.28, 0.045, COLORS.yellow, null, true);   // 중앙선
     strip(half - 0.15, half, 0.045, COLORS.white, null, true); strip(-half, -half + 0.15, 0.045, COLORS.white, null, true);
+    // 다차선 코스: 흰 점선 (3m 칠 · 6m 빔, 노면 반사율 모델과 같은 형상)
+    const W = CONFIG.road.laneWidth, nL = net.lanes ?? 1, dash = (s) => ((s % 9) + 9) % 9 < 3;
+    for (let k = 1; k < nL; k++) for (const sg of [-1, 1]) strip(sg * k * W - 0.07, sg * k * W + 0.07, 0.045, COLORS.white, dash, true);
     this.scene.add(g);
     this.trackGroup = g;
   }

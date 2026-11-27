@@ -1,6 +1,6 @@
 // V3 PPO 단위 테스트: node tests/rl-unit.mjs
 import * as tf from '@tensorflow/tfjs';
-import { DrivingEnv } from '../src/rl/env.js';
+import { DrivingEnv, PRIV_N } from '../src/rl/env.js';
 import { OBS_N, OBS_SEG } from '../src/rl/obs.js';
 import { ActorCritic, computeGAE, policyFromJSON } from '../src/rl/ppo.js';
 
@@ -68,6 +68,23 @@ for (const lv of [1, 3]) {
   ac.update(buf, { epochs: 1, critOnly: true });
   ok(tf.memory().numTensors === before, `업데이트 후 텐서 누수 없음 (${before} → ${tf.memory().numTensors})`);
   // 로그 확률: 평균에서의 값 = -Σ(logσ + ½log2π)
+  ac.dispose();
+}
+
+// 6) 비대칭 Critic: Critic만 특권 상태를 받고, Actor 입력·내보낸 파일은 관측 135차원뿐
+{
+  const ac = new ActorCritic(OBS_N, 2, { privN: PRIV_N });
+  ok(ac.actor.inputs[0].shape[1] === OBS_N && ac.critic.inputs[0].shape[1] === OBS_N + PRIV_N, `Actor 입력 ${OBS_N} · Critic 입력 ${OBS_N + PRIV_N}`);
+  const ex = ac.exportActor();
+  ok(ex.layers[0].in === OBS_N && !('critic' in ex), '내보낸 Actor는 관측 135차원만 받고 Critic 미포함');
+  const e = new DrivingEnv(); e.reset(3, 3); const pv = e.privileged();
+  ok(pv.length === PRIV_N && pv.every(Number.isFinite), '특권 상태 9차원 유한값');
+  const x = new Float32Array(OBS_N).fill(0.1), cin = new Float32Array(OBS_N + PRIV_N); cin.set(x); cin.set(pv, OBS_N);
+  const tv = tf.tidy(() => ac.critic.apply(tf.tensor2d(cin, [1, OBS_N + PRIV_N])).dataSync()[0]);
+  ok(Math.abs(tv - ac.value(x, pv)) < 1e-5, 'JS 가치 추정 = TF (관측+특권 결합)');
+  const N = 512, buf = { obs: new Float32Array(N * OBS_N).map(Math.random), priv: new Float32Array(N * PRIV_N).map(Math.random), act: new Float32Array(N * 2), muRef: new Float32Array(N * 2), logp: new Float32Array(N).fill(-1), adv: new Float32Array(N).map(() => Math.random() - 0.5), ret: new Float32Array(N).map(Math.random), n: N };
+  ac.update(buf, { epochs: 1 }); const b0 = tf.memory().numTensors; ac.update(buf, { epochs: 2, klBeta: 0.1 });
+  ok(tf.memory().numTensors === b0, '비대칭 업데이트 텐서 누수 없음');
   ac.dispose();
 }
 

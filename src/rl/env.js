@@ -16,7 +16,7 @@ import { RNG, wrapAngle, clamp } from '../util/math.js';
 import { getTrack, placeCar, makeStageWorld, laneErrorNearest, laneIndexNearest } from '../ai/scenarios.js';
 import { ObservationBuilder, OBS_N } from './obs.js';
 
-export const ACT_N = 2, ACCEL_SCALE = 7;
+export const ACT_N = 2, ACCEL_SCALE = 7, PRIV_N = 9;
 export const V_CAP = 12, FAIL_PEN = 10;   // 보상: 진행 거리는 12m/s까지만 인정 (과속으로 점수 벌기 방지) · 실패 −10
 const DEG = Math.PI / 180;
 
@@ -24,8 +24,8 @@ const DEG = Math.PI / 180;
 export const LEVELS = {
   1: { name: 'L1 · 완만한 코스 차선 유지', world: 'track', minR: 60, lanes: 2, npc: 0, seconds: 60, departSec: 0.3 },
   2: { name: 'L2 · 앞차 추종·추월', world: 'track', minR: 60, lanes: 2, npc: 8, seconds: 60, departSec: 1.5 },
-  3: { name: 'L3 · 도시 신호·회전', world: 'city', stage: 3, seconds: 60, departSec: 1.5 },
-  4: { name: 'L4 · 끼어들기·딜레마 존·고장 차량', world: 'city', stage: 5, seconds: 60, departSec: 1.5 },
+  3: { name: 'L3 · 도시 신호·회전', world: 'city', stage: 3, seconds: 60, departSec: 1.5, turnStrict: true },
+  4: { name: 'L4 · 끼어들기·딜레마 존·고장 차량', world: 'city', stage: 5, seconds: 60, departSec: 1.5, turnStrict: true },
 };
 
 // 연속 행동 → 차량 제어
@@ -78,8 +78,8 @@ export class DrivingEnv {
     this.obsB = new ObservationBuilder(this.sensors, this.rng);
     this.obsB.reset({ roadGain: this.rng.range(0.85, 1.15), ambient: this.rng.range(0.02, 0.1) });
     this.prev = { steer: 0, accel: 0 };
-    this.t = 0; this.departT = 0; this.wrongT = 0; this.stallT = 0;
-    this.stats = { dist: 0, laneAbs: 0, laneN: 0, interventions: 0, decisions: 0 };
+    this.t = 0; this.departT = 0; this.wrongT = 0; this.stallT = 0; this.lcActive = false; this._lane = undefined; this._sig = null;
+    this.stats = { dist: 0, laneAbs: 0, laneN: 0, interventions: 0, decisions: 0, turns: 0, turnMiss: 0, signals: 0 };
     this.obs = this._observe();
     return this.obs;
   }
@@ -98,6 +98,31 @@ export class DrivingEnv {
   expertAct() {
     const a = expertAction(this.world, this.ego);
     return [a.steer, pedalsToAccelNorm(a.throttle, a.brake, this.ego.v)];
+  }
+
+  /**
+   * 특권 상태 (비대칭 Critic 전용, PRIV_N = 9). 학습 중 가치 추정에만 쓰이며 Actor 관측·내보낸 정책에는 절대 들어가지 않는다.
+   *  [0] 부호 있는 차선 오차/1.75  [1] 진행 방향 오차/45°  [2..4] 다음 신호 적·황·녹 원-핫  [5] 정지선 거리/100
+   *  [6] 앞 장애물 TTC/10  [7] 앞 장애물 간격/60  [8] 지시 차선 ≠ 현재 차선
+   */
+  privileged(out = new Float32Array(PRIV_N)) {
+    const w = this.world, ego = this.ego, net = w.network;
+    out.fill(0);
+    if (!net.isConnector(ego.route.path)) {
+      out[0] = clamp(laneErrorNearest(w, ego) / 1.75, -1.5, 1.5);
+      const p = net.path(ego.route.path).pointAt(ego.s), tg = ego.route.dir < 0 ? p.heading + Math.PI : p.heading;
+      out[1] = clamp(wrapAngle(ego.h - tg) / (45 * DEG), -2, 2);
+      out[8] = ego.route.lane !== laneIndexNearest(w, ego) ? 1 : 0;
+      const ns = this.nav ? nextSignal(w, ego) : null;
+      if (ns) { out[2 + ['red', 'yellow', 'green'].indexOf(ns.state)] = 1; out[5] = clamp(ns.stopDist / 100, -0.1, 1); } else out[5] = 1;
+    } else out[5] = 1;
+    let ttc = 10, gap = 60;
+    for (const o of scanObstacles(w, ego, 60)) {
+      if (o.kind === 'cap' || o.kind === 'yield' || o.kind === 'light') continue;
+      gap = Math.min(gap, o.gap); const cl = ego.v - (o.v || 0); if (cl > 0.1) ttc = Math.min(ttc, o.gap / cl);
+    }
+    out[6] = Math.max(0, ttc) / 10; out[7] = Math.max(0, gap) / 60;
+    return out;
   }
 
   // 교관 개입 조건 (κ가 작을수록 늦게 개입, 0이면 끔)
@@ -162,26 +187,36 @@ export class DrivingEnv {
       if (ego.v > 1 && !net.isConnector(ego.route.path)) { this.stats.laneAbs += e; this.stats.laneN++; }
       for (const ev of w.events) {
         if (ev.car !== ego) continue;
-        if (ev.type === 'collision') reason = ev.kind === 'offroad' || ev.kind === 'missedturn' ? 'offroad' : 'collision';
+        if (ev.type === 'collision') { reason = ev.kind === 'missedturn' ? 'turnmiss' : ev.kind === 'offroad' ? 'offroad' : 'collision'; if (reason === 'turnmiss') this.stats.turnMiss++; }
+        else if (ev.type === 'turnDone') this.stats.turns++;
         else if (ev.type === 'centerline') reason = 'wrongway';
         else if (ev.type === 'redlight') reason = 'redlight';
-        else if (ev.type === 'turnAbort') { if (this.nav) this.nav.newTrip(w, ego); }
+        else if (ev.type === 'turnAbort') {
+          // 지시된 회전을 놓침 (회전 차선에 들어가지 않음). 정지 장애물로 차선이 막힌 경우는 면제
+          if (L.turnStrict && !this._blockedNear()) { reason = 'turnmiss'; this.stats.turnMiss++; }
+          else if (this.nav) this.nav.newTrip(w, ego);
+        }
       }
+      // 신호 교차로 통과 횟수 (정지선을 넘는 순간, 신호 위반율의 분모)
+      if (this.nav) { const ns = nextSignal(w, ego); if (ns && this._sig && this._sig.id === ns.inter.id && this._sig.d > 0 && ns.stopDist <= 0) this.stats.signals++; this._sig = ns ? { id: ns.inter.id, d: ns.stopDist } : null; }
       if (reason) break;
       this.departT = e > 0.75 && !net.isConnector(ego.route.path) && ego.v >= 1 ? this.departT + dt : 0;
-      // 유예: 내비 지시 차선 변경 중 3초, 정지 장애물 우회 중 6초 (도시 레벨)
+      // 유예(도시 레벨, 채점 전용): 내비가 지시한 차선 변경 중(지시 차선 ≠ 현재 차선, 또는 변경 진행 중) 5초, 정지 장애물 우회 중 6초
       let allow = L.departSec;
-      if (this.nav && this.departT > allow) {
-        if (this._lane !== undefined && ego.route.lane !== this._lane) this.lcActive = true;
-        if (this.lcActive && e < 0.3 && ego.route.lane === laneIndexNearest(w, ego)) this.lcActive = false;
-        if (this.lcActive || ego.lcDir !== 0 || ego.route.lane !== laneIndexNearest(w, ego)) allow = 3;
-        if (this._blockedNear()) allow = 6;
+      if (this.nav) {
+        // 변경 상태는 매 스텝 추적하고, 새 차선 중앙 0.3m 안에 안착하면 해제
+        const nearL = net.isConnector(ego.route.path) ? ego.route.lane : laneIndexNearest(w, ego);
+        if ((this._lane !== undefined && ego.route.lane !== this._lane) || ego.lcDir !== 0) this.lcActive = true;
+        else if (this.lcActive && e < 0.3 && ego.route.lane === nearL) this.lcActive = false;
+        if (this.lcActive || ego.route.lane !== nearL) allow = 5;
+        if (allow < 6 && this.departT > allow - 0.5 && this._blockedNear()) allow = 6;
       }
       this._lane = ego.route.lane;
       if (this.departT > allow) { reason = 'departure'; break; }
       this.wrongT = Math.abs(err) > 100 * DEG && ego.v > 0.5 ? this.wrongT + dt : 0;
       if (this.wrongT > 0.5) { reason = 'wrongway'; break; }
-      if (ego.v < 1) { if (k === 0) this._wantsGo = expertAction(w, ego).throttle > 0.15; this.stallT = this._wantsGo ? this.stallT + dt : 0; } else this.stallT = 0;
+      // 정체: 전문가라면 출발했을 상황에서 3초 정지. 단, 적·황색 신호 정지선 12m 안에서 멈춘 것은 정체가 아니다 (정지선 앞 여유 정지 허용)
+      if (ego.v < 1) { if (k === 0) { const ns = this.nav ? nextSignal(w, ego) : null; this._wantsGo = expertAction(w, ego).throttle > 0.15 && !(ns && ns.state !== 'green' && ns.stopDist > -1 && ns.stopDist < 12); } this.stallT = this._wantsGo ? this.stallT + dt : 0; } else this.stallT = 0;
       if (this.stallT > 3) { reason = 'stall'; break; }
       if (this.nav && this.nav.update(w, ego)) this.nav.newTrip(w, ego);
     }
@@ -201,7 +236,6 @@ export class DrivingEnv {
     return false;
   }
 
-  summary() { const s = this.stats; return { dist: s.dist, time: this.t, laneErr: s.laneN ? s.laneAbs / s.laneN : null, interventions: s.interventions }; }
+  summary() { const s = this.stats; return { dist: s.dist, time: this.t, laneErr: s.laneN ? s.laneAbs / s.laneN : null, interventions: s.interventions, turns: s.turns, turnMiss: s.turnMiss, signals: s.signals }; }
 }
 export { OBS_N };
-void nextSignal;

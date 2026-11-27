@@ -39,6 +39,8 @@ import { hybridSteer, newLateralState, turnBlend } from './lateralController.js'
 const AI_MODES = new Set(['auto', 'dagger', 'bench']);
 
 // 멀티태스크 출력 [3..9] → AI 내부 인식 상태
+import { loadPPOModel, PPOWatch, PPOEvaluator, PPO_MODELS } from '../rl/ppoWatch.js';
+
 export function decodePerception(out) {
   if (!out || out.length < AI_OUT_N) return null;
   const light = out.slice(6, 10);
@@ -49,7 +51,7 @@ export function decodePerception(out) {
 export const MODE_LABEL = {
   idle: '대기', expert: '전문가 시범 주행', collect: '전문가 데이터 수집', auto: '자율주행 (AI 단독)',
   dagger: 'DAgger 반복 학습 주행', replay: '사고 재연 · 전문가 시범', bench: '벤치마크 평가',
-  evowatch: '자가진화 챔피언 주행', evolve: '자가진화 진행 중', evotrack: '1단계 코스 관전 (챔피언 세대 730)',
+  evowatch: '자가진화 챔피언 주행', evolve: '자가진화 진행 중', evotrack: '1단계 코스 관전 (챔피언 세대 730)', ppowatch: 'V3 PPO 정책 관전 (물리 센서만)',
 };
 
 // 벤치마크 집계 (tests/rebench·BC 4단계 기준선과 같은 정의): 사건 = 충돌 + 신호 위반 + 도로 이탈 + 차선 이탈
@@ -147,8 +149,10 @@ export class Lab {
     if (engine === this.engine) return;
     if (engine === 'bc' && this.evo.running) this.evo.pause();
     if (this.mode === 'evowatch' || this.mode === 'evolve' || (engine === 'evo' && (AI_MODES.has(this.mode) || this.mode === 'collect' || this.mode === 'replay'))) this.setMode('expert');
+    if (engine !== 'ppo' && this.mode === 'ppowatch') this.setMode('expert');
+    if (engine !== 'ppo' && this.ppoEval && this.ppoEval.running) this.ppoEval.cancel = true;
     this.engine = CONFIG.engine = engine;
-    this.notify(`엔진: ${engine === 'evo' ? '자가진화 AI (RL/ES)' : '기존 모방학습 (BC)'}`);
+    this.notify(`엔진: ${{ evo: '자가진화 AI (RL/ES)', bc: '기존 모방학습 (BC)', ppo: 'V3 PPO (물리 센서 · BC + PPO)' }[engine]}`);
   }
   // 진화 시작/재개: 메인 시뮬레이션은 멈춤 (전역 센서 난수열을 진화 에피소드가 독점 → 같은 시드 = 같은 노이즈)
   startEvolution() {
@@ -169,6 +173,39 @@ export class Lab {
     this.evo.seedStage(2, params, '1단계 챔피언 세대 730');
     return true;
   }
+  // ------------------------------------------------ V3 PPO 관전·평가 ----
+  //  챔피언(또는 후보) Actor만 불러와 처음 보는 블라인드 시드(900000~)에서 운전. 교관·전문가 조종 없음.
+  async ppoModel(key = 'champion') {
+    this._ppoModels = this._ppoModels || {};
+    if (!this._ppoModels[key]) this._ppoModels[key] = await loadPPOModel(key);
+    return this._ppoModels[key];
+  }
+  async startPPOWatch(key = 'champion', level = 1) {
+    if (this.evo.running && !this.evo.paused) this.evo.pause();
+    const model = await this.ppoModel(key);
+    if (this.mode !== 'ppowatch' && this.mode !== 'evotrack') this._cityWorld = this.world;
+    if (this.mode === 'evotrack') { this.trackWatch = null; }
+    this.setMode('ppowatch');
+    this.ppoWatch = new PPOWatch(model, level);
+    this._showPPOWorld();
+    return model;
+  }
+  _showPPOWorld() {
+    const W = this.ppoWatch; if (!W) return;
+    this.world = W.world;
+    const net = W.world.network;
+    this.view.setTrackScene(net.intersections.length ? null : net);   // 코스(L1·L2)는 코스 메시, 도시(L3)는 도시 메시
+    this.view.snapCamera && this.view.snapCamera();
+    this.lastObs = null;
+  }
+  async runPPOEval(key = 'champion', levels = [1, 2, 3], n = 50, onProgress) {
+    if (this.ppoEval && this.ppoEval.running) { this.ppoEval.cancel = true; return null; }
+    const model = await this.ppoModel(key);
+    this.ppoEval = new PPOEvaluator(model, levels, n);
+    this.ppoEval.key = key;
+    return this.ppoEval.run(onProgress);
+  }
+
   // ---------------------------------------- 1단계 코스 관전 (공식 챔피언) ----
   //  1단계 공식 챔피언(세대 730)이 '처음 보는' 1차선 급커브 코스(졸업 게이트 시드)에서 운전하는 모습을 3D로 보여 줌.
   //  진화 에피소드와 같은 센서·채점으로 진행하며, 한 코스가 끝나면(60초 완주 또는 이탈) 다음 코스로 넘어간다.
@@ -346,6 +383,7 @@ export class Lab {
       this.respawnEgo(mode === 'collect');
     }
     if (prev === 'evotrack' && mode !== 'evotrack') { this.trackWatch = null; this.view.setTrackScene(null); if (this._cityWorld) { this.world = this._cityWorld; this._cityWorld = null; } this.view.snapCamera && this.view.snapCamera(); }
+    if (prev === 'ppowatch' && mode !== 'ppowatch') { this.ppoWatch = null; this.view.setTrackScene(null); if (this._cityWorld) { this.world = this._cityWorld; this._cityWorld = null; } this.view.snapCamera && this.view.snapCamera(); }
     if (prev === 'evolve' && mode !== 'evolve') { if (this.evo.running && !this.evo.paused) this.evo.pause(); this._wakeLock(false); }
     if (mode === 'dagger') this.daggerAdded = 0;
     this.paused = false;
@@ -381,6 +419,12 @@ export class Lab {
 
   // --------------------------------------------------------- 메인 루프 ----
   frame(realDt) {
+    if (this.mode === 'ppowatch') {   // V3 PPO 관전: 헤드리스 환경(DrivingEnv)의 월드를 그대로 3D로 표시
+      const W = this.ppoWatch;
+      if (W && !this.paused && W.step(realDt, this.timeScale)) this._showPPOWorld();
+      for (let i = this.waiters.length - 1; i >= 0; i--) if (this.waiters[i].pred()) { const w = this.waiters.splice(i, 1)[0]; w.res(); }
+      return;
+    }
     if (this.mode === 'evotrack') {   // 1단계 코스 관전: 메인 시뮬레이션 대신 관전 에피소드 진행
       if (!this.paused) this._stepTrackWatch(realDt);
       for (let i = this.waiters.length - 1; i >= 0; i--) if (this.waiters[i].pred()) { const w = this.waiters.splice(i, 1)[0]; w.res(); }

@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "train:ppo": "node scripts/train-ppo.mjs"
+    "train:ppo": "node scripts/train-ppo.mjs",
+    "train:ppo:l3": "node scripts/train-ppo-l3.mjs"
   },
   "dependencies": {
     "@tensorflow/tfjs": "4.22.0",
