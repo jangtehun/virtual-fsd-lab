@@ -81,7 +81,7 @@ export class DrivingEnv {
     this.obsB.reset({ roadGain: this.rng.range(0.85, 1.15), ambient: this.rng.range(0.02, 0.1) });
     this.prev = { steer: 0, accel: 0 };
     this.t = 0; this.departT = 0; this.wrongT = 0; this.stallT = 0; this.lcActive = false; this._lane = undefined; this._sig = null;
-    this.stats = { dist: 0, laneAbs: 0, laneN: 0, interventions: 0, decisions: 0, turns: 0, turnMiss: 0, signals: 0 };
+    this.stats = { dist: 0, laneAbs: 0, laneN: 0, interventions: 0, decisions: 0, turns: 0, turnMiss: 0, signals: 0, arrivals: 0 };
     this.obs = this._observe();
     return this.obs;
   }
@@ -222,7 +222,7 @@ export class DrivingEnv {
       // 정체: 전문가라면 출발했을 상황에서 3초 정지. 단, 적·황색 신호 정지선 12m 안에서 멈춘 것은 정체가 아니다 (정지선 앞 여유 정지 허용)
       if (ego.v < 1) { if (k === 0) { const ns = this.nav ? nextSignal(w, ego) : null; this._wantsGo = expertAction(w, ego).throttle > 0.15 && !(ns && ns.state !== 'green' && ns.stopDist > -1 && ns.stopDist < 12); } this.stallT = this._wantsGo ? this.stallT + dt : 0; } else this.stallT = 0;
       if (this.stallT > 3) { reason = 'stall'; break; }
-      if (this.nav && this.nav.update(w, ego)) this.nav.newTrip(w, ego);
+      if (this.nav && this.nav.update(w, ego)) { this.stats.arrivals++; this.nav.newTrip(w, ego); }   // 목적지 도달
     }
     this.stats.decisions++;
     return { progress, reason };
@@ -240,6 +240,6 @@ export class DrivingEnv {
     return false;
   }
 
-  summary() { const s = this.stats; return { dist: s.dist, time: this.t, laneErr: s.laneN ? s.laneAbs / s.laneN : null, interventions: s.interventions, turns: s.turns, turnMiss: s.turnMiss, signals: s.signals }; }
+  summary() { const s = this.stats; return { dist: s.dist, time: this.t, laneErr: s.laneN ? s.laneAbs / s.laneN : null, interventions: s.interventions, turns: s.turns, turnMiss: s.turnMiss, signals: s.signals, arrivals: s.arrivals }; }
 }
 export { OBS_N };

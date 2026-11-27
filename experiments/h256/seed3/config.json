@@ -1,0 +1,64 @@
+{
+ "seed": 3,
+ "hid": 256,
+ "bc": 40000,
+ "bcEpochs": 10,
+ "rounds": 3,
+ "roundSteps": 30000,
+ "roundEpochs": 4,
+ "betaStart": 0.5,
+ "mix": [
+  [
+   3,
+   0.7
+  ],
+  [
+   1,
+   0.15
+  ],
+  [
+   2,
+   0.15
+  ]
+ ],
+ "dart": {
+  "steer": 0.08,
+  "accel": 0.15
+ },
+ "ppo": {
+  "updates": 80,
+  "envLevels": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   1,
+   2
+  ],
+  "T": 256,
+  "epochs": 6,
+  "critWarm": 5,
+  "klBeta": 0.1,
+  "logStdRef": -1.6,
+  "gamma": 0.99,
+  "lam": 0.95,
+  "instructor": 0
+ },
+ "trainSeedRange": [
+  1,
+  800000
+ ],
+ "evalSeeds": [
+  900000,
+  900049
+ ],
+ "valSeeds": [
+  500000,
+  500019
+ ],
+ "evalN": 50,
+ "startedAt": "2026-11-27T16:33:17.583Z",
+ "node": "v22.23.5"
+}
