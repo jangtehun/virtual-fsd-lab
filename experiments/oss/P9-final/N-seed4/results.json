@@ -1,0 +1,1013 @@
+{
+ "arm": "N",
+ "seed": 4,
+ "weightDelta": 0.28339348766771194,
+ "curve": [
+  {
+   "u": 0,
+   "rew": 0.0148,
+   "fails": 5,
+   "eps": 5,
+   "vf": 1.643,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 1,
+   "rew": 0.0167,
+   "fails": 6,
+   "eps": 6,
+   "vf": 1.277,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 2,
+   "rew": 0.0345,
+   "fails": 2,
+   "eps": 2,
+   "vf": 0.499,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 3,
+   "rew": 0.0329,
+   "fails": 2,
+   "eps": 3,
+   "vf": 0.55,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 4,
+   "rew": 0.027,
+   "fails": 6,
+   "eps": 7,
+   "vf": 1.561,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 5,
+   "rew": 0.0318,
+   "fails": 3,
+   "eps": 4,
+   "vf": 1.204,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 6,
+   "rew": 0.0164,
+   "fails": 4,
+   "eps": 4,
+   "vf": 1.129,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 7,
+   "rew": -0.0052,
+   "fails": 8,
+   "eps": 9,
+   "vf": 2.287,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 8,
+   "rew": 0.0135,
+   "fails": 4,
+   "eps": 4,
+   "vf": 0.885,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 9,
+   "rew": -0.0004,
+   "fails": 8,
+   "eps": 8,
+   "vf": 1.977,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 10,
+   "rew": 0.0041,
+   "fails": 5,
+   "eps": 6,
+   "vf": 1.113,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 11,
+   "rew": -0.0127,
+   "fails": 8,
+   "eps": 8,
+   "vf": 1.823,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 12,
+   "rew": -0.0009,
+   "fails": 9,
+   "eps": 9,
+   "vf": 1.197,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 13,
+   "rew": 0.0207,
+   "fails": 5,
+   "eps": 5,
+   "vf": 1.018,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 14,
+   "rew": 0.0256,
+   "fails": 2,
+   "eps": 2,
+   "vf": 0.637,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 15,
+   "rew": -0.0002,
+   "fails": 5,
+   "eps": 7,
+   "vf": 1.21,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 16,
+   "rew": 0.002,
+   "fails": 7,
+   "eps": 8,
+   "vf": 1.287,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 17,
+   "rew": 0.0153,
+   "fails": 3,
+   "eps": 3,
+   "vf": 0.654,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 18,
+   "rew": 0.0125,
+   "fails": 4,
+   "eps": 4,
+   "vf": 0.782,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 19,
+   "rew": 0.0144,
+   "fails": 2,
+   "eps": 3,
+   "vf": 0.765,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 20,
+   "rew": 0.0147,
+   "fails": 6,
+   "eps": 9,
+   "vf": 1.576,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 21,
+   "rew": 0.0123,
+   "fails": 4,
+   "eps": 4,
+   "vf": 1.091,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 22,
+   "rew": 0.0126,
+   "fails": 6,
+   "eps": 6,
+   "vf": 1.419,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 23,
+   "rew": -0.0048,
+   "fails": 9,
+   "eps": 10,
+   "vf": 2.001,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 24,
+   "rew": 0.0122,
+   "fails": 5,
+   "eps": 5,
+   "vf": 1.663,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 25,
+   "rew": 0.0191,
+   "fails": 3,
+   "eps": 4,
+   "vf": 0.493,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 26,
+   "rew": 0.0214,
+   "fails": 2,
+   "eps": 2,
+   "vf": 1.144,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 27,
+   "rew": 0.0154,
+   "fails": 4,
+   "eps": 4,
+   "vf": 1.158,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 28,
+   "rew": 0.016,
+   "fails": 4,
+   "eps": 5,
+   "vf": 1.616,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 29,
+   "rew": 0.0241,
+   "fails": 2,
+   "eps": 3,
+   "vf": 1.015,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 30,
+   "rew": 0.0089,
+   "fails": 3,
+   "eps": 4,
+   "vf": 0.551,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 31,
+   "rew": 0.0452,
+   "fails": 1,
+   "eps": 2,
+   "vf": 0.555,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 32,
+   "rew": 0.0311,
+   "fails": 4,
+   "eps": 6,
+   "vf": 1.257,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 33,
+   "rew": -0.0136,
+   "fails": 9,
+   "eps": 9,
+   "vf": 2.324,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 34,
+   "rew": 0.0345,
+   "fails": 2,
+   "eps": 2,
+   "vf": 1.082,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 35,
+   "rew": 0.0172,
+   "fails": 5,
+   "eps": 5,
+   "vf": 1.061,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 36,
+   "rew": 0.0304,
+   "fails": 3,
+   "eps": 6,
+   "vf": 1.318,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 37,
+   "rew": -0.0075,
+   "fails": 9,
+   "eps": 9,
+   "vf": 2.603,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 38,
+   "rew": 0.028,
+   "fails": 3,
+   "eps": 4,
+   "vf": 1.385,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 39,
+   "rew": 0.0132,
+   "fails": 8,
+   "eps": 8,
+   "vf": 1.727,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 40,
+   "rew": 0.0157,
+   "fails": 3,
+   "eps": 3,
+   "vf": 0.914,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 41,
+   "rew": 0.0061,
+   "fails": 5,
+   "eps": 8,
+   "vf": 1.44,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 42,
+   "rew": 0.0056,
+   "fails": 6,
+   "eps": 6,
+   "vf": 2.112,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 43,
+   "rew": 0.0224,
+   "fails": 3,
+   "eps": 4,
+   "vf": 0.801,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 44,
+   "rew": 0.0277,
+   "fails": 3,
+   "eps": 4,
+   "vf": 1.513,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 45,
+   "rew": 0.0158,
+   "fails": 5,
+   "eps": 6,
+   "vf": 1.022,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 46,
+   "rew": 0.0151,
+   "fails": 7,
+   "eps": 8,
+   "vf": 1.82,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 47,
+   "rew": 0.0129,
+   "fails": 5,
+   "eps": 5,
+   "vf": 1.259,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 48,
+   "rew": 0.0283,
+   "fails": 4,
+   "eps": 4,
+   "vf": 1.69,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 49,
+   "rew": 0.0098,
+   "fails": 5,
+   "eps": 6,
+   "vf": 1.161,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 50,
+   "rew": 0.0249,
+   "fails": 3,
+   "eps": 6,
+   "vf": 1.835,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 51,
+   "rew": 0.0221,
+   "fails": 4,
+   "eps": 4,
+   "vf": 1.247,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 52,
+   "rew": 0.0067,
+   "fails": 5,
+   "eps": 5,
+   "vf": 1.496,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 53,
+   "rew": -0.0017,
+   "fails": 5,
+   "eps": 6,
+   "vf": 0.817,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 54,
+   "rew": 0.0081,
+   "fails": 7,
+   "eps": 7,
+   "vf": 1.236,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 55,
+   "rew": -0.0056,
+   "fails": 9,
+   "eps": 9,
+   "vf": 2.018,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 56,
+   "rew": 0.0145,
+   "fails": 4,
+   "eps": 4,
+   "vf": 1.028,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 57,
+   "rew": 0.03,
+   "fails": 3,
+   "eps": 4,
+   "vf": 0.685,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 58,
+   "rew": 0.0278,
+   "fails": 4,
+   "eps": 4,
+   "vf": 0.717,
+   "replay": 0,
+   "distill": 0
+  },
+  {
+   "u": 59,
+   "rew": 0.0317,
+   "fails": 0,
+   "eps": 1,
+   "vf": 0.854,
+   "replay": 0,
+   "distill": 0
+  }
+ ],
+ "eval": {
+  "1": {
+   "level": 1,
+   "n": 50,
+   "completion": 1,
+   "collisionRate": 0,
+   "departureRate": 0,
+   "redViolRate": 0,
+   "redViol": 0,
+   "signalCrossings": 0,
+   "turnViol": 0,
+   "turnTotal": 0,
+   "avgSpeedKmh": 40.63824591895322,
+   "meanDist": 678.0566587588208,
+   "worstDist": 647.2071844056378,
+   "laneErrCm": 10.860683984328398,
+   "arrivalRate": null,
+   "arrivals": null,
+   "reasons": {},
+   "outcomes": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "2": {
+   "level": 2,
+   "n": 50,
+   "completion": 0.92,
+   "collisionRate": 0,
+   "departureRate": 0.08,
+   "redViolRate": 0,
+   "redViol": 0,
+   "signalCrossings": 0,
+   "turnViol": 0,
+   "turnTotal": 0,
+   "avgSpeedKmh": 39.34336259648758,
+   "meanDist": 633.3479939166712,
+   "worstDist": 251.94056434089194,
+   "laneErrCm": 11.604002756532259,
+   "arrivalRate": null,
+   "arrivals": null,
+   "reasons": {
+    "departure": 3,
+    "offroad": 1
+   },
+   "outcomes": [
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ]
+  },
+  "3": {
+   "level": 3,
+   "n": 50,
+   "completion": 0.34,
+   "collisionRate": 0,
+   "departureRate": 0.3,
+   "redViolRate": 0.03529411764705882,
+   "redViol": 3,
+   "signalCrossings": 85,
+   "turnViol": 10,
+   "turnTotal": 15,
+   "avgSpeedKmh": 20.99665379562847,
+   "meanDist": 208.9244818049448,
+   "worstDist": 28.594885869171996,
+   "laneErrCm": 35.96788583697589,
+   "arrivalRate": 0.26,
+   "arrivals": 13,
+   "reasons": {
+    "departure": 15,
+    "wrongway": 1,
+    "redlight": 3,
+    "turnmiss": 10,
+    "stall": 4
+   },
+   "outcomes": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ]
+  },
+  "5": {
+   "level": 5,
+   "n": 50,
+   "completion": 0.34,
+   "collisionRate": 0.08,
+   "departureRate": 0.32,
+   "redViolRate": 0.06741573033707865,
+   "redViol": 6,
+   "signalCrossings": 89,
+   "turnViol": 4,
+   "turnTotal": 11,
+   "avgSpeedKmh": 22.187278892331197,
+   "meanDist": 214.3291140999181,
+   "worstDist": 25.81955804867123,
+   "laneErrCm": 35.92905902107621,
+   "arrivalRate": 0.28,
+   "arrivals": 14,
+   "reasons": {
+    "turnmiss": 4,
+    "departure": 16,
+    "redlight": 6,
+    "wrongway": 1,
+    "collision": 4,
+    "stall": 2
+   },
+   "outcomes": [
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ]
+  }
+ },
+ "curriculum": {
+  "lane_keep": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "curve": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "green_intersection": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "red_stop": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "left_turn": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "right_turn": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "crosswalk": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "lead_hard_brake": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "cut_in": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "ped_dart": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "narrow_road": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  },
+  "sensor_noise": {
+   "d": 0.2,
+   "done": 0,
+   "success": null
+  }
+ },
+ "failureBuffer": {
+  "n": 6725,
+  "byCat": {
+   "departure@general": 852,
+   "redlight@approach_red": 1013,
+   "stall@turn_cmd": 450,
+   "departure@turn_cmd": 1305,
+   "offroad@turn_cmd": 135,
+   "collision@general": 360,
+   "collision@turn_cmd": 315,
+   "departure@approach_red": 270,
+   "stall@general": 630,
+   "turnmiss@turn_path": 495,
+   "departure@approach_green": 225,
+   "wrongway@turn_cmd": 225,
+   "redlight@turn_cmd": 180,
+   "stall@turn_path": 45,
+   "offroad@general": 45,
+   "stall@approach_green": 135,
+   "collision@approach_green": 45
+  },
+  "rounds": [
+   {
+    "u": 5,
+    "fails": 17,
+    "buffer": 765,
+    "redWindows": 45,
+    "redEvents": 1
+   },
+   {
+    "u": 10,
+    "fails": 12,
+    "buffer": 1300,
+    "redWindows": 175,
+    "redEvents": 4
+   },
+   {
+    "u": 15,
+    "fails": 20,
+    "buffer": 2192,
+    "redWindows": 347,
+    "redEvents": 8
+   },
+   {
+    "u": 20,
+    "fails": 12,
+    "buffer": 2732,
+    "redWindows": 437,
+    "redEvents": 10
+   },
+   {
+    "u": 25,
+    "fails": 10,
+    "buffer": 3182,
+    "redWindows": 527,
+    "redEvents": 12
+   },
+   {
+    "u": 30,
+    "fails": 16,
+    "buffer": 3898,
+    "redWindows": 613,
+    "redEvents": 14
+   },
+   {
+    "u": 35,
+    "fails": 19,
+    "buffer": 4748,
+    "redWindows": 833,
+    "redEvents": 19
+   },
+   {
+    "u": 40,
+    "fails": 12,
+    "buffer": 5288,
+    "redWindows": 923,
+    "redEvents": 21
+   },
+   {
+    "u": 45,
+    "fails": 14,
+    "buffer": 5918,
+    "redWindows": 1103,
+    "redEvents": 25
+   },
+   {
+    "u": 50,
+    "fails": 6,
+    "buffer": 6188,
+    "redWindows": 1103,
+    "redEvents": 25
+   },
+   {
+    "u": 55,
+    "fails": 12,
+    "buffer": 6725,
+    "redWindows": 1193,
+    "redEvents": 27
+   }
+  ]
+ },
+ "minutes": 5.745866666666666
+}

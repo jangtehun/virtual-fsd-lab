@@ -22,8 +22,9 @@ const sArg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 
 // K = 1·2·3 결합: F + (1) 실패:정상 1:1 + (2) 급정거·끼어들기 전문가 시범 BC 선학습 + (3) 재생·증류 + KL 앵커 0.1
 // L = K와 같되 정상 주행 버퍼의 레이블을 전문가 대신 출발 학생(L3 후보) μ로 (원인 분리용)
 // M = L + 단계 0 자기 증류 보강(적신호 정지 16k · L2 16k · L3 16k · L1 4k; 전문가 레이블은 급정거·끼어들기에만)
-const ARM = sArg('arm', 'B'), FD = ['F', 'G', 'H', 'S', 'K', 'L', 'M'].includes(ARM), KMIX = ['K', 'L', 'M'].includes(ARM), SELFN = ARM === 'L' || ARM === 'M', CURR = ['G', 'H', 'S'].includes(ARM), NOPPO = ARM === 'S', SEED = Number(sArg('seed', 1)), U = Number(sArg('upd', 60)), OUT = path.join(sArg('out', 'experiments/oss/P5'), `${ARM}-seed${SEED}`);
-const CFG = { arm: ARM, seed: SEED, updates: U, student: 'public/models/ppo-l3-candidate.json', teacher: 'public/models/ppo-champion.json', envLevels: [3, 3, 3, 3, 3, 3, 3, 3], T: 256, epochs: 6, critWarm: 5, klBeta: ['H', 'K', 'L', 'M'].includes(ARM) ? 0.1 : 0, hid: Number(sArg('hid', 64)),
+// N = 전문가 레이블은 실패 창에만: 단계 0·위험 시범·챔피언 재생/증류 없음, 자기 증류 보존 손실 + 실패 DAgger(1:1 자기 정상) + KL 앵커
+const ARM = sArg('arm', 'B'), FD = ['F', 'G', 'H', 'S', 'K', 'L', 'M', 'N'].includes(ARM), KMIX = ['K', 'L', 'M', 'N'].includes(ARM), SELFN = ['L', 'M', 'N'].includes(ARM), NSELF = ARM === 'N', CURR = ['G', 'H', 'S'].includes(ARM), NOPPO = ARM === 'S', SEED = Number(sArg('seed', 1)), U = Number(sArg('upd', 60)), OUT = path.join(sArg('out', 'experiments/oss/P5'), `${ARM}-seed${SEED}`);
+const CFG = { arm: ARM, seed: SEED, updates: U, student: 'public/models/ppo-l3-candidate.json', teacher: 'public/models/ppo-champion.json', envLevels: [3, 3, 3, 3, 3, 3, 3, 3], T: 256, epochs: 6, critWarm: 5, klBeta: ['H', 'K', 'L', 'M', 'N'].includes(ARM) ? 0.1 : 0, hid: Number(sArg('hid', 64)),
   k: { normalCap: 20000, normalEvery: 3, laneDemo: 8000, riskDemo: 16000, retainDemo: 32000, bcEpochs: 3, lrBC: 5e-4, riskAux: 64 }, logStdRef: -1.6,
   replay: { episodesPerLevel: 24, coef: 1.0 }, fdagger: { every: 5, steps: 8192, window: 45, cap: 20000, perCatFrac: 0.35, coef: 1.0 }, curriculum: { envs: 2, retainFrac: 0 }, distill: { steps: 512, coef: 1.0 }, auxStepsPerUpdate: 24, auxBatch: 256 };
 fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'config.json'), JSON.stringify(CFG, null, 1));
@@ -40,7 +41,7 @@ const ac = new ActorCritic(OBS_N, ACT_N, { seed: SEED, logStd0: CFG.logStdRef, l
 const stuPi = policyFromJSON(stuJ);
 if (!BIG) ac.loadActor(stuJ); else { ac.logStd.assign(tf.tensor1d(Float32Array.from(stuJ.logStd))); ac.sync(); }
 // ---- K 단계 0: 위험 시나리오(급정거·끼어들기) 전문가 시범 + 기존 L1·L2·L3 시범을 섞어 BC 선학습 (전문가는 데이터 생성에만)
-let riskBuf = null, nbuf = null;
+let riskBuf = null, nbuf = null, selfBuf = null;
 if (KMIX) {
   const { generateScenario } = await import('../src/scenarios/generator.js');
   // label: 'expert' = 전문가 행동 / 'self' = 출발 학생(L3 후보)의 μ (자기 증류: 기존 L3 능력 보존용)
@@ -57,26 +58,31 @@ if (KMIX) {
   };
   const scen = (types) => (env) => env.resetScenario(generateScenario(types[rng.int(types.length)], trainSeed(), 0.2 + 0.7 * rng.next()));
   const lvl = (mix) => (env) => { const u = rng.next(); let acc = 0; for (const [lv, f] of mix) { acc += f; if (u < acc) return env.reset(trainSeed(), lv); } return env.reset(trainSeed(), mix[mix.length - 1][0]); };
-  riskBuf = demo(CFG.k.riskDemo, scen(['lead_hard_brake', 'cut_in']));
+  riskBuf = NSELF ? null : demo(CFG.k.riskDemo, scen(['lead_hard_brake', 'cut_in']));
   let retain;
-  if (ARM === 'M') {
+  if (ARM === 'M' || NSELF) {
     // 자기 증류 보강: 적신호 정지 시나리오 · L2 정상 주행 비율 상향
     const parts = [demo(16000, scen(['red_stop']), true, 'self'), demo(16000, lvl([[2, 1]]), true, 'self'), demo(16000, lvl([[3, 1]]), true, 'self'), demo(4000, lvl([[1, 1]]), true, 'self')];
     retain = { obs: parts.flatMap((p) => p.obs), mu: parts.flatMap((p) => p.mu) }; retain.n = retain.obs.length;
   } else retain = demo(CFG.k.retainDemo, lvl([[3, 0.7], [1, 0.15], [2, 0.15]]), true, 'self');   // (주석) K/L: 1차 시도 전문가 레이블은 L3 22 → 8% 퇴행 → 자기 증류 레이블   // 1차 시도(전문가 레이블)는 L3 22 → 8%로 퇴행 → 자기 증류 레이블로 변경
   const laneDemo = demo(CFG.k.laneDemo, scen(['lane_keep', 'curve']));
   nbuf = { obs: [...laneDemo.obs], mu: SELFN ? laneDemo.obs.map((x) => Array.from(stuPi.forward(x))) : [...laneDemo.mu], n: laneDemo.n };   // 정상 주행 버퍼(차선 유지·곡선 전문가 시범으로 시작)
+  if (NSELF) {
+    selfBuf = retain;   // BC 선학습 없이 PPO 중 보존 손실로만 사용 (출발 정책 = L3 후보 그대로)
+    log(`N: 단계 0 없음 · 자기 증류 보존 버퍼 ${selfBuf.n}(적신호 정지·L2·L3·L1, L3 후보 μ) · 정상 버퍼 시작 ${nbuf.n}(차선 유지·곡선, L3 후보 μ)`);
+  } else {
   const all = [riskBuf, retain], NB = all.reduce((a, b) => a + b.n, 0), X = new Float32Array(NB * OBS_N), Y = new Float32Array(NB * ACT_N);
   let q = 0; for (const b of all) for (let i = 0; i < b.n; i++, q++) { X.set(b.obs[i], q * OBS_N); Y.set(b.mu[i], q * ACT_N); }
   const h = ac.bcFit(X, Y, { epochs: CFG.k.bcEpochs });
   log(`K 단계 0: 위험 시범(전문가) ${riskBuf.n} + L1·L2·L3 상태(출발 학생 μ, 자기 증류) ${retain.n} BC ${CFG.k.bcEpochs} epoch · MSE ${h[h.length - 1].toFixed(4)} · 정상 버퍼 시작 ${nbuf.n}(차선 유지·곡선)`);
+  }
 }
 const start = new JSPolicy(ac.pi.layers.map((l) => ({ W: l.W.slice(), b: l.b.slice(), act: l.act }))), flat = (pi) => Float32Array.from(pi.layers.flatMap((l) => [...l.W, ...l.b])), w0 = flat(ac.pi);
 const nb = new Float32Array(OBS_N), tb = new Float32Array(OBS_N);
 
 // ---- 경험 재생 데이터: 교사(결정론 μ)의 L1·L2 성공 주행만 (관측·교사 행동 분포·차량 상태·도로 유형·성공 여부)
 let replay = null;
-if (ARM === 'C' || ARM === 'E' || FD) {
+if ((ARM === 'C' || ARM === 'E' || FD) && !NSELF) {
   const obs = [], mu = [], meta = { kept: 0, dropped: 0, byLevel: {} }; const env = new DrivingEnv();
   for (const lv of [1, 2]) for (let e = 0; e < CFG.replay.episodesPerLevel; e++) {
     const seed = trainSeed(); let o = env.reset(seed, lv), r; const O = [], M = [], S = [];
@@ -103,6 +109,7 @@ function collectDistill() {
 }
 
 // ---- 실패 기반 DAgger: 학생 단독 주행(결정론 μ) → 실패 직전 3초 창에 전문가 레이블 (학습 데이터 전용, 행동 결정에는 미사용)
+const fRounds = [];
 const fbuf = { obs: [], mu: [], meta: [], n: 0, seen: new Set(), byCat: {}, dup: 0, capDrop: 0 };
 function failCtx(env, wasConn, sinceTurn) {
   if (wasConn) return 'turn_path'; if (sinceTurn < 4) return 'after_turn'; if (env.nav && env.nav.turnCmd !== 0) return 'turn_cmd';
@@ -123,7 +130,7 @@ function collectFailures(steps) {
     const conn = env.world.network.isConnector(env.ego.route.path); if (wasConn && !conn) sinceTurn = 0; else sinceTurn += 1 / 15; wasConn = conn;
     if (r.done || r.truncated) {
       if (r.info.reason) {
-        fails++; const cat = `${r.info.reason}@${failCtx(env, wasConn, sinceTurn)}`, id = env.spec ? env.spec.id : `L3-${env.seed}`;
+        fails++; if (r.info.reason === 'redlight') fbuf.redEvents = (fbuf.redEvents || 0) + 1; const cat = `${r.info.reason}@${failCtx(env, wasConn, sinceTurn)}`, id = env.spec ? env.spec.id : `L3-${env.seed}`;
         for (const s of ring) {
           const key = Array.from(s.x.subarray(0, 45), (v) => Math.round(v * 10)).join(',');
           if (fbuf.seen.has(key)) { fbuf.dup++; continue; }
@@ -164,8 +171,8 @@ for (let u = 0; u < U; u++) {
   const critOnly = u < P.critWarm || NOPPO, st = ac.update(B, { epochs: u < P.critWarm ? 8 : P.epochs, critOnly, klBeta: P.klBeta, logStdRef: P.logStdRef });
   let auxR = 0, auxD = 0;
   if (u >= P.critWarm) {
-    const dist = ARM === 'D' || ARM === 'E' || FD ? collectDistill() : null;
-    if (FD && (u - P.critWarm) % CFG.fdagger.every === 0) { const nf = collectFailures(CFG.fdagger.steps); log(`실패 기반 DAgger: 실패 ${nf}회 · 버퍼 ${fbuf.n} · 중복 제외 ${fbuf.dup} · 유형 상한 제외 ${fbuf.capDrop}`); }
+    const dist = (ARM === 'D' || ARM === 'E' || FD) && !NSELF ? collectDistill() : null;
+    if (FD && (u - P.critWarm) % CFG.fdagger.every === 0) { const nf = collectFailures(CFG.fdagger.steps); const red = Object.entries(fbuf.byCat).filter(([k]) => k.startsWith('redlight')).reduce((a, [, v]) => a + v, 0); fRounds.push({ u, fails: nf, buffer: fbuf.n, redWindows: red, redEvents: fbuf.redEvents || 0 }); log(`실패 기반 DAgger: 적신호 위반 창 ${red}(누적 사건 ${fbuf.redEvents || 0}) · 실패 ${nf}회 · 버퍼 ${fbuf.n} · 중복 제외 ${fbuf.dup} · 유형 상한 제외 ${fbuf.capDrop}`); }
     let auxF = 0;
     for (let k = 0; k < P.auxStepsPerUpdate; k++) {
       if (KMIX && fbuf.n >= 128) {
@@ -173,7 +180,8 @@ for (let u = 0; u < U; u++) {
         const a1 = auxBatch(fbuf, P.auxBatch / 2), a2 = auxBatch(nbuf, P.auxBatch / 2), X = new Float32Array(P.auxBatch * OBS_N), M = new Float32Array(P.auxBatch * ACT_N);
         X.set(a1.X); X.set(a2.X, a1.X.length); M.set(a1.M); M.set(a2.M, a1.M.length);
         auxF += ac.auxStep(X, M, { mode: 'mse', coef: CFG.fdagger.coef });
-        const rb = auxBatch(riskBuf, CFG.k.riskAux); ac.auxStep(rb.X, rb.M, { mode: 'mse', coef: 1 });   // 위험 시범 복습
+        if (riskBuf) { const rb = auxBatch(riskBuf, CFG.k.riskAux); ac.auxStep(rb.X, rb.M, { mode: 'mse', coef: 1 }); }   // 위험 시범 복습
+        if (selfBuf) { const sb = auxBatch(selfBuf, P.auxBatch); ac.auxStep(sb.X, sb.M, { mode: 'mse', coef: 1 }); }   // N: 자기 증류 보존
       } else if (FD && fbuf.n >= 256) { const b = auxBatch(fbuf, P.auxBatch); auxF += ac.auxStep(b.X, b.M, { mode: 'mse', coef: CFG.fdagger.coef }); }
       if (replay) { const b = auxBatch(replay, P.auxBatch); auxR += ac.auxStep(b.X, b.M, { mode: 'mse', coef: P.replay.coef }); }
       if (dist) { const b = auxBatch(dist, P.auxBatch); auxD += ac.auxStep(b.X, b.M, { mode: 'kl', logStdT: teaLogStd, coef: P.distill.coef }); }
@@ -188,5 +196,5 @@ fs.writeFileSync(path.join(OUT, 'model.json'), JSON.stringify({ ...ac.exportActo
 const ev = evalSuite(ac.pi, norm, [3, 5, 1, 2], 50);
 for (const lv of [3, 5, 1, 2]) log(`${LEVEL_NAME[lv]}: ${fmtRow(ev[lv])}`);
 if (FD) fs.writeFileSync(path.join(OUT, 'failure-buffer-meta.json'), JSON.stringify({ normalBuffer: nbuf ? nbuf.n : null, riskDemo: riskBuf ? riskBuf.n : null, n: fbuf.n, byCat: fbuf.byCat, duplicatesSkipped: fbuf.dup, capSkipped: fbuf.capDrop, sample: fbuf.meta.slice(0, 200) }, null, 1));
-fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ arm: ARM, seed: SEED, weightDelta: wDelta, curve, eval: ev, curriculum: curr ? curr.summary() : null, failureBuffer: FD ? { n: fbuf.n, byCat: fbuf.byCat } : null, minutes: (Date.now() - T0) / 60000 }, null, 1));
+fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ arm: ARM, seed: SEED, weightDelta: wDelta, curve, eval: ev, curriculum: curr ? curr.summary() : null, failureBuffer: FD ? { n: fbuf.n, byCat: fbuf.byCat, rounds: fRounds } : null, minutes: (Date.now() - T0) / 60000 }, null, 1));
 log(`완료 · 출발점 대비 가중치 변화 ${wDelta.toFixed(4)}`);
