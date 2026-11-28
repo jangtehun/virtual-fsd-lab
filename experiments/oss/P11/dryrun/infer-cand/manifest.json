@@ -1,5 +1,5 @@
 {
- "createdAt": "2026-11-28T15:19:24.913Z",
+ "createdAt": "2026-11-28T22:04:35.374Z",
  "kind": "inference-only check",
  "status": "finished",
  "metrics": {
@@ -8,6 +8,6 @@
   "checkpoints": "not_measured",
   "seedIndependence": "not_measured"
  },
- "finishedAt": "2026-11-28T15:19:25.114Z",
+ "finishedAt": "2026-11-28T22:04:35.575Z",
  "updatesLogged": 0
 }

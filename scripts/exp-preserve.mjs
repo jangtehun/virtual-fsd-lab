@@ -196,11 +196,10 @@ for (let u = 0; u < U; u++) {
   // S: PPO 업데이트 없음(Critic만 갱신해 로그 형식 유지) — 같은 롤아웃·보존·실패 DAgger 예산에서 PPO의 기여를 분리
   const pi0 = INSTR ? snapPi() : null; if (INSTR) INSTR.expose('ppo_rollout', P.envLevels.some((l) => l !== 3) ? 'mixed' : 'L3', N);
   const critOnly = u < P.critWarm || NOPPO, st = ac.update(B, { epochs: u < P.critWarm ? 8 : P.epochs, critOnly, klBeta: P.klBeta, logStdRef: P.logStdRef });
-  let auxR = 0, auxD = 0; const pi1 = INSTR ? snapPi() : null;
+  let auxR = 0, auxD = 0, auxF = 0; const pi1 = INSTR ? snapPi() : null;   // auxF: 계측 기록(블록 밖)에서도 참조 — P13 Phase 1에서 범위 오류 수정
   if (u >= P.critWarm) {
     const dist = (ARM === 'D' || ARM === 'E' || FD) && !NSELF ? collectDistill() : null;
     if (FD && (u - P.critWarm) % CFG.fdagger.every === 0) { const nf = collectFailures(CFG.fdagger.steps); const red = Object.entries(fbuf.byCat).filter(([k]) => k.startsWith('redlight')).reduce((a, [, v]) => a + v, 0); fRounds.push({ u, fails: nf, buffer: fbuf.n, redWindows: red, redEvents: fbuf.redEvents || 0 }); log(`실패 기반 DAgger: 적신호 위반 창 ${red}(누적 사건 ${fbuf.redEvents || 0}) · 실패 ${nf}회 · 버퍼 ${fbuf.n} · 중복 제외 ${fbuf.dup} · 유형 상한 제외 ${fbuf.capDrop}`); }
-    let auxF = 0;
     for (let k = 0; k < P.auxStepsPerUpdate; k++) {
       if (KMIX && fbuf.n >= 128) {
         // 실패 : 정상 = 1 : 1 한 배치 (128 + 128)

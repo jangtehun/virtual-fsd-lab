@@ -37,3 +37,21 @@
 - 챔피언·L3 후보 SHA-256 4/4 OK.
 - 진행 중 프로세스 없음.
 - 계측 켬 실패 실행의 부분 산출물(`repro/on/M-seed4/config.json`·`replay-meta.json`, `repro/inst-M-seed4/manifest.json`·`periodic-eval.jsonl`·`ckpt-start.json`)은 그대로 보존했다(덮어쓰지 않음).
+
+## 수정 및 재개 (사용자 승인 2026-11-28)
+
+1. `scripts/exp-preserve.mjs`: `let auxF = 0;`을 `if (u >= P.critWarm)` 블록 밖으로 옮겨 `let auxR = 0, auxD = 0, auxF = 0;`으로 합쳤다.
+   - 블록 안의 `auxF` 사용은 그대로이므로 기본 경로 계산은 바뀌지 않는다.
+   - 수정 후 재실행 1b와 2단계로 확인한다.
+2. `tests/static-undef.mjs` 추가.
+   - ESLint 9.15.0 `no-undef`(개발 의존성 `eslint@9.15.0`·`globals@15.12.0` 추가, 런타임 번들 영향 없음)로 아래 파일의 정의되지 않은 참조를 검사한다:
+     - `exp-preserve.mjs`, `instrument.mjs`, `yellowRule.mjs`, `rlstats-ext.mjs`, `evalSuite.mjs`
+     - `ppo.js`, `env.js`, `expert.js`
+   - 음성 대조로 수정 전 커밋(66a3deb)의 `auxF`(221행) 오류가 검출되는지 확인한다.
+3. 회귀: 기존 테스트 11종 + `static-undef` 전부 통과, P11 드라이런 28검사 통과, 모델 해시 4/4 OK.
+4. 재개 순서:
+   - 1b 재확인 → `onoff2/`
+   - 2단계 계측 켬 재실행 → `repro/on2/`, 계측은 `repro/inst2-M-seed4/`
+   - 처리 6시드 → `treat/`
+   - 도로별 재평가·통계
+   - 기존 산출물은 덮어쓰지 않는다.
