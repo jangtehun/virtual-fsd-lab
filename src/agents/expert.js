@@ -16,7 +16,8 @@ const COMFORT_DEC = 2.2;
 
 // 차량 전방 코리도(목표 차선 진행 구간, 회전 예정이면 회전 경로까지) 안의 장애물 목록
 // kind: car(고장 차량 포함) | ped | light(정지선) | box(교차로 건너편 정체 → 정지선 대기) | yield(비보호 좌회전 양보 지점) | cap(비켜 가는 정지 물체: 속도 상한)
-export function scanObstacles(world, car, range = 70) {
+// opts.lightDecision(sig, car) → 'stop' | 'go' | null (평가 전용 판단 주입; 없거나 null이면 기존 규칙 그대로 — 기본 경로 불변)
+export function scanObstacles(world, car, range = 70, opts = null) {
   const net = world.network;
   const P = routePath(world, car);
   const pt = pendingTurn(world, car);
@@ -86,7 +87,8 @@ export function scanObstacles(world, car, range = 70) {
   const sig = nextSignal(world, car);
   if (sig && sig.stopDist > -0.5 && sig.stopDist < range) {
     const stopDistComfort = (car.v * car.v) / (2 * 3.5);
-    if (sig.state === 'red' || (sig.state === 'yellow' && sig.stopDist > stopDistComfort)) {
+    const dec = opts && opts.lightDecision ? opts.lightDecision(sig, car) : null;
+    if (dec === 'stop' || (dec !== 'go' && (sig.state === 'red' || (sig.state === 'yellow' && sig.stopDist > stopDistComfort)))) {
       out.push({ kind: 'light', gap: sig.stopDist, v: 0, s0: 1.5, ref: sig });
     }
   }
@@ -187,7 +189,7 @@ export function purePursuitSteer(world, car, offset) {
 // ----------------------------------------------------------------------------
 // 전문가 행동 (정답 레이블). 차량 상태와 월드 상태만으로 결정되는 순수 함수.
 // ----------------------------------------------------------------------------
-export function expertAction(world, car) {
+export function expertAction(world, car, opts = null) {
   const steer = purePursuitSteer(world, car, car.refOffset);
   const vCruise = Math.min(car.cruise, V.maxSpeed);
   const v0 = Math.max(0.5, curveSpeed(world, car, vCruise));
@@ -198,7 +200,7 @@ export function expertAction(world, car) {
   let reason = v0 < vCruise - 0.5 ? (turnNear ? 'turn' : 'curve') : 'cruise';
   let lead = null;
 
-  const obs = scanObstacles(world, car);
+  const obs = scanObstacles(world, car, 70, opts);
   for (const o of obs) {
     if (o.kind === 'cap') {
       const ai = IDM.amax * (1 - Math.pow(v / Math.max(0.5, o.vcap), IDM.delta));
