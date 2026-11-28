@@ -1,0 +1,1109 @@
+{
+ "n": 10,
+ "difficulty": 0.5,
+ "seeds": "900000..900009",
+ "models": {
+  "experiments/oss/P9-verify/M-seed4/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 5,
+     "redlight": 2
+    }
+   },
+   "red_stop": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "redlight": 6,
+     "departure": 2,
+     "stall": 1
+    }
+   },
+   "left_turn": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 4,
+     "departure": 1
+    }
+   },
+   "right_turn": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 3,
+     "departure": 1
+    }
+   },
+   "crosswalk": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 5
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "stall": 7,
+     "collision": 2,
+     "wrongway": 1
+    }
+   },
+   "cut_in": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "collision": 2,
+     "stall": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "collision": 4
+    }
+   },
+   "narrow_road": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "offroad": 2,
+     "departure": 2
+    }
+   },
+   "sensor_noise": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "departure": 6,
+     "redlight": 2
+    }
+   }
+  },
+  "experiments/oss/P13/phase1/treat/M-seed4/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "departure": 2
+    }
+   },
+   "red_stop": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 3
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 8,
+     "collision": 1,
+     "departure": 1
+    }
+   },
+   "right_turn": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 1
+    }
+   },
+   "crosswalk": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "departure": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "stall": 10
+    }
+   },
+   "cut_in": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "stall": 2,
+     "collision": 2,
+     "departure": 3
+    }
+   },
+   "ped_dart": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "collision": 4
+    }
+   },
+   "narrow_road": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "departure": 9,
+     "wrongway": 1
+    }
+   },
+   "sensor_noise": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "departure": 2
+    }
+   }
+  },
+  "experiments/oss/P9-verify/M-seed5/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 5
+    }
+   },
+   "red_stop": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "redlight": 6
+    }
+   },
+   "left_turn": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 7,
+     "departure": 2
+    }
+   },
+   "right_turn": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 7,
+     "stall": 1,
+     "wrongway": 1
+    }
+   },
+   "crosswalk": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "redlight": 5,
+     "departure": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "stall": 8,
+     "collision": 1
+    }
+   },
+   "cut_in": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "collision": 1,
+     "departure": 2
+    }
+   },
+   "ped_dart": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "departure": 1,
+     "redlight": 6,
+     "collision": 1
+    }
+   },
+   "narrow_road": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "sensor_noise": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 6
+    }
+   }
+  },
+  "experiments/oss/P13/phase1/treat/M-seed5/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "stall": 1,
+     "departure": 2,
+     "wrongway": 1,
+     "redlight": 2
+    }
+   },
+   "red_stop": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "redlight": 4,
+     "departure": 2
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 4,
+     "departure": 6
+    }
+   },
+   "right_turn": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 3,
+     "departure": 2
+    }
+   },
+   "crosswalk": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 4,
+     "redlight": 3
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "collision": 5,
+     "stall": 5
+    }
+   },
+   "cut_in": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "collision": 3
+    }
+   },
+   "ped_dart": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 1,
+     "collision": 3,
+     "redlight": 1
+    }
+   },
+   "narrow_road": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "departure": 2
+    }
+   },
+   "sensor_noise": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "redlight": 1,
+     "departure": 4
+    }
+   }
+  },
+  "experiments/oss/P9-verify/M-seed6/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "departure": 1
+    }
+   },
+   "green_intersection": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "redlight": 1
+    }
+   },
+   "red_stop": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 3
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 4,
+     "departure": 6
+    }
+   },
+   "right_turn": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "stall": 2,
+     "departure": 2
+    }
+   },
+   "crosswalk": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "redlight": 1,
+     "departure": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "collision": 4,
+     "stall": 4
+    }
+   },
+   "cut_in": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 5,
+     "wrongway": 1,
+     "stall": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "collision": 4
+    }
+   },
+   "narrow_road": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 4
+    }
+   },
+   "sensor_noise": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "offroad": 1,
+     "departure": 1,
+     "redlight": 2
+    }
+   }
+  },
+  "experiments/oss/P13/phase1/treat/M-seed6/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 2
+    }
+   },
+   "red_stop": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 4
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 8,
+     "departure": 2
+    }
+   },
+   "right_turn": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "turnmiss": 3
+    }
+   },
+   "crosswalk": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "redlight": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "collision": 2,
+     "stall": 6,
+     "redlight": 1
+    }
+   },
+   "cut_in": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "wrongway": 1,
+     "collision": 1,
+     "stall": 1,
+     "redlight": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "collision": 3,
+     "redlight": 1,
+     "departure": 4
+    }
+   },
+   "narrow_road": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "offroad": 3,
+     "departure": 3
+    }
+   },
+   "sensor_noise": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 4,
+     "redlight": 2
+    }
+   }
+  },
+  "experiments/oss/P9-verify/M-seed7/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 4
+    }
+   },
+   "red_stop": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "redlight": 3,
+     "departure": 3
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 10
+    }
+   },
+   "right_turn": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "departure": 3
+    }
+   },
+   "crosswalk": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "redlight": 1,
+     "departure": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "stall": 5,
+     "collision": 2
+    }
+   },
+   "cut_in": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "stall": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "collision": 3
+    }
+   },
+   "narrow_road": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "sensor_noise": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "redlight": 1
+    }
+   }
+  },
+  "experiments/oss/P13/phase1/treat/M-seed7/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 6
+    }
+   },
+   "red_stop": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 6,
+     "redlight": 1
+    }
+   },
+   "left_turn": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "departure": 6,
+     "turnmiss": 3
+    }
+   },
+   "right_turn": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "offroad": 1,
+     "turnmiss": 2
+    }
+   },
+   "crosswalk": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 4
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "stall": 7,
+     "collision": 1,
+     "departure": 1
+    }
+   },
+   "cut_in": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "stall": 2,
+     "offroad": 1,
+     "departure": 2
+    }
+   },
+   "ped_dart": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "collision": 3
+    }
+   },
+   "narrow_road": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 5,
+     "offroad": 2
+    }
+   },
+   "sensor_noise": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "offroad": 2,
+     "redlight": 2
+    }
+   }
+  },
+  "experiments/oss/P9-verify/M-seed8/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 1,
+     "stall": 1
+    }
+   },
+   "red_stop": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "redlight": 3,
+     "departure": 1
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 7,
+     "collision": 1,
+     "departure": 2
+    }
+   },
+   "right_turn": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 3,
+     "departure": 6
+    }
+   },
+   "crosswalk": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "redlight": 3,
+     "departure": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "stall": 2,
+     "collision": 6
+    }
+   },
+   "cut_in": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "collision": 1,
+     "offroad": 3,
+     "stall": 2
+    }
+   },
+   "ped_dart": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 2,
+     "collision": 3
+    }
+   },
+   "narrow_road": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 4
+    }
+   },
+   "sensor_noise": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "redlight": 2
+    }
+   }
+  },
+  "experiments/oss/P13/phase1/treat/M-seed8/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 6
+    }
+   },
+   "red_stop": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "redlight": 3,
+     "departure": 3
+    }
+   },
+   "left_turn": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 4,
+     "departure": 4
+    }
+   },
+   "right_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 8,
+     "departure": 2
+    }
+   },
+   "crosswalk": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "departure": 2
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "stall": 4
+    }
+   },
+   "cut_in": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "collision": 2,
+     "stall": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "collision": 5
+    }
+   },
+   "narrow_road": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "departure": 1
+    }
+   },
+   "sensor_noise": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "departure": 2
+    }
+   }
+  },
+  "experiments/oss/P9-verify/M-seed9/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "departure": 3
+    }
+   },
+   "green_intersection": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "departure": 3
+    }
+   },
+   "red_stop": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "redlight": 2,
+     "departure": 2
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "departure": 8,
+     "turnmiss": 2
+    }
+   },
+   "right_turn": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "turnmiss": 3,
+     "stall": 1
+    }
+   },
+   "crosswalk": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 5
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "collision": 2,
+     "stall": 7
+    }
+   },
+   "cut_in": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 1,
+     "collision": 1,
+     "stall": 2
+    }
+   },
+   "ped_dart": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "collision": 2,
+     "wrongway": 1
+    }
+   },
+   "narrow_road": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 4
+    }
+   },
+   "sensor_noise": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 5,
+     "offroad": 1
+    }
+   }
+  },
+  "experiments/oss/P13/phase1/treat/M-seed9/model.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 4
+    }
+   },
+   "red_stop": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "redlight": 5
+    }
+   },
+   "left_turn": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 5,
+     "departure": 5
+    }
+   },
+   "right_turn": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "departure": 9
+    }
+   },
+   "crosswalk": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "departure": 6,
+     "redlight": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "stall": 6,
+     "collision": 3,
+     "wrongway": 1
+    }
+   },
+   "cut_in": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 3,
+     "stall": 1,
+     "collision": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "collision": 2,
+     "departure": 2
+    }
+   },
+   "narrow_road": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "departure": 3
+    }
+   },
+   "sensor_noise": {
+    "ok": 3,
+    "n": 10,
+    "reasons": {
+     "stall": 1,
+     "departure": 5,
+     "offroad": 1
+    }
+   }
+  }
+ }
+}

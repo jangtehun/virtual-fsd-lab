@@ -65,3 +65,5 @@
 | 참고 | 전체 `results.json` 비교에서 `failureBuffer.rounds` 필드가 P9-verify에는 없다. P9-verify 이후 커밋 `6a9ccbc`에서 추가된 기록 필드이고, 나머지 `failureBuffer` 내용은 같다(동작 차이 아님) |
 | 계측 산출 | `repro/inst2-M-seed4/`: updates.jsonl 60줄 · periodic-eval 7회 · 진단 체크포인트 7개 · 학습 시드 862개, 검증·모니터·평가 범위 겹침 0 |
 | 3단계 처리 6시드 | 실행 시작 (`treat/`, 계측 `treat/inst-MY-seed{4..9}/`) |
+| 3단계 처리 6시드 | 완료(`treat/M-seed{4..9}`, 각 약 15분, 오류 없음). 실제로 바뀐 레이블 시드당 138~310개 |
+| 4단계 평가·통계 | 완료. 1차 **결론 불가**(−6.5%p [−13.2, +0.2]), 비열등 **미확인**(L2 완주·L3/L5 완주·이탈). 보고서 `experiments/oss/P13_PHASE1_RESULTS.md` |
