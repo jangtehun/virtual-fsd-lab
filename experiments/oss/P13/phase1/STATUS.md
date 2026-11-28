@@ -1,0 +1,39 @@
+# P13 Phase 1 실행 상태 — 2단계에서 중단 (사전 등록 §6)
+
+사전 등록: `experiments/oss/P13_PREREG.md`, 고정 커밋 `a6102b1a2de835797f85018c29574c9633a5f23e`
+
+| 단계 | 결과 |
+|---|---|
+| 1a `--arm N --upd 0` 계측 켬/끔 | **일치**. `results.json`(minutes 제외)·`failure-buffer-meta.json`·`config.json`·`model.json`(trainedAt 제외) 모두 동일 |
+| 1b `--arm M --upd 0` 계측 켬/끔 (단계 0 BC 795스텝 포함) | **일치**. 위 4개 + `replay-meta.json` 모두 동일. BC 이후 가중치까지 같다 |
+| 1c `--arm M --upd 0 --yellowLabel R1` (기록용) | 레이블 계산 24,000개 중 R0와 다른 것 **0개**. 단계 0 시범은 도시 세계(황색 3.0초)이므로 예상과 같다. 1b(켬)와의 차이는 `config.yellowLabel` 필드뿐 |
+| 2 대조 재현, 계측 끔 (M seed 4, 60업데이트) | **P9-verify/M-seed4와 완전 일치**. `results.json` 전체(eval·weightDelta·curve·failureBuffer)·`model.json`·`failure-buffer-meta.json`·`config.json`·`replay-meta.json` |
+| 2 대조 재현, 계측 켬 | **실패 — 첫 업데이트에서 `ReferenceError: auxF is not defined`로 종료** |
+| 3 처리 6시드 | 실행 안 함(중단) |
+| 4 평가·통계 | 대조 M 6개 도로별 재평가만 완료(`eval/control-M.json`, P9 캐시와 요약·도로별 결과 동일). 처리군 없음 |
+
+## 중단 원인
+
+- `scripts/exp-preserve.mjs` 203행 `let auxF = 0;`이 `if (u >= P.critWarm) { … }` 블록 안에 선언돼 있다.
+- P10에서 추가한 계측 기록(`INSTR.logUpdate`, 221행)은 그 블록 밖에서 `auxF`를 참조한다. 그래서 계측을 켠 다중 업데이트 실행만 u = 0에서 예외로 끝난다.
+- 기본 경로(계측 끔)는 영향이 없다. 위 표대로 P9와 비트 단위로 같다.
+- 이 경로(계측 + 다중 업데이트)는 P10부터 'not_measured'(미실행)로 기록돼 있던 부분이다.
+  - P11 드라이런은 `exp-preserve.mjs`를 직접 실행하지 않고 같은 형식의 기록을 별도로 흉내 냈다.
+  - 정적 가드 검사는 'INSTR 가드 안' 여부만 봤고, 변수 범위 오류는 잡지 못했다.
+
+## 수정안 (적용 전 — 사용자 승인 필요)
+
+1. `let auxF = 0;`을 바로 위 `let auxR = 0, auxD = 0;`과 같은 위치(블록 밖)로 옮긴다.
+   - 기본 경로에서 `auxF`는 블록 안에서만 쓰이므로 계산은 바뀌지 않는다.
+2. 재발 방지:
+   - 정의되지 않은 변수 참조를 잡는 정적 검사(예: ESLint `no-undef`)를 `exp-preserve.mjs`에 대한 테스트로 추가한다.
+3. 재개 순서(사전 등록 §3을 그대로 따름):
+   1. 1b 계측 켬/끔을 다시 확인한다(수정 후 코드).
+   2. 2단계를 계측 켬으로 다시 실행해 P9와 비교한다(계측 끔은 이미 일치).
+   3. 이후 처리 6시드를 실행한다.
+
+## 무결성
+
+- 챔피언·L3 후보 SHA-256 4/4 OK.
+- 진행 중 프로세스 없음.
+- 계측 켬 실패 실행의 부분 산출물(`repro/on/M-seed4/config.json`·`replay-meta.json`, `repro/inst-M-seed4/manifest.json`·`periodic-eval.jsonl`·`ckpt-start.json`)은 그대로 보존했다(덮어쓰지 않음).

@@ -1,0 +1,20 @@
+{
+ "totalRelChange": 0.10460687468823494,
+ "klToRefOnProbe": 0.011471864452667853,
+ "paths": {
+  "bc": {
+   "steps": 795,
+   "meanGradNorm": 0.03919201936081416,
+   "meanLoss": 0.0024902945690431027,
+   "stepMoveRel": 0.48850606590238943,
+   "meanStepMoveRel": 0.0006144730388709301,
+   "netMoveRel": 0.10460687468823494,
+   "shareOfTotal": 1,
+   "probeActionChangeSum": 0.4544076918277824,
+   "probeKLStepSum": 0.04933576857454955,
+   "probeSteps": 199,
+   "optimizer": "optBC",
+   "lr": 0.0005
+  }
+ }
+}
