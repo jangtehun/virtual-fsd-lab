@@ -1,0 +1,210 @@
+{
+ "cand": {
+  "2": {
+   "steerDiff": 0,
+   "accelDiff": 0,
+   "steerJitter": 0.01811266791941692,
+   "strongerBrakeWhereCandBrakes": 0,
+   "n": 8446
+  },
+  "3": {
+   "steerDiff": 0,
+   "accelDiff": 0,
+   "steerJitter": 0.02597547658579408,
+   "strongerBrakeWhereCandBrakes": 0,
+   "n": 4941
+  }
+ },
+ "M4": {
+  "2": {
+   "steerDiff": 0.03387599468443946,
+   "accelDiff": 0.05358457906139519,
+   "steerJitter": 0.018177572619163796,
+   "strongerBrakeWhereCandBrakes": 0.07142857142857142,
+   "n": 7934
+  },
+  "3": {
+   "steerDiff": 0.057812176966166806,
+   "accelDiff": 0.09250275078673628,
+   "steerJitter": 0.03944263948587086,
+   "strongerBrakeWhereCandBrakes": 0.49624060150375937,
+   "n": 4279
+  }
+ },
+ "N4": {
+  "2": {
+   "steerDiff": 0.026489913955853837,
+   "accelDiff": 0.04299268415267605,
+   "steerJitter": 0.026557877691529168,
+   "strongerBrakeWhereCandBrakes": 0.3939393939393939,
+   "n": 8471
+  },
+  "3": {
+   "steerDiff": 0.052185861407664326,
+   "accelDiff": 0.07119403814308344,
+   "steerJitter": 0.041403216863120734,
+   "strongerBrakeWhereCandBrakes": 0.3089622641509434,
+   "n": 4137
+  }
+ },
+ "M5": {
+  "2": {
+   "steerDiff": 0.03710916627753092,
+   "accelDiff": 0.04829121172557877,
+   "steerJitter": 0.021061186850474728,
+   "strongerBrakeWhereCandBrakes": 0.29411764705882354,
+   "n": 8540
+  },
+  "3": {
+   "steerDiff": 0.05370388467141379,
+   "accelDiff": 0.09533173116442692,
+   "steerJitter": 0.03941362947825106,
+   "strongerBrakeWhereCandBrakes": 0.4948453608247423,
+   "n": 4230
+  }
+ },
+ "N5": {
+  "2": {
+   "steerDiff": 0.03195903250606966,
+   "accelDiff": 0.04120167014943929,
+   "steerJitter": 0.028263761711515203,
+   "strongerBrakeWhereCandBrakes": 0.9772727272727273,
+   "n": 8470
+  },
+  "3": {
+   "steerDiff": 0.06126591292939265,
+   "accelDiff": 0.07596489202281194,
+   "steerJitter": 0.04265344453332776,
+   "strongerBrakeWhereCandBrakes": 0.5725047080979284,
+   "n": 3577
+  }
+ },
+ "M6": {
+  "2": {
+   "steerDiff": 0.03256914190934422,
+   "accelDiff": 0.059013788136472956,
+   "steerJitter": 0.017739981298763752,
+   "strongerBrakeWhereCandBrakes": 0.05785123966942149,
+   "n": 8192
+  },
+  "3": {
+   "steerDiff": 0.05374735897054326,
+   "accelDiff": 0.07991875178993839,
+   "steerJitter": 0.03522591531023311,
+   "strongerBrakeWhereCandBrakes": 0.43132530120481927,
+   "n": 5256
+  }
+ },
+ "N6": {
+  "2": {
+   "steerDiff": 0.028741854312495194,
+   "accelDiff": 0.03833838647442614,
+   "steerJitter": 0.02851098876513955,
+   "strongerBrakeWhereCandBrakes": 0.75,
+   "n": 7965
+  },
+  "3": {
+   "steerDiff": 0.06246311125439623,
+   "accelDiff": 0.07652610215992137,
+   "steerJitter": 0.046602671827666094,
+   "strongerBrakeWhereCandBrakes": 0.596885813148789,
+   "n": 4058
+  }
+ },
+ "M7": {
+  "2": {
+   "steerDiff": 0.027414337067411202,
+   "accelDiff": 0.051398472139153814,
+   "steerJitter": 0.018647720807296975,
+   "strongerBrakeWhereCandBrakes": 0,
+   "n": 8454
+  },
+  "3": {
+   "steerDiff": 0.06139867551718379,
+   "accelDiff": 0.09916891197252706,
+   "steerJitter": 0.03863648999537871,
+   "strongerBrakeWhereCandBrakes": 0.31026785714285715,
+   "n": 5011
+  }
+ },
+ "N7": {
+  "2": {
+   "steerDiff": 0.027387042894501896,
+   "accelDiff": 0.04029102649681508,
+   "steerJitter": 0.02676813894311532,
+   "strongerBrakeWhereCandBrakes": 0.6338028169014085,
+   "n": 7578
+  },
+  "3": {
+   "steerDiff": 0.0656215165208997,
+   "accelDiff": 0.08848757546135273,
+   "steerJitter": 0.04436981364950308,
+   "strongerBrakeWhereCandBrakes": 0.1943620178041543,
+   "n": 3775
+  }
+ },
+ "M8": {
+  "2": {
+   "steerDiff": 0.03500033439549664,
+   "accelDiff": 0.04453827189904669,
+   "steerJitter": 0.023675492209120755,
+   "strongerBrakeWhereCandBrakes": 0.4411764705882353,
+   "n": 7956
+  },
+  "3": {
+   "steerDiff": 0.06294893877279695,
+   "accelDiff": 0.0938877301831094,
+   "steerJitter": 0.03469315966914659,
+   "strongerBrakeWhereCandBrakes": 0.34492753623188405,
+   "n": 5550
+  }
+ },
+ "N8": {
+  "2": {
+   "steerDiff": 0.02543662879980476,
+   "accelDiff": 0.038032316322436706,
+   "steerJitter": 0.028948866066727162,
+   "strongerBrakeWhereCandBrakes": 0.4489795918367347,
+   "n": 8510
+  },
+  "3": {
+   "steerDiff": 0.06898597320171151,
+   "accelDiff": 0.07625057347855224,
+   "steerJitter": 0.04470048953604097,
+   "strongerBrakeWhereCandBrakes": 0.2631578947368421,
+   "n": 3790
+  }
+ },
+ "M9": {
+  "2": {
+   "steerDiff": 0.03160035981942609,
+   "accelDiff": 0.05170627482397918,
+   "steerJitter": 0.01970095406797714,
+   "strongerBrakeWhereCandBrakes": 0.15714285714285714,
+   "n": 9010
+  },
+  "3": {
+   "steerDiff": 0.06307539047128793,
+   "accelDiff": 0.09080039564095191,
+   "steerJitter": 0.037370381669043454,
+   "strongerBrakeWhereCandBrakes": 0.3094017094017094,
+   "n": 5439
+  }
+ },
+ "N9": {
+  "2": {
+   "steerDiff": 0.03456628610336104,
+   "accelDiff": 0.05040176189815568,
+   "steerJitter": 0.027848679107743756,
+   "strongerBrakeWhereCandBrakes": 0.717948717948718,
+   "n": 8680
+  },
+  "3": {
+   "steerDiff": 0.05176965376407803,
+   "accelDiff": 0.07536765583790013,
+   "steerJitter": 0.042931294393224136,
+   "strongerBrakeWhereCandBrakes": 0.4792176039119804,
+   "n": 5283
+  }
+ }
+}
