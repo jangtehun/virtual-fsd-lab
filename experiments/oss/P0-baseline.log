@@ -1,0 +1,8 @@
+public/models/ppo-champion.json L3 학습 도시: 완주 0% · 충돌 8% · 차선/도로 이탈 20% · 신호위반 25/82(30%) · 회전위반 0/0 · 평균속도 30.2km/h · 평균 96m(최저 27m) · 차선오차 30.5cm · 목적지 도달 4% · {"departure":10,"redlight":25,"wrongway":5,"stall":6,"collision":4}
+public/models/ppo-champion.json L5 미학습 도시: 완주 4% · 충돌 10% · 차선/도로 이탈 32% · 신호위반 22/86(26%) · 회전위반 1/2 · 평균속도 31.2km/h · 평균 119m(최저 27m) · 차선오차 29.8cm · 목적지 도달 8% · {"wrongway":2,"redlight":22,"turnmiss":1,"departure":16,"stall":2,"collision":5}
+public/models/ppo-champion.json L1 코스: 완주 100% · 충돌 0% · 차선/도로 이탈 0% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 40.8km/h · 평균 680m(최저 647m) · 차선오차 8.1cm · 목적지 도달 - · {}
+public/models/ppo-champion.json L2 코스+NPC: 완주 92% · 충돌 4% · 차선/도로 이탈 4% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 40.1km/h · 평균 650m(최저 156m) · 차선오차 10.8cm · 목적지 도달 - · {"offroad":1,"collision":2,"departure":1}
+public/models/ppo-l3-candidate.json L3 학습 도시: 완주 22% · 충돌 20% · 차선/도로 이탈 38% · 신호위반 6/85(7%) · 회전위반 0/6 · 평균속도 22.9km/h · 평균 204m(최저 26m) · 차선오차 31.7cm · 목적지 도달 24% · {"departure":18,"collision":10,"redlight":6,"wrongway":2,"offroad":1,"stall":2}
+public/models/ppo-l3-candidate.json L5 미학습 도시: 완주 20% · 충돌 20% · 차선/도로 이탈 42% · 신호위반 3/89(3%) · 회전위반 0/12 · 평균속도 24.0km/h · 평균 221m(최저 34m) · 차선오차 31.3cm · 목적지 도달 26% · {"wrongway":2,"departure":21,"collision":10,"redlight":3,"stall":4}
+public/models/ppo-l3-candidate.json L1 코스: 완주 100% · 충돌 0% · 차선/도로 이탈 0% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 41.0km/h · 평균 684m(최저 663m) · 차선오차 8.1cm · 목적지 도달 - · {}
+public/models/ppo-l3-candidate.json L2 코스+NPC: 완주 92% · 충돌 2% · 차선/도로 이탈 6% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 40.2km/h · 평균 645m(최저 219m) · 차선오차 10.1cm · 목적지 도달 - · {"offroad":1,"departure":2,"collision":1}
