@@ -55,3 +55,13 @@
    - 처리 6시드 → `treat/`
    - 도로별 재평가·통계
    - 기존 산출물은 덮어쓰지 않는다.
+
+## 재개 결과
+
+| 단계 | 결과 |
+|---|---|
+| 1b 재확인(수정 후) `onoff2/` | 계측 켬/끔 5개 파일 모두 일치. 수정 전 1b(끔)와도 동일 |
+| 2단계 계측 켬 `repro/on2/` (60업데이트) | **P9-verify M-seed4와 일치**(사전 등록 범위: `results.json` eval·weightDelta·curve + `model.json`·`failure-buffer-meta.json`·`config.json`·`replay-meta.json`). 같은 코드의 계측 끔 재현(`repro/off/`)과는 **전체 파일 완전 동일**. 다중 업데이트 학습에서 계측이 결과를 바꾸지 않음을 실측 확인 |
+| 참고 | 전체 `results.json` 비교에서 `failureBuffer.rounds` 필드가 P9-verify에는 없다. P9-verify 이후 커밋 `6a9ccbc`에서 추가된 기록 필드이고, 나머지 `failureBuffer` 내용은 같다(동작 차이 아님) |
+| 계측 산출 | `repro/inst2-M-seed4/`: updates.jsonl 60줄 · periodic-eval 7회 · 진단 체크포인트 7개 · 학습 시드 862개, 검증·모니터·평가 범위 겹침 0 |
+| 3단계 처리 6시드 | 실행 시작 (`treat/`, 계측 `treat/inst-MY-seed{4..9}/`) |
