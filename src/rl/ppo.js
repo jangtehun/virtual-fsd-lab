@@ -175,6 +175,29 @@ export class ActorCritic {
     return stats;
   }
 
+  // 정책 보존 손실 (PPO와 별도 최적화 단계, PPO 버퍼와 섞지 않음)
+  //  mode 'mse': 교사 행동 평균에 대한 MSE (경험 재생: 저장된 교사 성공 주행)
+  //  mode 'kl' : KL(교사 ‖ 학생) — 대각 가우시안, 평균과 표준편차 모두 (정책 증류)
+  //  obs: B×O 정규화 관측, muT: B×A 교사 평균, logStdT: 교사 log σ (길이 A)
+  auxStep(obs, muT, { mode = 'mse', logStdT = null, coef = 1, lr = 3e-4 } = {}) {
+    if (!this.optAux) this.optAux = tf.train.adam(lr);
+    const B = muT.length / this.actN;
+    return tf.tidy(() => {
+      const X = tf.tensor2d(obs, [B, this.obsN]), M = tf.tensor2d(muT, [B, this.actN]);
+      const vars = mode === 'kl' ? this.aVars() : this.actor.trainableWeights.map((w) => w.val);
+      const { value, grads } = tf.variableGrads(() => {
+        const mu = this.actor.apply(X);
+        if (mode === 'mse') return tf.mul(coef, tf.mean(tf.square(tf.sub(mu, M))));
+        const lsT = tf.tensor1d(Float32Array.from(logStdT)), vT = tf.exp(tf.mul(2, lsT)), vS = tf.exp(tf.mul(2, this.logStd));
+        const kl = tf.sum(tf.sub(tf.add(tf.sub(this.logStd, lsT), tf.div(tf.add(vT, tf.square(tf.sub(M, mu))), tf.mul(2, vS))), 0.5), 1);
+        return tf.mul(coef, tf.mean(kl));
+      }, vars);
+      applyClipped(this.optAux, grads, 0.5);
+      return value.dataSync()[0];
+    });
+  }
+  afterAux() { this.sync(); }
+
   // 챔피언 내보내기 (Actor만 · 추론 전용)
   exportActor(meta = {}) {
     const layers = denseLayers(this.actor).map((l) => ({ in: l.W.length / l.b.length, out: l.b.length, act: l.act, W: b64(l.W), b: b64(l.b) }));

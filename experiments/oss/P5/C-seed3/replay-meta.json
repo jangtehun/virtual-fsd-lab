@@ -1,0 +1,20 @@
+{
+ "kept": 46,
+ "dropped": 2,
+ "byLevel": {
+  "1": 21624,
+  "2": 19822
+ },
+ "teacher": "public/models/ppo-champion.json",
+ "teacherLogStd": [
+  -1.6710777282714844,
+  -1.60776686668396
+ ],
+ "fields": [
+  "obs(정규화)",
+  "teacherMu",
+  "teacherLogStd",
+  "level",
+  "success"
+ ]
+}

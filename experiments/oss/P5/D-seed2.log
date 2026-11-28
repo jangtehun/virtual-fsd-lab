@@ -1,0 +1,15 @@
+
+============================
+Hi, looks like you are running TensorFlow.js in Node.js. To speed things up dramatically, install our node backend, visit https://github.com/tensorflow/tfjs-node for more details. 
+============================
+[D s2 0.6분] PPO 10/60 · 보상/스텝 0.022 · 실패 4/4 · 재생 MSE 0.0000 · 증류 KL 0.0693
+[D s2 1.2분] PPO 20/60 · 보상/스텝 -0.000 · 실패 10/10 · 재생 MSE 0.0000 · 증류 KL 0.0274
+[D s2 1.9분] PPO 30/60 · 보상/스텝 0.029 · 실패 4/4 · 재생 MSE 0.0000 · 증류 KL 0.0130
+[D s2 2.6분] PPO 40/60 · 보상/스텝 0.020 · 실패 7/7 · 재생 MSE 0.0000 · 증류 KL 0.0070
+[D s2 3.2분] PPO 50/60 · 보상/스텝 0.023 · 실패 5/5 · 재생 MSE 0.0000 · 증류 KL 0.0115
+[D s2 3.9분] PPO 60/60 · 보상/스텝 0.052 · 실패 3/3 · 재생 MSE 0.0000 · 증류 KL 0.0122
+[D s2 4.2분] L3 학습 도시: 완주 0% · 충돌 16% · 차선/도로 이탈 14% · 신호위반 30/106(28%) · 회전위반 2/6 · 평균속도 33.3km/h · 평균 163m(최저 26m) · 차선오차 27.0cm · 목적지 도달 14% · {"departure":5,"redlight":30,"collision":8,"turnmiss":2,"offroad":2,"wrongway":1,"stall":2}
+[D s2 4.2분] L5 미학습 도시: 완주 2% · 충돌 8% · 차선/도로 이탈 20% · 신호위반 26/103(25%) · 회전위반 5/9 · 평균속도 33.7km/h · 평균 169m(최저 26m) · 차선오차 30.8cm · 목적지 도달 14% · {"departure":8,"redlight":26,"turnmiss":5,"offroad":2,"stall":3,"collision":4,"wrongway":1}
+[D s2 4.2분] L1 코스: 완주 100% · 충돌 0% · 차선/도로 이탈 0% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 41.2km/h · 평균 688m(최저 643m) · 차선오차 13.6cm · 목적지 도달 - · {}
+[D s2 4.2분] L2 코스+NPC: 완주 88% · 충돌 2% · 차선/도로 이탈 10% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 40.8km/h · 평균 658m(최저 339m) · 차선오차 16.1cm · 목적지 도달 - · {"offroad":1,"collision":1,"departure":4}
+[D s2 4.2분] 완료 · 출발점 대비 가중치 변화 0.1442
