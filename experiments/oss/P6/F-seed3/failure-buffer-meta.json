@@ -1,0 +1,3232 @@
+{
+ "n": 14430,
+ "byCat": {
+  "stall@general": 405,
+  "redlight@approach_red": 1386,
+  "collision@turn_path": 45,
+  "collision@general": 225,
+  "departure@turn_cmd": 1980,
+  "collision@turn_cmd": 90,
+  "collision@approach_green": 45,
+  "turnmiss@turn_path": 720,
+  "offroad@approach_red": 1626,
+  "stall@approach_green": 405,
+  "departure@approach_green": 1588,
+  "offroad@approach_green": 755,
+  "departure@approach_red": 1167,
+  "stall@turn_cmd": 630,
+  "wrongway@turn_cmd": 483,
+  "offroad@general": 405,
+  "departure@general": 1395,
+  "wrongway@general": 720,
+  "redlight@turn_cmd": 180,
+  "offroad@turn_cmd": 45,
+  "stall@turn_path": 45,
+  "departure@after_turn": 45,
+  "stall@approach_red": 45
+ },
+ "duplicatesSkipped": 0,
+ "capSkipped": 0,
+ "sample": [
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.53,
+   "ai": [
+    0.155,
+    -0.447
+   ],
+   "expert": [
+    0.772,
+    0.149
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.6,
+   "ai": [
+    0.204,
+    -0.48
+   ],
+   "expert": [
+    0.771,
+    0.249
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.67,
+   "ai": [
+    0.222,
+    -0.416
+   ],
+   "expert": [
+    0.769,
+    0.281
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.73,
+   "ai": [
+    0.231,
+    -0.395
+   ],
+   "expert": [
+    0.769,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.8,
+   "ai": [
+    0.207,
+    -0.323
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.87,
+   "ai": [
+    0.212,
+    -0.287
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 10.93,
+   "ai": [
+    0.21,
+    -0.295
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11,
+   "ai": [
+    0.19,
+    -0.28
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.07,
+   "ai": [
+    0.177,
+    -0.349
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.13,
+   "ai": [
+    0.179,
+    -0.327
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.2,
+   "ai": [
+    0.177,
+    -0.317
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.27,
+   "ai": [
+    0.203,
+    -0.33
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.33,
+   "ai": [
+    0.211,
+    -0.306
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.4,
+   "ai": [
+    0.201,
+    -0.31
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.47,
+   "ai": [
+    0.19,
+    -0.294
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.53,
+   "ai": [
+    0.182,
+    -0.283
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.6,
+   "ai": [
+    0.191,
+    -0.266
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.67,
+   "ai": [
+    0.189,
+    -0.283
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.73,
+   "ai": [
+    0.168,
+    -0.294
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.8,
+   "ai": [
+    0.166,
+    -0.315
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.87,
+   "ai": [
+    0.178,
+    -0.269
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 11.93,
+   "ai": [
+    0.203,
+    -0.289
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12,
+   "ai": [
+    0.191,
+    -0.314
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.07,
+   "ai": [
+    0.185,
+    -0.333
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.13,
+   "ai": [
+    0.204,
+    -0.31
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.2,
+   "ai": [
+    0.229,
+    -0.304
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.27,
+   "ai": [
+    0.227,
+    -0.332
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.33,
+   "ai": [
+    0.223,
+    -0.322
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.4,
+   "ai": [
+    0.229,
+    -0.306
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.47,
+   "ai": [
+    0.23,
+    -0.332
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.53,
+   "ai": [
+    0.22,
+    -0.326
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.6,
+   "ai": [
+    0.219,
+    -0.345
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.67,
+   "ai": [
+    0.207,
+    -0.301
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.73,
+   "ai": [
+    0.213,
+    -0.324
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.8,
+   "ai": [
+    0.213,
+    -0.305
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.87,
+   "ai": [
+    0.226,
+    -0.298
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 12.93,
+   "ai": [
+    0.228,
+    -0.296
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13,
+   "ai": [
+    0.205,
+    -0.311
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.07,
+   "ai": [
+    0.205,
+    -0.306
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.13,
+   "ai": [
+    0.198,
+    -0.321
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.2,
+   "ai": [
+    0.217,
+    -0.332
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.27,
+   "ai": [
+    0.207,
+    -0.298
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.33,
+   "ai": [
+    0.219,
+    -0.282
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.4,
+   "ai": [
+    0.236,
+    -0.287
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-419360",
+   "seed": 419360,
+   "failT": 13.5,
+   "t": 13.47,
+   "ai": [
+    0.261,
+    -0.309
+   ],
+   "expert": [
+    0.768,
+    0.286
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "stall@general"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.27,
+   "ai": [
+    -0.023,
+    0.054
+   ],
+   "expert": [
+    0.336,
+    -0.001
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.33,
+   "ai": [
+    -0.021,
+    0.108
+   ],
+   "expert": [
+    0.337,
+    -0.003
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.4,
+   "ai": [
+    -0.012,
+    0.07
+   ],
+   "expert": [
+    0.337,
+    -0.008
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.47,
+   "ai": [
+    -0.003,
+    0.071
+   ],
+   "expert": [
+    0.337,
+    -0.011
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.53,
+   "ai": [
+    -0.015,
+    0.06
+   ],
+   "expert": [
+    0.335,
+    -0.014
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.6,
+   "ai": [
+    -0.016,
+    0.079
+   ],
+   "expert": [
+    0.335,
+    -0.017
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.67,
+   "ai": [
+    0.002,
+    0.074
+   ],
+   "expert": [
+    0.336,
+    -0.02
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.73,
+   "ai": [
+    -0.01,
+    0.034
+   ],
+   "expert": [
+    0.334,
+    -0.024
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.8,
+   "ai": [
+    -0.015,
+    0.034
+   ],
+   "expert": [
+    0.334,
+    -0.025
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.87,
+   "ai": [
+    -0.009,
+    0.065
+   ],
+   "expert": [
+    0.335,
+    -0.027
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 44.93,
+   "ai": [
+    -0.015,
+    0.062
+   ],
+   "expert": [
+    0.334,
+    -0.03
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45,
+   "ai": [
+    0.001,
+    0.042
+   ],
+   "expert": [
+    0.335,
+    -0.032
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.07,
+   "ai": [
+    0.002,
+    0.023
+   ],
+   "expert": [
+    0.334,
+    -0.034
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.13,
+   "ai": [
+    -0.012,
+    0.022
+   ],
+   "expert": [
+    0.333,
+    -0.035
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.2,
+   "ai": [
+    -0.011,
+    0.039
+   ],
+   "expert": [
+    0.334,
+    -0.036
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.27,
+   "ai": [
+    -0.039,
+    0.019
+   ],
+   "expert": [
+    0.334,
+    -0.038
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.33,
+   "ai": [
+    0.026,
+    0.067
+   ],
+   "expert": [
+    0.34,
+    -0.039
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.4,
+   "ai": [
+    0.026,
+    -0.021
+   ],
+   "expert": [
+    0.335,
+    -0.042
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.47,
+   "ai": [
+    0.036,
+    -0.027
+   ],
+   "expert": [
+    0.331,
+    -0.041
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.53,
+   "ai": [
+    -0.002,
+    -0.07
+   ],
+   "expert": [
+    0.325,
+    -0.039
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.6,
+   "ai": [
+    -0.006,
+    -0.064
+   ],
+   "expert": [
+    0.325,
+    -0.036
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.67,
+   "ai": [
+    -0.007,
+    -0.053
+   ],
+   "expert": [
+    0.326,
+    -0.032
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.73,
+   "ai": [
+    -0.01,
+    -0.017
+   ],
+   "expert": [
+    0.327,
+    -0.03
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.8,
+   "ai": [
+    -0.04,
+    -0.049
+   ],
+   "expert": [
+    0.328,
+    -0.029
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.87,
+   "ai": [
+    -0.03,
+    -0.032
+   ],
+   "expert": [
+    0.335,
+    -0.026
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 45.93,
+   "ai": [
+    -0.028,
+    -0.011
+   ],
+   "expert": [
+    0.34,
+    -0.025
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46,
+   "ai": [
+    -0.02,
+    -0.005
+   ],
+   "expert": [
+    0.344,
+    -0.024
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.07,
+   "ai": [
+    -0.031,
+    0.025
+   ],
+   "expert": [
+    0.348,
+    -0.024
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.13,
+   "ai": [
+    -0.026,
+    -0.004
+   ],
+   "expert": [
+    0.353,
+    -0.025
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.2,
+   "ai": [
+    -0.068,
+    0.036
+   ],
+   "expert": [
+    0.358,
+    -0.024
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.27,
+   "ai": [
+    -0.052,
+    0.06
+   ],
+   "expert": [
+    0.369,
+    -0.026
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.33,
+   "ai": [
+    -0.065,
+    0.041
+   ],
+   "expert": [
+    0.378,
+    -0.279
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.4,
+   "ai": [
+    -0.033,
+    0.064
+   ],
+   "expert": [
+    0.389,
+    -0.288
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.47,
+   "ai": [
+    0.029,
+    0.055
+   ],
+   "expert": [
+    0.396,
+    -0.3
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.53,
+   "ai": [
+    0.056,
+    0.044
+   ],
+   "expert": [
+    0.394,
+    -0.31
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.6,
+   "ai": [
+    0.047,
+    0.014
+   ],
+   "expert": [
+    0.387,
+    -0.321
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.67,
+   "ai": [
+    0.062,
+    -0.007
+   ],
+   "expert": [
+    0.382,
+    -0.329
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.73,
+   "ai": [
+    0.137,
+    -0.086
+   ],
+   "expert": [
+    0.375,
+    -0.336
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.8,
+   "ai": [
+    0.164,
+    -0.167
+   ],
+   "expert": [
+    0.356,
+    -0.337
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.87,
+   "ai": [
+    0.035,
+    -0.028
+   ],
+   "expert": [
+    0.332,
+    -0.331
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 46.93,
+   "ai": [
+    -0.004,
+    -0.24
+   ],
+   "expert": [
+    0.323,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 47,
+   "ai": [
+    -0.077,
+    -0.52
+   ],
+   "expert": [
+    0.324,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 47.07,
+   "ai": [
+    0.052,
+    -0.602
+   ],
+   "expert": [
+    0.341,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 47.13,
+   "ai": [
+    0.047,
+    -0.116
+   ],
+   "expert": [
+    0.343,
+    -0.259
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-126975",
+   "seed": 126975,
+   "failT": 47.27,
+   "t": 47.2,
+   "ai": [
+    0.018,
+    -0.315
+   ],
+   "expert": [
+    0.336,
+    -0.258
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 44.73,
+   "ai": [
+    -0.09,
+    0.281
+   ],
+   "expert": [
+    0.072,
+    0.096
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 44.8,
+   "ai": [
+    -0.16,
+    0.254
+   ],
+   "expert": [
+    0.068,
+    0.073
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 44.87,
+   "ai": [
+    -0.143,
+    0.286
+   ],
+   "expert": [
+    0.074,
+    0.048
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 44.93,
+   "ai": [
+    -0.118,
+    0.206
+   ],
+   "expert": [
+    0.08,
+    0.018
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45,
+   "ai": [
+    -0.119,
+    0.142
+   ],
+   "expert": [
+    0.085,
+    -0.011
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.07,
+   "ai": [
+    -0.119,
+    0.106
+   ],
+   "expert": [
+    0.092,
+    -0.037
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.13,
+   "ai": [
+    -0.096,
+    0.189
+   ],
+   "expert": [
+    0.101,
+    -0.077
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.2,
+   "ai": [
+    -0.117,
+    0.215
+   ],
+   "expert": [
+    0.117,
+    -0.115
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.27,
+   "ai": [
+    -0.113,
+    0.239
+   ],
+   "expert": [
+    0.144,
+    -0.184
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.33,
+   "ai": [
+    -0.078,
+    0.229
+   ],
+   "expert": [
+    0.189,
+    -0.243
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.4,
+   "ai": [
+    -0.09,
+    0.208
+   ],
+   "expert": [
+    0.243,
+    -0.309
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.47,
+   "ai": [
+    -0.033,
+    0.128
+   ],
+   "expert": [
+    0.308,
+    -0.383
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.53,
+   "ai": [
+    -0.005,
+    0.099
+   ],
+   "expert": [
+    0.385,
+    -0.453
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.6,
+   "ai": [
+    0.033,
+    0.03
+   ],
+   "expert": [
+    0.464,
+    -0.578
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.67,
+   "ai": [
+    0.065,
+    -0.029
+   ],
+   "expert": [
+    0.547,
+    -0.65
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.73,
+   "ai": [
+    0.046,
+    -0.062
+   ],
+   "expert": [
+    0.636,
+    -0.797
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.8,
+   "ai": [
+    0.147,
+    -0.014
+   ],
+   "expert": [
+    0.727,
+    -0.865
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.87,
+   "ai": [
+    0.174,
+    -0.113
+   ],
+   "expert": [
+    0.816,
+    -0.962
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 45.93,
+   "ai": [
+    0.356,
+    -0.067
+   ],
+   "expert": [
+    0.899,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46,
+   "ai": [
+    0.454,
+    -0.155
+   ],
+   "expert": [
+    0.969,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.07,
+   "ai": [
+    0.601,
+    -0.127
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.13,
+   "ai": [
+    0.731,
+    -0.196
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.2,
+   "ai": [
+    0.625,
+    0.065
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.27,
+   "ai": [
+    0.683,
+    0.018
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.33,
+   "ai": [
+    0.571,
+    0.036
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.4,
+   "ai": [
+    0.479,
+    -0.161
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.47,
+   "ai": [
+    0.539,
+    -0.196
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.53,
+   "ai": [
+    0.739,
+    -0.153
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.6,
+   "ai": [
+    0.493,
+    0.079
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.67,
+   "ai": [
+    0.288,
+    -0.252
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.73,
+   "ai": [
+    0.261,
+    -0.212
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.8,
+   "ai": [
+    0.224,
+    0.002
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.87,
+   "ai": [
+    0.224,
+    -0.011
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 46.93,
+   "ai": [
+    0.423,
+    -0.118
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47,
+   "ai": [
+    0.435,
+    -0.221
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.07,
+   "ai": [
+    0.291,
+    0.201
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.13,
+   "ai": [
+    0.257,
+    0.286
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.2,
+   "ai": [
+    0.296,
+    0.233
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.27,
+   "ai": [
+    0.486,
+    0.077
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.33,
+   "ai": [
+    0.545,
+    -0.063
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.4,
+   "ai": [
+    0.46,
+    -0.253
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.47,
+   "ai": [
+    0.321,
+    -0.48
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.53,
+   "ai": [
+    0.109,
+    -0.625
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.6,
+   "ai": [
+    -0.103,
+    -0.356
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-699447",
+   "seed": 699447,
+   "failT": 47.73,
+   "t": 47.67,
+   "ai": [
+    -0.254,
+    -0.11
+   ],
+   "expert": [
+    1,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@turn_path"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 4.6,
+   "ai": [
+    0.045,
+    -0.001
+   ],
+   "expert": [
+    -0.003,
+    -0.904
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 4.67,
+   "ai": [
+    0.035,
+    0.017
+   ],
+   "expert": [
+    -0.014,
+    -0.946
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 4.73,
+   "ai": [
+    -0.007,
+    -0.107
+   ],
+   "expert": [
+    -0.024,
+    -0.994
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 4.8,
+   "ai": [
+    -0.071,
+    -0.097
+   ],
+   "expert": [
+    -0.028,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 4.87,
+   "ai": [
+    -0.057,
+    -0.092
+   ],
+   "expert": [
+    -0.021,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 4.93,
+   "ai": [
+    -0.04,
+    -0.076
+   ],
+   "expert": [
+    -0.016,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5,
+   "ai": [
+    -0.029,
+    -0.103
+   ],
+   "expert": [
+    -0.012,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.07,
+   "ai": [
+    0.05,
+    -0.198
+   ],
+   "expert": [
+    -0.01,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.13,
+   "ai": [
+    -0.003,
+    -0.076
+   ],
+   "expert": [
+    -0.021,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.2,
+   "ai": [
+    0.018,
+    0.006
+   ],
+   "expert": [
+    -0.023,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.27,
+   "ai": [
+    -0.006,
+    0.039
+   ],
+   "expert": [
+    -0.028,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.33,
+   "ai": [
+    -0.019,
+    0.046
+   ],
+   "expert": [
+    -0.031,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.4,
+   "ai": [
+    -0.055,
+    0.082
+   ],
+   "expert": [
+    -0.03,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.47,
+   "ai": [
+    -0.048,
+    0.041
+   ],
+   "expert": [
+    -0.024,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.53,
+   "ai": [
+    -0.039,
+    0.037
+   ],
+   "expert": [
+    -0.019,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.6,
+   "ai": [
+    -0.02,
+    0.007
+   ],
+   "expert": [
+    -0.014,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.67,
+   "ai": [
+    -0.02,
+    0.019
+   ],
+   "expert": [
+    -0.011,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.73,
+   "ai": [
+    -0.01,
+    0.054
+   ],
+   "expert": [
+    -0.009,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.8,
+   "ai": [
+    -0.005,
+    0.053
+   ],
+   "expert": [
+    -0.008,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.87,
+   "ai": [
+    0.016,
+    0.027
+   ],
+   "expert": [
+    -0.007,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 5.93,
+   "ai": [
+    -0.014,
+    0.02
+   ],
+   "expert": [
+    -0.01,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6,
+   "ai": [
+    -0.002,
+    0.028
+   ],
+   "expert": [
+    -0.008,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.07,
+   "ai": [
+    -0.025,
+    0.054
+   ],
+   "expert": [
+    -0.008,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.13,
+   "ai": [
+    -0.014,
+    0.048
+   ],
+   "expert": [
+    -0.004,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.2,
+   "ai": [
+    -0.011,
+    0.092
+   ],
+   "expert": [
+    -0.002,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.27,
+   "ai": [
+    0.027,
+    0.063
+   ],
+   "expert": [
+    0,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.33,
+   "ai": [
+    0.03,
+    0.084
+   ],
+   "expert": [
+    -0.003,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.4,
+   "ai": [
+    0.003,
+    0.036
+   ],
+   "expert": [
+    -0.008,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.47,
+   "ai": [
+    -0.008,
+    0.03
+   ],
+   "expert": [
+    -0.009,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.53,
+   "ai": [
+    -0.026,
+    -0.002
+   ],
+   "expert": [
+    -0.008,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.6,
+   "ai": [
+    -0.009,
+    0.006
+   ],
+   "expert": [
+    -0.004,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.67,
+   "ai": [
+    -0.005,
+    0.003
+   ],
+   "expert": [
+    -0.003,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.73,
+   "ai": [
+    0.018,
+    0.026
+   ],
+   "expert": [
+    -0.002,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.8,
+   "ai": [
+    0.024,
+    0.028
+   ],
+   "expert": [
+    -0.005,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.87,
+   "ai": [
+    0.04,
+    0.001
+   ],
+   "expert": [
+    -0.008,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 6.93,
+   "ai": [
+    0.023,
+    -0.109
+   ],
+   "expert": [
+    -0.015,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7,
+   "ai": [
+    0.014,
+    -0.206
+   ],
+   "expert": [
+    -0.02,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.07,
+   "ai": [
+    -0.027,
+    -0.334
+   ],
+   "expert": [
+    -0.023,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.13,
+   "ai": [
+    -0.029,
+    -0.493
+   ],
+   "expert": [
+    -0.02,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.2,
+   "ai": [
+    -0.075,
+    -0.603
+   ],
+   "expert": [
+    -0.017,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.27,
+   "ai": [
+    -0.063,
+    -0.632
+   ],
+   "expert": [
+    -0.006,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.33,
+   "ai": [
+    -0.124,
+    -0.691
+   ],
+   "expert": [
+    0.004,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.4,
+   "ai": [
+    -0.113,
+    -0.711
+   ],
+   "expert": [
+    0.024,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.47,
+   "ai": [
+    -0.068,
+    -0.676
+   ],
+   "expert": [
+    0.045,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-375018",
+   "seed": 375018,
+   "failT": 7.6,
+   "t": 7.53,
+   "ai": [
+    -0.048,
+    -0.673
+   ],
+   "expert": [
+    0.059,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "collision@general"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 31.73,
+   "ai": [
+    -0.006,
+    -0.205
+   ],
+   "expert": [
+    0.544,
+    -0.94
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 31.8,
+   "ai": [
+    0.049,
+    -0.24
+   ],
+   "expert": [
+    0.57,
+    -0.889
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 31.87,
+   "ai": [
+    0.007,
+    -0.315
+   ],
+   "expert": [
+    0.586,
+    -0.553
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 31.93,
+   "ai": [
+    0.081,
+    -0.283
+   ],
+   "expert": [
+    0.61,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32,
+   "ai": [
+    0.063,
+    -0.474
+   ],
+   "expert": [
+    0.621,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.07,
+   "ai": [
+    0.031,
+    -0.499
+   ],
+   "expert": [
+    0.64,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.13,
+   "ai": [
+    0.017,
+    -0.532
+   ],
+   "expert": [
+    0.663,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.2,
+   "ai": [
+    0.031,
+    -0.644
+   ],
+   "expert": [
+    0.687,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.27,
+   "ai": [
+    0.02,
+    -0.426
+   ],
+   "expert": [
+    0.713,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.33,
+   "ai": [
+    0.113,
+    -0.353
+   ],
+   "expert": [
+    0.733,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.4,
+   "ai": [
+    0.15,
+    -0.423
+   ],
+   "expert": [
+    0.742,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.47,
+   "ai": [
+    0.131,
+    -0.443
+   ],
+   "expert": [
+    0.748,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.53,
+   "ai": [
+    0.094,
+    -0.299
+   ],
+   "expert": [
+    0.703,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.6,
+   "ai": [
+    0.1,
+    -0.177
+   ],
+   "expert": [
+    0.658,
+    -1
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.67,
+   "ai": [
+    0.119,
+    -0.107
+   ],
+   "expert": [
+    0.661,
+    0.253
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.73,
+   "ai": [
+    0.142,
+    -0.114
+   ],
+   "expert": [
+    0.658,
+    0.254
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.8,
+   "ai": [
+    0.245,
+    -0.138
+   ],
+   "expert": [
+    0.654,
+    0.255
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.87,
+   "ai": [
+    0.219,
+    -0.145
+   ],
+   "expert": [
+    0.641,
+    0.256
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 32.93,
+   "ai": [
+    0.177,
+    -0.054
+   ],
+   "expert": [
+    0.63,
+    0.257
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  },
+  {
+   "scenario": "L3-275469",
+   "seed": 275469,
+   "failT": 34.7,
+   "t": 33,
+   "ai": [
+    0.172,
+    -0.06
+   ],
+   "expert": [
+    0.619,
+    0.258
+   ],
+   "teacher": "public/models/ppo-champion.json",
+   "cat": "redlight@approach_red"
+  }
+ ]
+}
