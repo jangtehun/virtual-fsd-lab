@@ -127,6 +127,7 @@ export class World {
     if (this.opts.controlOverride) this.opts.controlOverride(this, dt);
 
     for (const car of this.cars) {
+      if (car.replay) { car.replay(this.time); continue; }   // 외부 궤적 재생 차량 (물리 대신 기록된 위치·속도)
       if (!car.alive) {
         car.respawnTimer -= dt;
         if (car.kind === 'npc' && car.respawnTimer <= 0) this.spawnCar(car);

@@ -57,3 +57,10 @@
 | 급정거·끼어들기·보행자 | 8·10·10 | 0·0·0 | **0·1·5** |
 | 좁은 도로·센서 노이즈 | 10·10 | 4·2 | **1**·7 |
 | 합계 /120 | 118 | 34 | 68 |
+
+## P4. Scenario Generator Trajectories JSON 가져오기 (형식만 구현, 코드 미사용)
+변경 파일: `src/scenarios/importTrajectories.js`(신규), `src/scenarios/generator.js`(`imported` 유형·재생 배우·자세 배치), `src/world/world.js`·`src/world/pedestrians.js`(재생 훅), `src/sensors/sensorSuite.js`(`sensorHidden`), `scripts/import-scenario.mjs`, `tests/import-trajectories.mjs`, `tests/fixtures/*`, `THIRD_PARTY.md`
+
+- 데이터 흐름: Trajectories JSON → 형식 검사(원본 제한값) → 좌표 변환(ENU → (x, −y), heading = −yaw) → 정렬 변환(배율·회전·이동) → 지도 검사(차량 점 2% 넘게 도로 밖이면 오류) → 시나리오 명세(재생 궤적 포함) → 시뮬레이션 → 평가
+- 테스트 ✅ 19/19: 차량 1대·여러 대·보행자, 위치 오차 0.01cm, 속도, 등장/퇴장 시각, 자차 초기 자세 정렬, detected=false 구간 센서 숨김, 정렬 없으면 '지도 매핑 불가' 오류, 형식·제한 오류, 명세 저장→재불러오기 같은 주행, 내보내기→다시 가져오기 1mm 이내, **scenario.generator 원본 코드가 쓴 파일** 가져오기(yaw 변환 오차 0.01°), L3 후보 주행까지 연결
+- 미지원: OpenDRIVE(.xodr) 지도 자체 가져오기 — 외부 궤적은 이 시뮬레이터의 지도 위에 정렬 변환으로만 배치. 지도가 맞지 않으면 오류로 거부

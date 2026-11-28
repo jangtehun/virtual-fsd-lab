@@ -56,8 +56,8 @@ export class SensorSuite {
     const maxR = S.lidar.maxRange;
     const ox = ego.x + Math.cos(ego.h) * 0.3, oz = ego.z + Math.sin(ego.h) * 0.3;
     const segs = world.network.staticSegmentsNear(ox, oz, maxR);
-    const cars = world.cars.filter((c) => c !== ego && c.alive && Math.hypot(c.x - ox, c.z - oz) < maxR + 4);
-    const peds = world.peds.filter((p) => Math.hypot(p.x - ox, p.z - oz) < maxR + 1);
+    const cars = world.cars.filter((c) => c !== ego && c.alive && !c.sensorHidden && Math.hypot(c.x - ox, c.z - oz) < maxR + 4);   // sensorHidden: 외부 궤적의 감지 불가 구간
+    const peds = world.peds.filter((p) => !p.sensorHidden && Math.hypot(p.x - ox, p.z - oz) < maxR + 1);
     const ranges = new Float32Array(LIDAR_N);
     const dirs = [];
     for (let i = 0; i < LIDAR_N; i++) {
@@ -82,8 +82,8 @@ export class SensorSuite {
     const c = Math.cos(ego.h), s = Math.sin(ego.h);
     const targets = [];
     const objs = [];
-    for (const o of world.cars) if (o !== ego && o.alive) objs.push({ id: o.id, x: o.x, z: o.z, vx: o.v * Math.cos(o.h), vz: o.v * Math.sin(o.h) });
-    for (const p of world.peds) objs.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+    for (const o of world.cars) if (o !== ego && o.alive && !o.sensorHidden) objs.push({ id: o.id, x: o.x, z: o.z, vx: o.v * Math.cos(o.h), vz: o.v * Math.sin(o.h) });
+    for (const p of world.peds) if (!p.sensorHidden) objs.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
     const evx = ego.v * c, evz = ego.v * s;
     for (const o of objs) {
       const dx = o.x - ego.x, dz = o.z - ego.z;

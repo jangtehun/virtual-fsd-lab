@@ -43,6 +43,7 @@ export function stepPedestrians(world, dt) {
   const net = world.network;
   const farD = net.edge + 1.3;
   for (const ped of world.peds) {
+    if (ped.replay) { ped.replay(world.time); continue; }   // 외부 궤적 재생 보행자
     if (ped.dart) { stepDart(world, ped, dt); continue; }
     const cw = net.crosswalks[ped.cw];
     const ox = ped.x, oz = ped.z;

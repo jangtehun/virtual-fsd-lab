@@ -23,6 +23,8 @@ import { accelToPedals } from '../agents/expert.js';
 import { createVehicle } from '../world/vehicle.js';
 import { RNG, clamp } from '../util/math.js';
 import { getTrack, cityVariant, placeCar } from '../ai/scenarios.js';
+import { sampleAt } from './importTrajectories.js';
+import { wrapAngle } from '../util/math.js';
 
 export const SCENARIO_VERSION = 1;
 const DEG = Math.PI / 180;
@@ -115,7 +117,16 @@ export function buildScenarioWorld(spec) {
   const r = new RNG((seed * 40503 + 11) >>> 0 || 5), ego = world.ego, E = spec.ego;
   const free = (p, R) => !world.cars.some((o) => o !== ego && o.alive && Math.hypot(o.x - p.x, o.z - p.z) < R);
   let placed = null;
-  if (W.kind === 'track') {
+  if (E.placement === 'pose') {
+    // 외부 궤적의 자차 초기 자세 → 가장 가까운 경로·방향·차선에 투영해 배치
+    let best = null;
+    for (const P of net.paths) { const pr = P.project(E.pose.x, E.pose.z, -1, 30); if (!best || Math.abs(pr.d) < Math.abs(best.pr.d)) best = { P, pr }; }
+    const pt = best.P.pointAt(best.pr.s), dir = Math.cos(wrapAngle(E.pose.h - pt.heading)) >= 0 ? 1 : -1;
+    const nL = CONFIG.road.lanesPerDirection, lane = clamp(Math.floor((best.pr.d * dir) / CONFIG.road.laneWidth), 0, nL - 1);
+    const tg = dir > 0 ? pt.heading : pt.heading + Math.PI;
+    placed = { pathId: best.P.id, dir, lane, s: best.pr.s };
+    E.lat = +(best.pr.d - net.laneOffset(dir, lane)) * dir; E.headingDeg = (wrapAngle(E.pose.h - tg) * 180) / Math.PI; E.speed = E.pose.v;
+  } else if (W.kind === 'track') {
     const path = net.paths[0];
     for (let t = 0; t < 60 && !placed; t++) {
       const dir = r.chance(0.5) ? 1 : -1, s0 = r.range(0, path.length), p = path.pointAt(s0, net.laneOffset(dir, E.lane));
@@ -166,6 +177,28 @@ export function buildScenarioWorld(spec) {
     placeCar(world, car, { pathId: placed.pathId, dir: placed.dir, lane: ln, s: path.wrapS(placed.s + placed.dir * A.ds), speed: A.v0 });
     car.scripted = true; car.cruise = A.v0; car.plan = null;
     ctl.actors.push({ spec: A, car, lane0: ln, laneT: clamp(placed.lane + (A.lc ? A.lc.toLaneRel : 0), 0, nL - 1), dir: placed.dir, lcStarted: false });
+  }
+  // 외부 궤적 재생 (차량: kind 'replay' — NPC 제어·리스폰 없음 / 보행자: 횡단 상태로 표시해 다른 차량이 인식)
+  for (const A of spec.replay || []) {
+    if (A.kind === 'pedestrian') {
+      const ped = { id: 30000 + world.peds.length, replay: null, state: 'cross', d: 0, x: 1e5, z: 1e5, vx: 0, vz: 0, phase: 0, cw: -1, imported: A.name };
+      ped.replay = (t) => { const q = sampleAt(A, t); if (!q) { ped.x = ped.z = 1e5; ped.vx = ped.vz = 0; ped.sensorHidden = true; return; } ped.vx = q.v * Math.cos(q.h); ped.vz = q.v * Math.sin(q.h); ped.x = q.x; ped.z = q.z; ped.phase += 0.3; ped.sensorHidden = !q.detected; };
+      ped.replay(0); world.peds.push(ped);
+    } else {
+      const car = createVehicle('npc', { style: 'normal', cruise: 0 });
+      car.kind = 'replay'; car.imported = A.name; car.hl = A.length / 2; car.hw = A.width / 2;
+      car.route = { path: 0, dir: 1, lane: 0 }; car.controls = { steer: 0, throttle: 0, brake: 0 }; car.driver = 'replay';
+      car.replay = (t) => {
+        const q = sampleAt(A, t);
+        if (!q) { car.alive = false; car.x = car.z = 1e5; car.v = 0; return; }
+        car.alive = true; car.x = q.x; car.z = q.z; car.h = q.h; car.v = q.v; car.sensorHidden = !q.detected;
+        let best = null; for (const P of net.paths) { const pr = P.project(q.x, q.z, -1, 30); if (!best || Math.abs(pr.d) < Math.abs(best.pr.d)) best = { P, pr }; }
+        const pt = best.P.pointAt(best.pr.s), dir = Math.cos(wrapAngle(q.h - pt.heading)) >= 0 ? 1 : -1;
+        car.route = { path: best.P.id, dir, lane: clamp(Math.floor((best.pr.d * dir) / CONFIG.road.laneWidth), 0, CONFIG.road.lanesPerDirection - 1) };
+        car.s = best.pr.s; car.d = best.pr.d; car.idx = best.pr.idx; car.refOffset = net.laneOffset(dir, car.route.lane);
+      };
+      car.replay(0); world.cars.push(car);
+    }
   }
   ctl.ego = ego; ctl.net = net;
   let nav = null;
