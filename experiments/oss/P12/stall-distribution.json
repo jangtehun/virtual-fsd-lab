@@ -1,0 +1,233 @@
+{
+ "all156": {
+  "label": "정체 156",
+  "n": 156,
+  "distinctRoads": 66,
+  "maxPerRoad": 7,
+  "top5Share": 0.186,
+  "topRoads": [
+   [
+    "L3-21",
+    7
+   ],
+   [
+    "L5-28",
+    6
+   ],
+   [
+    "L5-21",
+    6
+   ],
+   [
+    "L3-22",
+    5
+   ],
+   [
+    "L3-34",
+    5
+   ],
+   [
+    "L5-2",
+    5
+   ],
+   [
+    "L5-34",
+    5
+   ],
+   [
+    "L5-41",
+    5
+   ],
+   [
+    "L3-41",
+    4
+   ],
+   [
+    "L5-11",
+    4
+   ]
+  ],
+  "byModel": {
+   "M4": 22,
+   "M5": 10,
+   "M6": 15,
+   "M7": 13,
+   "M8": 15,
+   "M9": 9,
+   "N4": 6,
+   "N5": 9,
+   "N6": 17,
+   "N7": 18,
+   "N8": 12,
+   "N9": 10
+  },
+  "byLevel": {
+   "3": 78,
+   "5": 78
+  },
+  "null": {
+   "distinctRoadsMean": 81.6,
+   "maxPerRoadMean": 4.91,
+   "top5ShareMean": 0.134
+  },
+  "pValues": {
+   "fewerDistinctRoads": 0.0002,
+   "higherMax": 0.023,
+   "higherTop5": 0.0002
+  },
+  "roadsWithManyModels": 15
+ },
+ "unknown64": {
+  "label": "미확인 64",
+  "n": 64,
+  "distinctRoads": 43,
+  "maxPerRoad": 4,
+  "top5Share": 0.266,
+  "topRoads": [
+   [
+    "L3-22",
+    4
+   ],
+   [
+    "L5-2",
+    4
+   ],
+   [
+    "L3-34",
+    3
+   ],
+   [
+    "L3-2",
+    3
+   ],
+   [
+    "L3-25",
+    3
+   ],
+   [
+    "L3-38",
+    2
+   ],
+   [
+    "L5-1",
+    2
+   ],
+   [
+    "L5-22",
+    2
+   ],
+   [
+    "L3-1",
+    2
+   ],
+   [
+    "L5-23",
+    2
+   ]
+  ],
+  "byModel": {
+   "M4": 14,
+   "M5": 4,
+   "M6": 5,
+   "M7": 7,
+   "M8": 4,
+   "M9": 5,
+   "N4": 1,
+   "N5": 2,
+   "N6": 11,
+   "N7": 6,
+   "N9": 5
+  },
+  "byLevel": {
+   "3": 38,
+   "5": 26
+  },
+  "null": {
+   "distinctRoadsMean": 48.4,
+   "maxPerRoadMean": 3.2,
+   "top5ShareMean": 0.196
+  },
+  "pValues": {
+   "fewerDistinctRoads": 0.0277,
+   "higherMax": 0.2437,
+   "higherTop5": 0.0092
+  },
+  "roadsWithManyModels": 2
+ },
+ "hazardNotResolved32": {
+  "label": "전문가도 재출발 불가 32",
+  "n": 32,
+  "distinctRoads": 25,
+  "maxPerRoad": 3,
+  "top5Share": 0.375,
+  "topRoads": [
+   [
+    "L5-2",
+    3
+   ],
+   [
+    "L3-25",
+    3
+   ],
+   [
+    "L3-22",
+    2
+   ],
+   [
+    "L3-2",
+    2
+   ],
+   [
+    "L3-41",
+    2
+   ],
+   [
+    "L3-19",
+    1
+   ],
+   [
+    "L3-34",
+    1
+   ],
+   [
+    "L3-37",
+    1
+   ],
+   [
+    "L3-38",
+    1
+   ],
+   [
+    "L5-1",
+    1
+   ]
+  ],
+  "byModel": {
+   "M4": 9,
+   "M5": 2,
+   "M6": 3,
+   "M7": 1,
+   "M8": 4,
+   "M9": 3,
+   "N5": 2,
+   "N6": 2,
+   "N7": 2,
+   "N9": 4
+  },
+  "byLevel": {
+   "3": 20,
+   "5": 12
+  },
+  "null": {
+   "distinctRoadsMean": 27.8,
+   "maxPerRoadMean": 2.31,
+   "top5ShareMean": 0.283
+  },
+  "pValues": {
+   "fewerDistinctRoads": 0.0852,
+   "higherMax": 0.3014,
+   "higherTop5": 0.02
+  },
+  "roadsWithManyModels": 0
+ }
+}
