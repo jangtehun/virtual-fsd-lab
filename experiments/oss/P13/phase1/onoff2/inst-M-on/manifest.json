@@ -1,0 +1,61 @@
+{
+ "createdAt": "2026-11-28T22:04:51.537Z",
+ "script": "exp-preserve.mjs",
+ "arm": "M",
+ "seed": 4,
+ "updates": 0,
+ "argv": [
+  "--arm",
+  "M",
+  "--seed",
+  "4",
+  "--upd",
+  "0",
+  "--out",
+  "experiments/oss/P13/phase1/onoff2/on",
+  "--instrument",
+  "experiments/oss/P13/phase1/onoff2/inst-M-on"
+ ],
+ "periodicEvery": 10,
+ "status": "finished",
+ "metrics": {
+  "perUpdate": "not_measured",
+  "periodicEval": "measured",
+  "checkpoints": "measured",
+  "seedIndependence": "measured"
+ },
+ "probe": {
+  "n": 512,
+  "levels": [
+   2,
+   3
+  ],
+  "seeds": "monitor 850000..850002",
+  "policy": "public/models/ppo-l3-candidate.json"
+ },
+ "stage0Paths": {
+  "bc": {
+   "steps": 795,
+   "meanGradNorm": 0.03919201936081416,
+   "meanLoss": 0.0024902945690431027,
+   "stepMoveRel": 0.48850606590238943,
+   "probeActionChangeSum": 0.4544076918277824,
+   "probeKLStepSum": 0.04933576857454955,
+   "probeSteps": 199,
+   "lr": 0.0005,
+   "optimizer": "optBC"
+  }
+ },
+ "seedIndependence": {
+  "nTrain": 204,
+  "overlap_val": 0,
+  "overlap_monitor": 0,
+  "overlap_eval": 0,
+  "outOfTrainRange": 0,
+  "ok": true
+ },
+ "weightDelta": 0,
+ "finalEvalSeeds": "900000..900049 (results.json)",
+ "finishedAt": "2026-11-28T22:06:22.420Z",
+ "updatesLogged": 0
+}

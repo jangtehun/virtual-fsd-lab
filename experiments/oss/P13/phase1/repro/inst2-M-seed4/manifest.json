@@ -1,0 +1,27 @@
+{
+ "createdAt": "2026-11-28T22:06:38.777Z",
+ "script": "exp-preserve.mjs",
+ "arm": "M",
+ "seed": 4,
+ "updates": 60,
+ "argv": [
+  "--arm",
+  "M",
+  "--seed",
+  "4",
+  "--upd",
+  "60",
+  "--out",
+  "experiments/oss/P13/phase1/repro/on2",
+  "--instrument",
+  "experiments/oss/P13/phase1/repro/inst2-M-seed4"
+ ],
+ "periodicEvery": 10,
+ "status": "initialized",
+ "metrics": {
+  "perUpdate": "not_measured",
+  "periodicEval": "not_measured",
+  "checkpoints": "not_measured",
+  "seedIndependence": "not_measured"
+ }
+}
