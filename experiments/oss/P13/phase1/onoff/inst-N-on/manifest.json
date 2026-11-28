@@ -1,0 +1,49 @@
+{
+ "createdAt": "2026-11-28T16:49:48.234Z",
+ "script": "exp-preserve.mjs",
+ "arm": "N",
+ "seed": 4,
+ "updates": 0,
+ "argv": [
+  "--arm",
+  "N",
+  "--seed",
+  "4",
+  "--upd",
+  "0",
+  "--out",
+  "experiments/oss/P13/phase1/onoff/on",
+  "--instrument",
+  "experiments/oss/P13/phase1/onoff/inst-N-on"
+ ],
+ "periodicEvery": 10,
+ "status": "finished",
+ "metrics": {
+  "perUpdate": "not_measured",
+  "periodicEval": "measured",
+  "checkpoints": "measured",
+  "seedIndependence": "measured"
+ },
+ "probe": {
+  "n": 512,
+  "levels": [
+   2,
+   3
+  ],
+  "seeds": "monitor 850000..850002",
+  "policy": "public/models/ppo-l3-candidate.json"
+ },
+ "stage0Paths": {},
+ "seedIndependence": {
+  "nTrain": 121,
+  "overlap_val": 0,
+  "overlap_monitor": 0,
+  "overlap_eval": 0,
+  "outOfTrainRange": 0,
+  "ok": true
+ },
+ "weightDelta": 0,
+ "finalEvalSeeds": "900000..900049 (results.json)",
+ "finishedAt": "2026-11-28T16:50:35.469Z",
+ "updatesLogged": 0
+}

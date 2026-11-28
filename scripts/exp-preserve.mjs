@@ -14,7 +14,9 @@ import { ActorCritic, JSPolicy, computeGAE, policyFromJSON } from '../src/rl/ppo
 import { RNG } from '../src/util/math.js';
 import { evalSuite, fmtRow, LEVEL_NAME } from './lib/evalSuite.mjs';
 import { AdaptiveCurriculum } from '../src/scenarios/curriculum.js';
-import { nextSignal } from '../src/agents/expert.js';
+import { nextSignal, expertAction } from '../src/agents/expert.js';
+import { pedalsToAccelNorm } from '../src/rl/env.js';
+import { lightDecisionR1 } from './lib/yellowRule.mjs';
 import { Recorder, PathMeter, buildProbe, probeActionDelta, actorFlat } from './lib/instrument.mjs';
 
 await tf.setBackend('cpu');
@@ -31,6 +33,11 @@ const CFG = { arm: ARM, seed: SEED, updates: U, student: 'public/models/ppo-l3-c
 fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'config.json'), JSON.stringify(CFG, null, 1));
 const T0 = Date.now(), log = (...a) => console.log(`[${ARM} s${SEED} ${((Date.now() - T0) / 60000).toFixed(1)}분]`, ...a);
 // P10 계측(선택): --instrument experiments/oss/P10/<dir> 일 때만 활성. 난수(rng)를 쓰지 않으며, 끄면 기존 경로와 완전히 같다.
+// P13: --yellowLabel R1 이면 전문가 '레이블 값'만 후보 황색 규칙으로 계산(운전 행동은 기존 env.expertAct). 없으면 기존 경로 그대로
+const YLABEL = sArg('yellowLabel', null); if (YLABEL && YLABEL !== 'R1') throw new Error('--yellowLabel 은 R1만 지원');
+const YL = { diff: 0, n: 0 };
+const labelAct = (env, ea) => { if (!YLABEL) return ea; const ex = expertAction(env.world, env.ego, { lightDecision: lightDecisionR1(env.world) }), lab = [ex.steer, pedalsToAccelNorm(ex.throttle, ex.brake, env.ego.v)]; YL.n++; if (lab[0] !== ea[0] || lab[1] !== ea[1]) YL.diff++; return lab; };
+if (YLABEL) { CFG.yellowLabel = YLABEL; fs.writeFileSync(path.join(OUT, 'config.json'), JSON.stringify(CFG, null, 1)); }
 const INST_DIR = sArg('instrument', null), INST_EVERY = Number(sArg('instEvery', 10));
 const INSTR = INST_DIR ? new Recorder(INST_DIR, { script: 'exp-preserve.mjs', arm: ARM, seed: SEED, updates: U, argv: process.argv.slice(2), periodicEvery: INST_EVERY }) : null;
 const rng = new RNG(70000 + SEED), trainSeed = () => { const s = 1 + rng.int(800000); if (INSTR) INSTR.trackSeed(s); return s; };
@@ -60,7 +67,7 @@ if (KMIX) {
     const obs = [], mu = [], env = new DrivingEnv(); let o = make(env), nS = 0, nA = 0;
     while (obs.length < n) {
       const x = norm.apply(o, new Float32Array(OBS_N)), ea = env.expertAct(); obs.push(x);
-      if (label === 'self') { const a = selfPi.forward(x); mu.push([a[0], a[1]]); } else mu.push(ea);
+      if (label === 'self') { const a = selfPi.forward(x); mu.push([a[0], a[1]]); } else mu.push(labelAct(env, ea));
       if (dart) { nS = 0.8 * nS + 0.6 * 0.08 * rng.gauss(); nA = 0.8 * nA + 0.6 * 0.15 * rng.gauss(); }
       const r = env.step(dart ? [ea[0] + nS, ea[1] + nA] : ea); o = r.obs; if (r.done || r.truncated) o = make(env);
     }
@@ -139,7 +146,7 @@ function collectFailures(steps) {
   const start = () => { if (CURR && rng.next() < 0.5) { const t = curr.next(); env.task = t; return env.resetScenario(t.spec); } env.task = { kind: 'level', level: 3 }; return env.reset(trainSeed(), 3); };
   let o = start(), ring = [], wasConn = false, sinceTurn = 99;
   while (made < steps) {
-    const x = norm.apply(o, new Float32Array(OBS_N)), a = ac.pi.forward(x), ea = env.expertAct();
+    const x = norm.apply(o, new Float32Array(OBS_N)), a = ac.pi.forward(x), ea = labelAct(env, env.expertAct());
     ring.push({ x, ea, ai: [a[0], a[1]], t: env.t });
     if (ring.length > CFG.fdagger.window) { const old = ring.shift(); if (nbuf && made % CFG.k.normalEvery === 0) pushNormal(old, envTag(env)); }   // 실패 3초 전보다 앞선 상태 = 정상 주행
     const r = env.step([a[0], a[1]]); o = r.obs; made++;
@@ -225,6 +232,7 @@ fs.writeFileSync(path.join(OUT, 'model.json'), JSON.stringify({ ...ac.exportActo
 const ev = evalSuite(ac.pi, norm, [3, 5, 1, 2], 50);
 for (const lv of [3, 5, 1, 2]) log(`${LEVEL_NAME[lv]}: ${fmtRow(ev[lv])}`);
 if (FD) fs.writeFileSync(path.join(OUT, 'failure-buffer-meta.json'), JSON.stringify({ normalBuffer: nbuf ? nbuf.n : null, riskDemo: riskBuf ? riskBuf.n : null, n: fbuf.n, byCat: fbuf.byCat, duplicatesSkipped: fbuf.dup, capSkipped: fbuf.capDrop, sample: fbuf.meta.slice(0, 200) }, null, 1));
+if (YLABEL) fs.writeFileSync(path.join(OUT, 'yellow-label.json'), JSON.stringify({ rule: YLABEL, labelsComputed: YL.n, labelsDifferentFromR0: YL.diff }, null, 1));
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ arm: ARM, seed: SEED, weightDelta: wDelta, curve, eval: ev, curriculum: curr ? curr.summary() : null, failureBuffer: FD ? { n: fbuf.n, byCat: fbuf.byCat, rounds: fRounds } : null, minutes: (Date.now() - T0) / 60000 }, null, 1));
 log(`완료 · 출발점 대비 가중치 변화 ${wDelta.toFixed(4)}`);
 if (INSTR) { const si = INSTR.seedIndependence(); const fin = METER.report(); fs.writeFileSync(path.join(INST_DIR, 'path-summary.json'), JSON.stringify(fin, null, 1)); INSTR.finish({ weightDelta: wDelta, finalEvalSeeds: '900000..900049 (results.json)', seedIndependence: si }); log(`계측 완료 · 시드 독립성 ${JSON.stringify(si)}`); }

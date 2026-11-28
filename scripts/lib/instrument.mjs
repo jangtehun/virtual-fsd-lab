@@ -17,7 +17,7 @@ import { evalSuite } from './evalSuite.mjs';
 export const SEED_RANGES = { train: [1, 800000], val: [500000, 500019], monitor: [850000, 850009], eval: [900000, 900049] };
 export const P10_ROOT = path.normalize('experiments/oss/P10') + path.sep;
 // 진단 출력 허용 위치 (P11 드라이런 검증 디렉터리 추가). 이 밖에는 쓰지 않는다.
-export const DIAG_ROOTS = [P10_ROOT, path.normalize('experiments/oss/P11') + path.sep];
+export const DIAG_ROOTS = [P10_ROOT, path.normalize('experiments/oss/P11') + path.sep, path.normalize('experiments/oss/P13') + path.sep];
 // 경로 → 최적화기 (ActorCritic 필드명). 학습률은 계측 시점에 최적화기에서 읽는다(없으면 null = 아직 생성 안 됨)
 export const PATH_OPT = { bc: 'optBC', critic: 'optC', ppo_actor: 'optA', logstd_clamp: null };
 const optOf = (p) => (p.startsWith('aux:') ? 'optAux' : PATH_OPT[p] ?? null);
