@@ -50,6 +50,17 @@ function K1(env, rule) {
   const p = physics({ v, d, yRem: Math.max(0.05, yRemOf(w, ns, e)), hl: e.hl }), aNeed = Math.min(MAXA, Math.max(0, p.needA));
   return { act: [ba[0], Math.max(0, aNeed / 7, Math.min(MAXA / 7, 0.15))], info: { mode: 'go' } };
 }
+// K1L 후보(계층형, 공정 비교용): 같은 판단을 받은 기존 컨트롤러(K0) 출력 위에 P12 감속 수식을 겹친다 → IDM의 정지선 장애물이 정지를 붙잡아 준다.
+//   정지 → min(K0, −D/7) · 진행 → K0가 신호 외 물체로 감속 중이면 K0, 아니면 max(K0, 필요 가속/7, 0.15) · 판단은 매 결정 재평가(고정 없음 → 녹색이면 해제)
+function K1L(env, rule) {
+  const w = env.world, e = env.ego, k0 = expertAction(w, e, { lightDecision: RULES[rule](w) }), ka = toAct(k0, e.v), ns = env.nav ? nextSignal(w, e) : null;
+  if (!ns || ns.stopDist <= -0.5 || ns.stopDist >= RANGE || ns.state === 'green') return { act: ka, info: { reason: k0.reason, mode: 'K0' } };
+  const dec = ruleDecisionNow(rule, w, ns, e), v = e.v, d = ns.stopDist;
+  if (dec === 'stop') { const den = Math.max(0.3, d - 0.5), D = Math.min(MAXB, ((v * v) / (2 * den)) * 1.05); return { act: [ka[0], Math.min(ka[1], -D / 7)], info: { mode: 'stop', D, floorActive: d - 0.5 < 0.3, d, v } }; }
+  if (!['cruise', 'curve', 'turn', 'red light'].includes(k0.reason) && ka[1] < 0) return { act: ka, info: { mode: 'go_keepK0', reason: k0.reason } };
+  const p = physics({ v, d, yRem: Math.max(0.05, yRemOf(w, ns, e)), hl: e.hl }), aNeed = Math.min(MAXA, Math.max(0, p.needA));
+  return { act: [ka[0], Math.max(ka[1], aNeed / 7, Math.min(MAXA / 7, 0.15))], info: { mode: 'go' } };
+}
 // P12 원래 제어기(재현용): 판단을 접근 시작에서 고정, 전문가 행동(기존 규칙 포함)에 덮어씀
 function P12x(inter) {
   let dec = null;
@@ -64,7 +75,9 @@ function P12x(inter) {
     const den = Math.max(0.3, d - 0.5), D = Math.min(MAXB, ((v * v) / (2 * den)) * 1.05); return { act: [ea[0], Math.min(ea[1], -D / 7)], info: { mode: 'stop', D, floorActive: d - 0.5 < 0.3, d, v, latched: true } };
   };
 }
-const CONDS = { A: (env) => K0(env, 'R0'), B: (env) => K0(env, 'R1'), C: (env) => K1(env, 'R0'), D: (env) => K1(env, 'R1') };
+const ALLC = { A: (env) => K0(env, 'R0'), B: (env) => K0(env, 'R1'), C: (env) => K1(env, 'R0'), D: (env) => K1(env, 'R1'), C2: (env) => K1L(env, 'R0'), D2: (env) => K1L(env, 'R1') };
+const CSEL = (process.argv[3] || 'A,B,C,D').split(','), FULL = !process.argv[3];
+const CONDS = Object.fromEntries(CSEL.map((c) => [c, ALLC[c]]));
 
 // 추적: 정지선 통과까지(+ 통과 시 신호), 정지 시 녹색 후 재출발·통과까지, 최대 25초. 감속 궤적 기록
 function track(env, o, inter, ctl, extra = null) {
@@ -134,24 +147,25 @@ for (const [name, f] of MODELS) {
       ap.disagree = isGo(ap.ruleR0) !== isGo(ap.ruleR1);
       const replay = () => { const e2 = new DrivingEnv(); let o2 = make(e2); for (let i = 0; i < A.step; i++) o2 = e2.step(acts[i]).obs; if (e2.ego.x !== A.x || e2.ego.z !== A.z) replayMismatch++; return { e2, o2 }; };
       for (const [c, ctl] of Object.entries(CONDS)) { const { e2, o2 } = replay(); ap.res[c] = track(e2, o2, A.inter, (env) => ctl(env)); }
-      { const { e2, o2 } = replay(); const c12 = P12x(A.inter); ap.res.P12x = track(e2, o2, A.inter, (env) => c12(env)); }
-      { const { e2, o2 } = replay(); const c12 = P12x(A.inter); ap.p12tracker = { P12x: trackP12(e2, o2, A.inter, (env) => c12(env)) }; const r2 = replay(); ap.p12tracker.expert = trackP12(r2.e2, r2.o2, A.inter, (env) => ({ act: env.expertAct() })); }
+      if (FULL) { const { e2, o2 } = replay(); const c12 = P12x(A.inter); ap.res.P12x = track(e2, o2, A.inter, (env) => c12(env)); }
+      if (FULL) { const { e2, o2 } = replay(); const c12 = P12x(A.inter); ap.p12tracker = { P12x: trackP12(e2, o2, A.inter, (env) => c12(env)) }; const r2 = replay(); ap.p12tracker.expert = trackP12(r2.e2, r2.o2, A.inter, (env) => ({ act: env.expertAct() })); }
       // A(R0+K0) = 기존 전문가와 같은지: 같은 상태에서 env.expertAct()로 추적한 결과와 비교
-      { const { e2, o2 } = replay(); const ex = track(e2, o2, A.inter, (env) => ({ act: env.expertAct(), info: {} })); if (JSON.stringify({ ...ex, maxDecel: { ...ex.maxDecel, mode: null } , traj: ex.traj.map((t) => t.slice(0, 5)) }) !== JSON.stringify({ ...ap.res.A, maxDecel: { ...ap.res.A.maxDecel, mode: null }, traj: ap.res.A.traj.map((t) => t.slice(0, 5)) })) aEqualsExpert = false; }
+      if (CONDS.A) { const { e2, o2 } = replay(); const ex = track(e2, o2, A.inter, (env) => ({ act: env.expertAct(), info: {} })); if (JSON.stringify({ ...ex, maxDecel: { ...ex.maxDecel, mode: null } , traj: ex.traj.map((t) => t.slice(0, 5)) }) !== JSON.stringify({ ...ap.res.A, maxDecel: { ...ap.res.A.maxDecel, mode: null }, traj: ap.res.A.traj.map((t) => t.slice(0, 5)) })) aEqualsExpert = false; }
       approaches.push(ap);
     }
   }
   console.log(SET, name, approaches.length);
 }
 // ---- 집계
-const CN = ['A', 'B', 'C', 'D', 'P12x'];
+const CN = FULL ? ['A', 'B', 'C', 'D', 'P12x'] : CSEL;
 const isRed = (o) => o === 'crossRed' || o === 'stopThenCrossRed';
 const isTimeoutish = (o) => o.startsWith('stopped_') || o === 'crawl_noStop_noCross' || o.startsWith('stopThenEnd_truncated') || o === 'end_truncated';
 const summ = (X) => Object.fromEntries(CN.map((c) => { const R = X.map((a) => a.res[c]); return [c, { n: R.length, outcomes: tab(R, (r) => r.outcome), red: R.filter((r) => isRed(r.outcome)).length, stopped: R.filter((r) => r.stop).length, timeoutish: R.filter((r) => isTimeoutish(r.outcome)).length,
   maxDecel: { p50: q(R.map((r) => r.maxDecel.a), 0.5), p90: q(R.map((r) => r.maxDecel.a), 0.9) }, maxDecelWhenStopping: { p50: q(R.filter((r) => r.stop).map((r) => r.maxDecel.a), 0.5) }, stopGap: { p50: q(R.filter((r) => r.stop).map((r) => r.stop.gap), 0.5), p10: q(R.filter((r) => r.stop).map((r) => r.stop.gap), 0.1) }, stopTime: q(R.filter((r) => r.stop).map((r) => r.stop.t), 0.5), meanDecel: q(R.filter((r) => r.stop).map((r) => r.stop.meanDecel), 0.5), restartDelay: q(R.map((r) => r.restartDelay), 0.5), floorAtMaxDecel: R.filter((r) => r.maxDecel.floorActive).length }]; }));
 // 2×2 효과 (적색 통과 비율, 도로 군집 부트스트랩)
 function effects(X, metric) {
-  const val = (a, c) => (metric(a.res[c]) ? 1 : 0), est = (Y) => { const m = (c) => Y.reduce((s, a) => s + val(a, c), 0) / Y.length; const A = m('A'), B = m('B'), C = m('C'), D = m('D'); return { A, B, C, D, rule: ((B - A) + (D - C)) / 2, controller: ((C - A) + (D - B)) / 2, interaction: (D - C) - (B - A) }; };
+  const [cA, cB, cC, cD] = FULL ? ['A', 'B', 'C', 'D'] : CSEL;
+  const val = (a, c) => (metric(a.res[c]) ? 1 : 0), est = (Y) => { const m = (c) => Y.reduce((s, a) => s + val(a, c), 0) / Y.length; const A = m(cA), B = m(cB), C = m(cC), D = m(cD); return { A, B, C, D, rule: ((B - A) + (D - C)) / 2, controller: ((C - A) + (D - B)) / 2, interaction: (D - C) - (B - A) }; };
   const pt = est(X), roads = {}; for (const a of X) (roads[`${a.item}|${a.seed}`] ||= []).push(a); const keys = Object.keys(roads);
   let t = 7; const R = () => { t = (Math.imul(t, 1103515245) + 12345) >>> 0; return t / 4294967296; }; const bs = { rule: [], controller: [], interaction: [] };
   for (let b = 0; b < 2000; b++) { const Y = []; for (let i = 0; i < keys.length; i++) Y.push(...roads[keys[Math.floor(R() * keys.length)]]); const e = est(Y); for (const k of Object.keys(bs)) bs[k].push(e[k]); }
@@ -160,10 +174,10 @@ function effects(X, metric) {
 }
 const dis = approaches.filter((a) => a.disagree), agree = approaches.filter((a) => !a.disagree);
 const res = { set: SET, n: approaches.length, yellowLen: tab(approaches, (a) => a.yellowLen), byModel: tab(approaches, (a) => (a.model === 'expert' || a.model === 'cand' ? a.model : a.model[0])), disagree: dis.length, disagreeByDir: tab(dis, (a) => `${a.ruleR0}→${a.ruleR1}`), aEqualsExpert, replayMismatch,
-  p12tie: { disagreeP12x: tab(dis, (a) => a.p12tracker.P12x.outcome), disagreeExpert: tab(dis, (a) => a.p12tracker.expert.outcome), disagreeP12xMaxDecelP50: q(dis.map((a) => a.p12tracker.P12x.maxDecel), 0.5) },
+  conds: CN, p12tie: !FULL ? null : { disagreeP12x: tab(dis, (a) => a.p12tracker.P12x.outcome), disagreeExpert: tab(dis, (a) => a.p12tracker.expert.outcome), disagreeP12xMaxDecelP50: q(dis.map((a) => a.p12tracker.P12x.maxDecel), 0.5) },
   all: summ(approaches), disagreeSet: summ(dis), agreeSet: summ(agree),
   effectsRed: { all: effects(approaches, (r) => isRed(r.outcome)), disagree: dis.length ? effects(dis, (r) => isRed(r.outcome)) : null },
   effectsTimeout: { all: effects(approaches, (r) => isTimeoutish(r.outcome)) }, effectsHardBrake: { all: effects(approaches, (r) => r.maxDecel.a > 6) },
   approaches };
-fs.mkdirSync(OUTDIR, { recursive: true }); fs.writeFileSync(`${OUTDIR}/controller-audit-${SET}.json`, JSON.stringify(res));
+fs.mkdirSync(OUTDIR, { recursive: true }); fs.writeFileSync(`${OUTDIR}/controller-audit-${SET}${FULL ? '' : '-' + CSEL.join('')}.json`, JSON.stringify(res));
 console.log(JSON.stringify({ ...res, approaches: undefined }, null, 1));

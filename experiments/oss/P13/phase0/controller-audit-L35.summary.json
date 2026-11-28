@@ -1,0 +1,604 @@
+{
+ "set": "L35",
+ "n": 913,
+ "yellowLen": {
+  "1.5": 913
+ },
+ "byModel": {
+  "expert": 88,
+  "cand": 63,
+  "M": 390,
+  "N": 372
+ },
+ "disagree": 49,
+ "disagreeByDir": {
+  "go→stop_firm": 49
+ },
+ "aEqualsExpert": true,
+ "replayMismatch": 0,
+ "p12tie": {
+  "disagreeP12x": {
+   "stopped": 48,
+   "end_departure": 1
+  },
+  "disagreeExpert": {
+   "crossRed": 39,
+   "cross_yellow": 3,
+   "stopped": 7
+  },
+  "disagreeP12xMaxDecelP50": 7.419
+ },
+ "all": {
+  "A": {
+   "n": 913,
+   "outcomes": {
+    "crossYellow": 340,
+    "stopThenGo": 417,
+    "end_truncated": 24,
+    "stopThenEnd_truncated": 59,
+    "crossRed": 48,
+    "stopped_noRestartAfterGreen": 3,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "stopThenEnd_turnmiss": 1
+   },
+   "red": 48,
+   "stopped": 480,
+   "timeoutish": 86,
+   "maxDecel": {
+    "p50": 2.449,
+    "p90": 6.205
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.593
+   },
+   "stopGap": {
+    "p50": 1.396,
+    "p10": 1.347
+   },
+   "stopTime": 5.2,
+   "meanDecel": 2.03,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "B": {
+   "n": 913,
+   "outcomes": {
+    "crossYellow": 337,
+    "stopThenGo": 455,
+    "end_truncated": 24,
+    "stopThenEnd_truncated": 62,
+    "crossRed": 9,
+    "stopped_noRestartAfterGreen": 3,
+    "end_departure": 21,
+    "end_wrongway": 1,
+    "stopThenEnd_turnmiss": 1
+   },
+   "red": 9,
+   "stopped": 521,
+   "timeoutish": 89,
+   "maxDecel": {
+    "p50": 2.46,
+    "p90": 6.97
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.822
+   },
+   "stopGap": {
+    "p50": 1.397,
+    "p10": 1.348
+   },
+   "stopTime": 4.8,
+   "meanDecel": 2.076,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "C": {
+   "n": 913,
+   "outcomes": {
+    "crossYellow": 357,
+    "stopThenCrossRed": 248,
+    "end_truncated": 37,
+    "stopThenEnd_truncated": 37,
+    "stopThenGo": 149,
+    "stopThenEnd_stall": 18,
+    "cross_green": 4,
+    "stopped_noRestartAfterGreen": 3,
+    "crossRed": 38,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "end_stall": 1
+   },
+   "red": 286,
+   "stopped": 455,
+   "timeoutish": 77,
+   "maxDecel": {
+    "p50": 1.162,
+    "p90": 4.858
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.429
+   },
+   "stopGap": {
+    "p50": 0.207,
+    "p10": 0.04
+   },
+   "stopTime": 6.2,
+   "meanDecel": 1.645,
+   "restartDelay": 1.467,
+   "floorAtMaxDecel": 15
+  },
+  "D": {
+   "n": 913,
+   "outcomes": {
+    "crossYellow": 344,
+    "stopThenCrossRed": 288,
+    "end_truncated": 37,
+    "stopThenEnd_truncated": 39,
+    "stopThenGo": 155,
+    "stopThenEnd_stall": 18,
+    "cross_green": 4,
+    "stopped_noRestartAfterGreen": 3,
+    "crossRed": 2,
+    "end_departure": 21,
+    "end_wrongway": 1,
+    "end_stall": 1
+   },
+   "red": 290,
+   "stopped": 503,
+   "timeoutish": 79,
+   "maxDecel": {
+    "p50": 1.297,
+    "p90": 4.936
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.618
+   },
+   "stopGap": {
+    "p50": 0.179,
+    "p10": 0.01
+   },
+   "stopTime": 5.333,
+   "meanDecel": 1.765,
+   "restartDelay": 1.467,
+   "floorAtMaxDecel": 15
+  },
+  "P12x": {
+   "n": 913,
+   "outcomes": {
+    "crossYellow": 337,
+    "stopThenEnd_stall": 445,
+    "end_truncated": 34,
+    "stopThenEnd_truncated": 58,
+    "crawl_noStop_noCross": 3,
+    "crossRed": 9,
+    "stopped_noRestartAfterGreen": 3,
+    "end_departure": 21,
+    "end_wrongway": 1,
+    "end_stall": 2
+   },
+   "red": 9,
+   "stopped": 506,
+   "timeoutish": 98,
+   "maxDecel": {
+    "p50": 1.575,
+    "p90": 6.957
+   },
+   "maxDecelWhenStopping": {
+    "p50": 3.067
+   },
+   "stopGap": {
+    "p50": 1.407,
+    "p10": 1.361
+   },
+   "stopTime": 4.867,
+   "meanDecel": 2.068,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  }
+ },
+ "disagreeSet": {
+  "A": {
+   "n": 49,
+   "outcomes": {
+    "crossRed": 39,
+    "crossYellow": 3,
+    "stopThenGo": 7
+   },
+   "red": 39,
+   "stopped": 7,
+   "timeoutish": 0,
+   "maxDecel": {
+    "p50": 0.667,
+    "p90": 7.593
+   },
+   "maxDecelWhenStopping": {
+    "p50": 7.419
+   },
+   "stopGap": {
+    "p50": 1.41,
+    "p10": 1.408
+   },
+   "stopTime": 3.533,
+   "meanDecel": 3.171,
+   "restartDelay": 1.867,
+   "floorAtMaxDecel": 0
+  },
+  "B": {
+   "n": 49,
+   "outcomes": {
+    "stopThenGo": 45,
+    "stopThenEnd_truncated": 3,
+    "end_departure": 1
+   },
+   "red": 0,
+   "stopped": 48,
+   "timeoutish": 3,
+   "maxDecel": {
+    "p50": 7.418,
+    "p90": 7.597
+   },
+   "maxDecelWhenStopping": {
+    "p50": 7.418
+   },
+   "stopGap": {
+    "p50": 1.407,
+    "p10": 1.384
+   },
+   "stopTime": 3.533,
+   "meanDecel": 3.072,
+   "restartDelay": 1.867,
+   "floorAtMaxDecel": 0
+  },
+  "C": {
+   "n": 49,
+   "outcomes": {
+    "crossRed": 36,
+    "crossYellow": 13
+   },
+   "red": 36,
+   "stopped": 0,
+   "timeoutish": 0,
+   "maxDecel": {
+    "p50": 2.238,
+    "p90": 5.313
+   },
+   "maxDecelWhenStopping": {
+    "p50": null
+   },
+   "stopGap": {
+    "p50": null,
+    "p10": null
+   },
+   "stopTime": null,
+   "meanDecel": null,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  },
+  "D": {
+   "n": 49,
+   "outcomes": {
+    "stopThenCrossRed": 40,
+    "stopThenGo": 6,
+    "stopThenEnd_truncated": 2,
+    "end_departure": 1
+   },
+   "red": 40,
+   "stopped": 48,
+   "timeoutish": 2,
+   "maxDecel": {
+    "p50": 4.246,
+    "p90": 5.184
+   },
+   "maxDecelWhenStopping": {
+    "p50": 4.239
+   },
+   "stopGap": {
+    "p50": 0.077,
+    "p10": -0.018
+   },
+   "stopTime": 3.867,
+   "meanDecel": 2.793,
+   "restartDelay": 1.4,
+   "floorAtMaxDecel": 0
+  },
+  "P12x": {
+   "n": 49,
+   "outcomes": {
+    "stopThenEnd_stall": 45,
+    "stopThenEnd_truncated": 3,
+    "end_departure": 1
+   },
+   "red": 0,
+   "stopped": 48,
+   "timeoutish": 3,
+   "maxDecel": {
+    "p50": 7.419,
+    "p90": 7.598
+   },
+   "maxDecelWhenStopping": {
+    "p50": 7.419
+   },
+   "stopGap": {
+    "p50": 1.409,
+    "p10": 1.364
+   },
+   "stopTime": 3.267,
+   "meanDecel": 3.198,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  }
+ },
+ "agreeSet": {
+  "A": {
+   "n": 864,
+   "outcomes": {
+    "crossYellow": 337,
+    "stopThenGo": 410,
+    "end_truncated": 24,
+    "stopThenEnd_truncated": 59,
+    "crossRed": 9,
+    "stopped_noRestartAfterGreen": 3,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "stopThenEnd_turnmiss": 1
+   },
+   "red": 9,
+   "stopped": 473,
+   "timeoutish": 86,
+   "maxDecel": {
+    "p50": 2.45,
+    "p90": 5.635
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.592
+   },
+   "stopGap": {
+    "p50": 1.396,
+    "p10": 1.347
+   },
+   "stopTime": 5.2,
+   "meanDecel": 2.03,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "B": {
+   "n": 864,
+   "outcomes": {
+    "crossYellow": 337,
+    "stopThenGo": 410,
+    "end_truncated": 24,
+    "stopThenEnd_truncated": 59,
+    "crossRed": 9,
+    "stopped_noRestartAfterGreen": 3,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "stopThenEnd_turnmiss": 1
+   },
+   "red": 9,
+   "stopped": 473,
+   "timeoutish": 86,
+   "maxDecel": {
+    "p50": 2.452,
+    "p90": 5.807
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.592
+   },
+   "stopGap": {
+    "p50": 1.396,
+    "p10": 1.347
+   },
+   "stopTime": 5.2,
+   "meanDecel": 2.03,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "C": {
+   "n": 864,
+   "outcomes": {
+    "crossYellow": 344,
+    "stopThenCrossRed": 248,
+    "end_truncated": 37,
+    "stopThenEnd_truncated": 37,
+    "stopThenGo": 149,
+    "stopThenEnd_stall": 18,
+    "cross_green": 4,
+    "stopped_noRestartAfterGreen": 3,
+    "crossRed": 2,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "end_stall": 1
+   },
+   "red": 250,
+   "stopped": 455,
+   "timeoutish": 77,
+   "maxDecel": {
+    "p50": 1.124,
+    "p90": 4.848
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.429
+   },
+   "stopGap": {
+    "p50": 0.207,
+    "p10": 0.04
+   },
+   "stopTime": 6.2,
+   "meanDecel": 1.645,
+   "restartDelay": 1.467,
+   "floorAtMaxDecel": 15
+  },
+  "D": {
+   "n": 864,
+   "outcomes": {
+    "crossYellow": 344,
+    "stopThenCrossRed": 248,
+    "end_truncated": 37,
+    "stopThenEnd_truncated": 37,
+    "stopThenGo": 149,
+    "stopThenEnd_stall": 18,
+    "cross_green": 4,
+    "stopped_noRestartAfterGreen": 3,
+    "crossRed": 2,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "end_stall": 1
+   },
+   "red": 250,
+   "stopped": 455,
+   "timeoutish": 77,
+   "maxDecel": {
+    "p50": 1.138,
+    "p90": 4.872
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.429
+   },
+   "stopGap": {
+    "p50": 0.207,
+    "p10": 0.04
+   },
+   "stopTime": 6.2,
+   "meanDecel": 1.645,
+   "restartDelay": 1.467,
+   "floorAtMaxDecel": 15
+  },
+  "P12x": {
+   "n": 864,
+   "outcomes": {
+    "crossYellow": 337,
+    "stopThenEnd_stall": 400,
+    "end_truncated": 34,
+    "stopThenEnd_truncated": 55,
+    "crawl_noStop_noCross": 3,
+    "crossRed": 9,
+    "stopped_noRestartAfterGreen": 3,
+    "end_departure": 20,
+    "end_wrongway": 1,
+    "end_stall": 2
+   },
+   "red": 9,
+   "stopped": 458,
+   "timeoutish": 95,
+   "maxDecel": {
+    "p50": 1.451,
+    "p90": 5.635
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.529
+   },
+   "stopGap": {
+    "p50": 1.405,
+    "p10": 1.36
+   },
+   "stopTime": 5.333,
+   "meanDecel": 1.957,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  }
+ },
+ "effectsRed": {
+  "all": {
+   "A": 0.053,
+   "B": 0.01,
+   "C": 0.313,
+   "D": 0.318,
+   "rule": -0.019,
+   "controller": 0.284,
+   "interaction": 0.047,
+   "ci": {
+    "rule": [
+     -0.034,
+     -0.005
+    ],
+    "controller": [
+     0.196,
+     0.382
+    ],
+    "interaction": [
+     0.022,
+     0.078
+    ]
+   },
+   "roads": 79
+  },
+  "disagree": {
+   "A": 0.796,
+   "B": 0,
+   "C": 0.735,
+   "D": 0.816,
+   "rule": -0.357,
+   "controller": 0.378,
+   "interaction": 0.878,
+   "ci": {
+    "rule": [
+     -0.585,
+     -0.128
+    ],
+    "controller": [
+     0.275,
+     0.448
+    ],
+    "interaction": [
+     0.636,
+     1.043
+    ]
+   },
+   "roads": 17
+  }
+ },
+ "effectsTimeout": {
+  "all": {
+   "A": 0.094,
+   "B": 0.097,
+   "C": 0.084,
+   "D": 0.087,
+   "rule": 0.003,
+   "controller": -0.01,
+   "interaction": -0.001,
+   "ci": {
+    "rule": [
+     0,
+     0.006
+    ],
+    "controller": [
+     -0.019,
+     -0.003
+    ],
+    "interaction": [
+     -0.004,
+     0
+    ]
+   },
+   "roads": 79
+  }
+ },
+ "effectsHardBrake": {
+  "all": {
+   "A": 0.108,
+   "B": 0.145,
+   "C": 0.091,
+   "D": 0.091,
+   "rule": 0.018,
+   "controller": -0.036,
+   "interaction": -0.036,
+   "ci": {
+    "rule": [
+     0.008,
+     0.03
+    ],
+    "controller": [
+     -0.106,
+     0.034
+    ],
+    "interaction": [
+     -0.062,
+     -0.014
+    ]
+   },
+   "roads": 79
+  }
+ },
+ "approachesFile": "experiments/oss/P13/phase0/controller-audit-L35.approaches.jsonl.gz"
+}

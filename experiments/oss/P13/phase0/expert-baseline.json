@@ -1,0 +1,350 @@
+{
+ "def": "A 기존 전문가 · B 후보 규칙+기존 컨트롤러 · C 기존 규칙+후보 컨트롤러 · D 후보 규칙+후보 컨트롤러",
+ "levels": {
+  "A": {
+   "3": {
+    "ok": 50,
+    "n": 50,
+    "reasons": {}
+   },
+   "5": {
+    "ok": 50,
+    "n": 50,
+    "reasons": {}
+   }
+  },
+  "B": {
+   "3": {
+    "ok": 50,
+    "n": 50,
+    "reasons": {}
+   },
+   "5": {
+    "ok": 50,
+    "n": 50,
+    "reasons": {}
+   }
+  },
+  "C": {
+   "3": {
+    "ok": 26,
+    "n": 50,
+    "reasons": {
+     "redlight": 16,
+     "stall": 8
+    }
+   },
+   "5": {
+    "ok": 34,
+    "n": 50,
+    "reasons": {
+     "redlight": 13,
+     "stall": 3
+    }
+   }
+  },
+  "D": {
+   "3": {
+    "ok": 26,
+    "n": 50,
+    "reasons": {
+     "redlight": 16,
+     "stall": 8
+    }
+   },
+   "5": {
+    "ok": 34,
+    "n": 50,
+    "reasons": {
+     "redlight": 13,
+     "stall": 3
+    }
+   }
+  }
+ },
+ "bench": {
+  "A": {
+   "total": 118,
+   "of": 120,
+   "byType": {
+    "lane_keep": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "curve": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "green_intersection": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "red_stop": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "left_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "right_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "crosswalk": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "lead_hard_brake": {
+     "ok": 8,
+     "n": 10,
+     "reasons": {
+      "collision": 2
+     }
+    },
+    "cut_in": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "ped_dart": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "narrow_road": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "sensor_noise": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    }
+   }
+  },
+  "B": {
+   "total": 118,
+   "of": 120,
+   "byType": {
+    "lane_keep": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "curve": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "green_intersection": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "red_stop": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "left_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "right_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "crosswalk": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "lead_hard_brake": {
+     "ok": 8,
+     "n": 10,
+     "reasons": {
+      "collision": 2
+     }
+    },
+    "cut_in": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "ped_dart": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "narrow_road": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "sensor_noise": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    }
+   }
+  },
+  "C": {
+   "total": 106,
+   "of": 120,
+   "byType": {
+    "lane_keep": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "curve": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "green_intersection": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "red_stop": {
+     "ok": 1,
+     "n": 10,
+     "reasons": {
+      "redlight": 9
+     }
+    },
+    "left_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "right_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "crosswalk": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "lead_hard_brake": {
+     "ok": 6,
+     "n": 10,
+     "reasons": {
+      "collision": 1,
+      "stall": 3
+     }
+    },
+    "cut_in": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "ped_dart": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "narrow_road": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "sensor_noise": {
+     "ok": 9,
+     "n": 10,
+     "reasons": {
+      "redlight": 1
+     }
+    }
+   }
+  },
+  "D": {
+   "total": 106,
+   "of": 120,
+   "byType": {
+    "lane_keep": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "curve": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "green_intersection": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "red_stop": {
+     "ok": 1,
+     "n": 10,
+     "reasons": {
+      "redlight": 9
+     }
+    },
+    "left_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "right_turn": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "crosswalk": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "lead_hard_brake": {
+     "ok": 6,
+     "n": 10,
+     "reasons": {
+      "collision": 1,
+      "stall": 3
+     }
+    },
+    "cut_in": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "ped_dart": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "narrow_road": {
+     "ok": 10,
+     "n": 10,
+     "reasons": {}
+    },
+    "sensor_noise": {
+     "ok": 9,
+     "n": 10,
+     "reasons": {
+      "redlight": 1
+     }
+    }
+   }
+  }
+ },
+ "benchA_equalsP3": true
+}
