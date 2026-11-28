@@ -16,7 +16,7 @@ export const OBS_SEG = { lidar: [0, 12], refl: [12, 28], light: [28, 31], radar:
 const NEAR = { dist: 6, n: 10, half: 3 }, FAR = { dist: 15, n: 6, half: 3 }, SUB = 6;   // 칸마다 6점 평균 (빔 발자국)
 
 export class ObservationBuilder {
-  constructor(sensors, rng, opts = {}) { this.sensors = sensors; this.rng = rng; this.frames = []; this.hint = {}; this.road = 1; this.reflMode = opts.reflMode || 'normal'; this.trace = opts.trace || false; this.lastTrace = null; }
+  constructor(sensors, rng, opts = {}) { this.sensors = sensors; this.rng = rng; this.frames = []; this.hint = {}; this.road = 1; this.reflMode = opts.reflMode || 'normal'; this.trace = opts.trace || false; this.lastTrace = null; this.reflNoise = opts.reflNoise ?? 0.03; }
   reset(opts = {}) { this.frames = []; this.hint = {}; this.road = opts.roadGain ?? 1; this.ambient = opts.ambient ?? 0.05; }
 
   // 한 프레임 (45). prev = { steer, accel } 직전 명령, nav = Navigator | null, dtS = 결정 간격
@@ -38,7 +38,7 @@ export class ObservationBuilder {
           const x = ego.x + c * fwd - s * lat, z = ego.z + s * fwd + c * lat;
           acc += reflectanceAt(net, x, z, this.hint, this.reflMode);
         }
-        const nz = rng.gauss() * 0.03;
+        const nz = rng.gauss() * this.reflNoise;
         f[o++] = Math.min(1, Math.max(0, (acc / SUB) * this.road + nz));
         if (tr) tr.refl.push({ truth: acc / SUB, measured: f[o - 1], noise: nz });
       }

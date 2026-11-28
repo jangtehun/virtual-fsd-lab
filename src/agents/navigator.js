@@ -38,8 +38,9 @@ export class Navigator {
     }
     const path = net.paths[ego.route.path], dir = ego.route.dir;
     let chosen = null;
-    if (!opts.noTurn && world.rng.chance(CONFIG.turns.egoTurnProb)) {
-      const turn = world.rng.chance(0.5) ? 'left' : 'right';
+    // opts.turn ('left' | 'right'): 시나리오 생성기가 회전 방향을 지정 (난수 소비 없음). 지정이 없으면 기존과 동일
+    if (!opts.noTurn && (opts.turn || world.rng.chance(CONFIG.turns.egoTurnProb))) {
+      const turn = opts.turn || (world.rng.chance(0.5) ? 'left' : 'right');
       let best = null;
       for (const { inter } of path.intersections) {
         const conn = net.findConnector(inter.id, path.id, dir, turn);

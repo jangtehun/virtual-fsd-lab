@@ -15,6 +15,7 @@ import { expertAction, accelToPedals, nextSignal, scanObstacles } from '../agent
 import { RNG, wrapAngle, clamp } from '../util/math.js';
 import { getTrack, placeCar, makeStageWorld, laneErrorNearest, laneIndexNearest, cityVariant } from '../ai/scenarios.js';
 import { ObservationBuilder, OBS_N } from './obs.js';
+import { buildScenarioWorld } from '../scenarios/generator.js';
 
 export const ACT_N = 2, ACCEL_SCALE = 7, PRIV_N = 9;
 export const V_CAP = 12, FAIL_PEN = 10;   // 보상: 진행 거리는 12m/s까지만 인정 (과속으로 점수 벌기 방지) · 실패 −10
@@ -75,10 +76,26 @@ export class DrivingEnv {
       world = makeStageWorld(L.stage, seed, L.variant ? { network: cityVariant(seed) } : {}).world;
       this.nav = new Navigator(); this.nav.reset(); this.nav.newTrip(world, world.ego);
     }
+    return this._begin(world);
+  }
+
+  // 시나리오 생성기(JSON 명세)로 에피소드 시작. spec은 src/scenarios/generator.js 형식
+  resetScenario(spec) {
+    this.L = { name: spec.id, world: spec.world.kind, seconds: spec.duration, departSec: spec.world.kind === 'track' && spec.world.lanes === 2 ? 0.3 : 1.5, turnStrict: spec.world.kind === 'city' };
+    this.level = 'scenario'; this.seed = spec.seed; this.spec = spec;
+    this.rng = new RNG((spec.seed * 2654435761 + 97) >>> 0 || 1);
+    const built = buildScenarioWorld(spec);
+    this.nav = built.nav;
+    return this._begin(built.world, spec.sensor);
+  }
+
+  // 공통 에피소드 시작 (센서·관측·통계). sensor: 시나리오의 센서 조건 덮어쓰기
+  _begin(world, sensor = null) {
     this.world = world; this.ego = world.ego;
-    this.sensors = new SensorSuite({ rng: this.rng }); this.sensors.reset(); this.sensors.lidarNoise = 0.005;
-    this.obsB = new ObservationBuilder(this.sensors, this.rng, { reflMode: this.opts.reflMode, trace: this.opts.trace });
-    this.obsB.reset({ roadGain: this.rng.range(0.85, 1.15), ambient: this.rng.range(0.02, 0.1) });
+    this.sensors = new SensorSuite({ rng: this.rng }); this.sensors.reset(); this.sensors.lidarNoise = sensor && sensor.lidarNoise !== undefined ? sensor.lidarNoise : 0.005;
+    this.obsB = new ObservationBuilder(this.sensors, this.rng, { reflMode: this.opts.reflMode, trace: this.opts.trace, reflNoise: sensor ? sensor.reflNoise : undefined });
+    const gain = this.rng.range(0.85, 1.15), amb = this.rng.range(0.02, 0.1);
+    this.obsB.reset({ roadGain: sensor && sensor.roadGain !== undefined ? sensor.roadGain : gain, ambient: sensor && sensor.ambient !== undefined ? sensor.ambient : amb });
     this.prev = { steer: 0, accel: 0 };
     this.t = 0; this.departT = 0; this.wrongT = 0; this.stallT = 0; this.lcActive = false; this._lane = undefined; this._sig = null;
     this.stats = { dist: 0, laneAbs: 0, laneN: 0, interventions: 0, decisions: 0, turns: 0, turnMiss: 0, signals: 0, arrivals: 0 };

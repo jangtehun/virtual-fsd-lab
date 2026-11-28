@@ -121,7 +121,7 @@ export class World {
 
     // NPC 제어: 학습된 공통 모델(있으면) 또는 전문가
     const npcs = this.cars.filter((c) => c.kind === 'npc' && c.alive && !c.broken);
-    for (const c of npcs) { this._planNpcTurn(c); this._npcLanePlanner(c); planLaneChange(this, c, CONFIG.npc.laneChangeProb); }
+    for (const c of npcs) { if (c.scripted) continue; this._planNpcTurn(c); this._npcLanePlanner(c); planLaneChange(this, c, CONFIG.npc.laneChangeProb); }   // scripted: 시나리오가 차선·가감속을 지정
     if (this.npcController && this.npcController.active) this.npcController.computeAll(this, npcs, dt);
     else for (const c of npcs) { const a = expertAction(this, c); c.controls = { steer: a.steer, throttle: a.throttle, brake: a.brake }; c.driver = 'expert'; }
     if (this.opts.controlOverride) this.opts.controlOverride(this, dt);

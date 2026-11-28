@@ -1,0 +1,254 @@
+{
+ "n": 10,
+ "difficulty": 0.5,
+ "seeds": "900000..900009",
+ "models": {
+  "expert": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "red_stop": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "left_turn": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "right_turn": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "crosswalk": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "lead_hard_brake": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "collision": 2
+    }
+   },
+   "cut_in": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "ped_dart": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "narrow_road": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "sensor_noise": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   }
+  },
+  "public/models/ppo-champion.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "redlight": 6,
+     "stall": 1,
+     "departure": 2
+    }
+   },
+   "red_stop": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "redlight": 10
+    }
+   },
+   "left_turn": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 4,
+     "wrongway": 1
+    }
+   },
+   "right_turn": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "turnmiss": 6,
+     "departure": 3
+    }
+   },
+   "crosswalk": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 7
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "collision": 10
+    }
+   },
+   "cut_in": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "wrongway": 1,
+     "departure": 3,
+     "collision": 6
+    }
+   },
+   "ped_dart": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "collision": 2,
+     "redlight": 5,
+     "departure": 3
+    }
+   },
+   "narrow_road": {
+    "ok": 4,
+    "n": 10,
+    "reasons": {
+     "departure": 6
+    }
+   },
+   "sensor_noise": {
+    "ok": 2,
+    "n": 10,
+    "reasons": {
+     "redlight": 7,
+     "departure": 1
+    }
+   }
+  },
+  "public/models/ppo-l3-candidate.json": {
+   "lane_keep": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "curve": {
+    "ok": 10,
+    "n": 10,
+    "reasons": {}
+   },
+   "green_intersection": {
+    "ok": 8,
+    "n": 10,
+    "reasons": {
+     "departure": 2
+    }
+   },
+   "red_stop": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "redlight": 1,
+     "stall": 1
+    }
+   },
+   "left_turn": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 5
+    }
+   },
+   "right_turn": {
+    "ok": 6,
+    "n": 10,
+    "reasons": {
+     "departure": 2,
+     "turnmiss": 2
+    }
+   },
+   "crosswalk": {
+    "ok": 9,
+    "n": 10,
+    "reasons": {
+     "redlight": 1
+    }
+   },
+   "lead_hard_brake": {
+    "ok": 0,
+    "n": 10,
+    "reasons": {
+     "collision": 7,
+     "stall": 3
+    }
+   },
+   "cut_in": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "collision": 4,
+     "departure": 3,
+     "offroad": 1,
+     "stall": 1
+    }
+   },
+   "ped_dart": {
+    "ok": 5,
+    "n": 10,
+    "reasons": {
+     "departure": 1,
+     "collision": 4
+    }
+   },
+   "narrow_road": {
+    "ok": 1,
+    "n": 10,
+    "reasons": {
+     "departure": 8,
+     "offroad": 1
+    }
+   },
+   "sensor_noise": {
+    "ok": 7,
+    "n": 10,
+    "reasons": {
+     "departure": 3
+    }
+   }
+  }
+ }
+}
