@@ -1,0 +1,426 @@
+{
+ "set": "city",
+ "n": 1193,
+ "yellowLen": {
+  "3": 1193
+ },
+ "byModel": {
+  "expert": 109,
+  "cand": 97,
+  "M": 497,
+  "N": 490
+ },
+ "disagree": 0,
+ "disagreeByDir": {},
+ "aEqualsExpert": true,
+ "replayMismatch": 0,
+ "conds": [
+  "A",
+  "B",
+  "C2",
+  "D2"
+ ],
+ "p12tie": null,
+ "all": {
+  "A": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 595,
+    "stopThenEnd_truncated": 314,
+    "crossYellow": 135,
+    "end_truncated": 139,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 909,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 2.495,
+    "p90": 4.187
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.522
+   },
+   "stopGap": {
+    "p50": 1.394,
+    "p10": 1.354
+   },
+   "stopTime": 6.467,
+   "meanDecel": 1.426,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "B": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 595,
+    "stopThenEnd_truncated": 314,
+    "crossYellow": 135,
+    "end_truncated": 139,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 909,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 2.495,
+    "p90": 4.187
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.522
+   },
+   "stopGap": {
+    "p50": 1.394,
+    "p10": 1.354
+   },
+   "stopTime": 6.467,
+   "meanDecel": 1.426,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "C2": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 583,
+    "end_truncated": 244,
+    "stopThenEnd_truncated": 209,
+    "crossYellow": 135,
+    "cross_green": 12,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 792,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 1.655,
+    "p90": 4.059
+   },
+   "maxDecelWhenStopping": {
+    "p50": 1.726
+   },
+   "stopGap": {
+    "p50": 1.404,
+    "p10": 1.355
+   },
+   "stopTime": 7.733,
+   "meanDecel": 1.201,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "D2": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 583,
+    "end_truncated": 244,
+    "stopThenEnd_truncated": 209,
+    "crossYellow": 135,
+    "cross_green": 12,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 792,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 1.655,
+    "p90": 4.059
+   },
+   "maxDecelWhenStopping": {
+    "p50": 1.726
+   },
+   "stopGap": {
+    "p50": 1.404,
+    "p10": 1.355
+   },
+   "stopTime": 7.733,
+   "meanDecel": 1.201,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  }
+ },
+ "disagreeSet": {
+  "A": {
+   "n": 0,
+   "outcomes": {},
+   "red": 0,
+   "stopped": 0,
+   "timeoutish": 0,
+   "maxDecel": {
+    "p50": null,
+    "p90": null
+   },
+   "maxDecelWhenStopping": {
+    "p50": null
+   },
+   "stopGap": {
+    "p50": null,
+    "p10": null
+   },
+   "stopTime": null,
+   "meanDecel": null,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  },
+  "B": {
+   "n": 0,
+   "outcomes": {},
+   "red": 0,
+   "stopped": 0,
+   "timeoutish": 0,
+   "maxDecel": {
+    "p50": null,
+    "p90": null
+   },
+   "maxDecelWhenStopping": {
+    "p50": null
+   },
+   "stopGap": {
+    "p50": null,
+    "p10": null
+   },
+   "stopTime": null,
+   "meanDecel": null,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  },
+  "C2": {
+   "n": 0,
+   "outcomes": {},
+   "red": 0,
+   "stopped": 0,
+   "timeoutish": 0,
+   "maxDecel": {
+    "p50": null,
+    "p90": null
+   },
+   "maxDecelWhenStopping": {
+    "p50": null
+   },
+   "stopGap": {
+    "p50": null,
+    "p10": null
+   },
+   "stopTime": null,
+   "meanDecel": null,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  },
+  "D2": {
+   "n": 0,
+   "outcomes": {},
+   "red": 0,
+   "stopped": 0,
+   "timeoutish": 0,
+   "maxDecel": {
+    "p50": null,
+    "p90": null
+   },
+   "maxDecelWhenStopping": {
+    "p50": null
+   },
+   "stopGap": {
+    "p50": null,
+    "p10": null
+   },
+   "stopTime": null,
+   "meanDecel": null,
+   "restartDelay": null,
+   "floorAtMaxDecel": 0
+  }
+ },
+ "agreeSet": {
+  "A": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 595,
+    "stopThenEnd_truncated": 314,
+    "crossYellow": 135,
+    "end_truncated": 139,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 909,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 2.495,
+    "p90": 4.187
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.522
+   },
+   "stopGap": {
+    "p50": 1.394,
+    "p10": 1.354
+   },
+   "stopTime": 6.467,
+   "meanDecel": 1.426,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "B": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 595,
+    "stopThenEnd_truncated": 314,
+    "crossYellow": 135,
+    "end_truncated": 139,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 909,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 2.495,
+    "p90": 4.187
+   },
+   "maxDecelWhenStopping": {
+    "p50": 2.522
+   },
+   "stopGap": {
+    "p50": 1.394,
+    "p10": 1.354
+   },
+   "stopTime": 6.467,
+   "meanDecel": 1.426,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "C2": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 583,
+    "end_truncated": 244,
+    "stopThenEnd_truncated": 209,
+    "crossYellow": 135,
+    "cross_green": 12,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 792,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 1.655,
+    "p90": 4.059
+   },
+   "maxDecelWhenStopping": {
+    "p50": 1.726
+   },
+   "stopGap": {
+    "p50": 1.404,
+    "p10": 1.355
+   },
+   "stopTime": 7.733,
+   "meanDecel": 1.201,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  },
+  "D2": {
+   "n": 1193,
+   "outcomes": {
+    "stopThenGo": 583,
+    "end_truncated": 244,
+    "stopThenEnd_truncated": 209,
+    "crossYellow": 135,
+    "cross_green": 12,
+    "end_departure": 10
+   },
+   "red": 0,
+   "stopped": 792,
+   "timeoutish": 453,
+   "maxDecel": {
+    "p50": 1.655,
+    "p90": 4.059
+   },
+   "maxDecelWhenStopping": {
+    "p50": 1.726
+   },
+   "stopGap": {
+    "p50": 1.404,
+    "p10": 1.355
+   },
+   "stopTime": 7.733,
+   "meanDecel": 1.201,
+   "restartDelay": 1.933,
+   "floorAtMaxDecel": 0
+  }
+ },
+ "effectsRed": {
+  "all": {
+   "A": 0,
+   "B": 0,
+   "C": 0,
+   "D": 0,
+   "rule": 0,
+   "controller": 0,
+   "interaction": 0,
+   "ci": {
+    "rule": [
+     0,
+     0
+    ],
+    "controller": [
+     0,
+     0
+    ],
+    "interaction": [
+     0,
+     0
+    ]
+   },
+   "roads": 134
+  },
+  "disagree": null
+ },
+ "effectsTimeout": {
+  "all": {
+   "A": 0.38,
+   "B": 0.38,
+   "C": 0.38,
+   "D": 0.38,
+   "rule": 0,
+   "controller": 0,
+   "interaction": 0,
+   "ci": {
+    "rule": [
+     0,
+     0
+    ],
+    "controller": [
+     0,
+     0
+    ],
+    "interaction": [
+     0,
+     0
+    ]
+   },
+   "roads": 134
+  }
+ },
+ "effectsHardBrake": {
+  "all": {
+   "A": 0.044,
+   "B": 0.044,
+   "C": 0.046,
+   "D": 0.046,
+   "rule": 0,
+   "controller": 0.002,
+   "interaction": 0,
+   "ci": {
+    "rule": [
+     0,
+     0
+    ],
+    "controller": [
+     0,
+     0.004
+    ],
+    "interaction": [
+     0,
+     0
+    ]
+   },
+   "roads": 134
+  }
+ },
+ "approachesFile": "experiments/oss/P13/phase0/controller-audit-city-ABC2D2.approaches.jsonl.gz"
+}
