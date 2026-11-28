@@ -1,0 +1,22 @@
+{
+ "desktop": {
+  "fps": 39.19451276821464,
+  "simSpeed": 0.9998600195973087,
+  "stepMsPerFrame": 0.20127551017889792,
+  "tensorDelta": 0,
+  "heapMB": 19.994853,
+  "heapDeltaMB": -7.311721,
+  "cpuThrottle": 1,
+  "errors": []
+ },
+ "iphone15pro-emul-cpu4x": {
+  "fps": 59.78043912175649,
+  "simSpeed": 0.9980039920159646,
+  "stepMsPerFrame": 0.9486666666592161,
+  "tensorDelta": 0,
+  "heapMB": 28.320048,
+  "heapDeltaMB": 2.685972,
+  "cpuThrottle": 4,
+  "errors": []
+ }
+}
