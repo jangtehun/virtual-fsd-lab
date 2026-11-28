@@ -1,0 +1,176 @@
+{
+ "ranAt": "2026-11-28T15:19:25.120Z",
+ "executed": [
+  "훅 OFF/ON 추론·경로별 단일 스텝 비트 비교 (무작위 망·합성 데이터)",
+  "업데이트 1회 드라이런(무작위 망·합성 데이터) 기록·정합성",
+  "텐서 누수",
+  "RNG 상태",
+  "저장 모델 추론 전후 가중치·해시",
+  "exp-preserve 정적 가드 검사"
+ ],
+ "notExecuted": {
+  "multiUpdateTrainingLoop": "not_measured — exp-preserve.mjs --instrument 실제 다중 업데이트 학습 루프는 승인된 학습 환경 전까지 미실행",
+  "instrumentedVsPlainTrainingEquivalence": "not_measured — 학습 실행 필요",
+  "realPathShares": "not_measured — 실제 학습 데이터·저장 모델 학습 필요"
+ },
+ "checks": [
+  {
+   "id": "1.bit.0",
+   "pass": true,
+   "detail": "초기 추론: 추론(JSPolicy·tf·value) 비트 동일"
+  },
+  {
+   "id": "1.bit.1",
+   "pass": true,
+   "detail": "bc 1스텝: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.2",
+   "pass": true,
+   "detail": "critic+ppo_actor 1스텝(+logσ clamp): 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.3",
+   "pass": true,
+   "detail": "aux:self mse 1스텝: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.4",
+   "pass": true,
+   "detail": "aux:failure_mix mse 1스텝: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.5",
+   "pass": true,
+   "detail": "aux:risk mse 1스텝: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.6",
+   "pass": true,
+   "detail": "aux:replay mse 1스텝: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.7",
+   "pass": true,
+   "detail": "aux:distill kl 1스텝: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "1.bit.8",
+   "pass": true,
+   "detail": "afterAux sync: 추론(JSPolicy·tf·value) · Actor/Critic 가중치 · Adam 상태(optA/optC/optBC/optAux) · 반환값 · ac.rand 다음 값 비트 동일"
+  },
+  {
+   "id": "2.jsonl",
+   "pass": true,
+   "detail": "updates.jsonl 1줄 · PPO 통계·기울기 노름·탐침 변화·누적 노출량 포함"
+  },
+  {
+   "id": "2.calls",
+   "pass": true,
+   "detail": {
+    "aux": {
+     "aux:failure_mix": "3/3",
+     "aux:risk": "3/3",
+     "aux:self": "3/3",
+     "aux:replay": "3/3",
+     "aux:distill": "3/3"
+    },
+    "ppo_actor": "16/16",
+    "critic": "16",
+    "logstd_clamp": 1
+   }
+  },
+  {
+   "id": "2.share",
+   "pass": true,
+   "detail": "경로별 기여 비율 합 1.000000000000 (첫 사이클 누적)"
+  },
+  {
+   "id": "2.net",
+   "pass": true,
+   "detail": "경로별 순 변위 합 = 기준 대비 전체 변위 (최대 오차 0.00e+0, 최대 변위 1.33e-2)"
+  },
+  {
+   "id": "2.critic",
+   "pass": true,
+   "detail": "Critic 경로의 Actor 순 변위 0"
+  },
+  {
+   "id": "2.lr",
+   "pass": true,
+   "detail": {
+    "bc": 0.001,
+    "critic": 0.001,
+    "ppo_actor": 0.0001,
+    "aux": 0.0003
+   }
+  },
+  {
+   "id": "2.kl",
+   "pass": true,
+   "detail": "탐침 KL ≥ 0 (기준 대비 3.641e-2)"
+  },
+  {
+   "id": "2.expose",
+   "pass": true,
+   "detail": "노출량: {\"stage0_bc:self|synthetic\":2048,\"ppo_rollout|synthetic\":2048,\"failure_mix|synthetic\":768,\"risk|synthetic\":768,\"self|synthetic\":768,\"replay|synthetic\":768,\"distill|synthetic\":768}"
+  },
+  {
+   "id": "2.manifest",
+   "pass": true,
+   "detail": "manifest 상태·측정 표시·시드 독립성 검출(500005 → val 겹침 1)"
+  },
+  {
+   "id": "2.guard",
+   "pass": true,
+   "detail": "체크포인트 덮어쓰기 · 진단 디렉터리 밖 쓰기 거부"
+  },
+  {
+   "id": "3.leak",
+   "pass": true,
+   "detail": "두 번째 업데이트 사이클 전후 텐서 256 → 256 · 바이트 1350020 → 1350020"
+  },
+  {
+   "id": "4.rng.train",
+   "pass": true,
+   "detail": "학습 RNG 상태 불변 (70011 → 70011)"
+  },
+  {
+   "id": "4.rng.math",
+   "pass": true,
+   "detail": "계측·탐침·평가·기록 중 Math.random 호출 0회 (설정 직후 0)"
+  },
+  {
+   "id": "4.rng.env",
+   "pass": true,
+   "detail": "탐침 수집 전후 학습 환경 궤적·관측(센서 잡음 포함) 동일"
+  },
+  {
+   "id": "5.champion",
+   "pass": true,
+   "detail": "public/models/ppo-champion.json: 탐침·평가·계측 보고 후 JSPolicy·ActorCritic 가중치·JSON 불변"
+  },
+  {
+   "id": "5.cand",
+   "pass": true,
+   "detail": "public/models/ppo-l3-candidate.json: 탐침·평가·계측 보고 후 JSPolicy·ActorCritic 가중치·JSON 불변"
+  },
+  {
+   "id": "5.hash",
+   "pass": true,
+   "detail": "모델 파일 SHA-256 실행 전후 동일"
+  },
+  {
+   "id": "6.static",
+   "pass": true,
+   "detail": "exp-preserve.mjs의 계측 사용 줄이 모두 INSTR 가드 안 (정적 검사)"
+  },
+  {
+   "id": "6.static.neg",
+   "pass": true,
+   "detail": "음성 대조: 가드 없는 'METER.report()' 삽입 시 검출 (줄 112)"
+  }
+ ],
+ "allPass": true,
+ "dryrunDir": "experiments/oss/P11/dryrun"
+}

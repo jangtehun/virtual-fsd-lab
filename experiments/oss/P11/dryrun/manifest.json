@@ -1,0 +1,24 @@
+{
+ "createdAt": "2026-11-28T15:19:20.202Z",
+ "script": "scripts/p11/verify-instrument.mjs",
+ "kind": "dry-run (random net, synthetic data, single update)",
+ "updates": 1,
+ "status": "finished",
+ "metrics": {
+  "perUpdate": "measured",
+  "periodicEval": "measured",
+  "checkpoints": "measured",
+  "seedIndependence": "measured"
+ },
+ "seedIndependence": {
+  "nTrain": 2,
+  "overlap_val": 1,
+  "overlap_monitor": 0,
+  "overlap_eval": 0,
+  "outOfTrainRange": 0,
+  "ok": false
+ },
+ "note": "dry run only — not a training run",
+ "finishedAt": "2026-11-28T15:19:23.756Z",
+ "updatesLogged": 1
+}

@@ -1,0 +1,26 @@
+{
+ "title": "P11 경로별 정책 변화 기여도 출력 스키마 (scripts/p11/path-influence-report.mjs 출력 · 입력은 --instrument 실행의 updates.jsonl)",
+ "status": "schema_only — 실제 학습 데이터로는 not_measured (dryrun/ 은 무작위 망·합성 데이터 검증용)",
+ "paths": {
+  "ppo_actor": { "optimizer": "optA", "lr": 1e-4, "clip": 0.5, "vars": "actor+logStd", "klAnchor": "klBeta·KL(π‖π_start), π_start = 단계 0 이후", "callsPerUpdate_M_N": "≤ 6 epoch × 8 미니배치(256) = 48, 근사 KL > 0.02면 조기 종료" },
+  "critic": { "optimizer": "optC", "lr": 1e-3, "clip": 0.5, "vars": "critic", "callsPerUpdate_M_N": "PPO와 같은 수" },
+  "logstd_clamp": { "optimizer": null, "vars": "logStd", "callsPerUpdate": 1 },
+  "bc": { "optimizer": "optBC", "lr": "lrBC (exp-preserve 5e-4)", "clip": 1.0, "vars": "actor", "when": "단계 0 (M: 위험 시범 16k + 자기 증류 52k, 3 epoch) — manifest.stage0Paths" },
+  "aux:failure_mix": { "optimizer": "optAux (공유)", "lr": 3e-4, "clip": 0.5, "vars": "actor", "batch": "128 실패 + 128 정상", "callsPerUpdate_M_N": 24, "label": "실패 창: 전문가 · 정상: L3 후보 μ(L·M·N)" },
+  "aux:risk": { "optimizer": "optAux (공유)", "lr": 3e-4, "vars": "actor", "batch": 64, "callsPerUpdate_M": 24, "callsPerUpdate_N": 0, "label": "급정거·끼어들기 전문가 시범" },
+  "aux:self": { "optimizer": "optAux (공유)", "lr": 3e-4, "vars": "actor", "batch": 256, "callsPerUpdate_M": 0, "callsPerUpdate_N": 24, "label": "L3 후보 μ (적신호 정지·L2·L3·L1)" },
+  "aux:replay": { "optimizer": "optAux (공유)", "lr": 3e-4, "vars": "actor", "batch": 256, "callsPerUpdate_M": 24, "callsPerUpdate_N": 0, "label": "챔피언 L1·L2 성공 주행 μ" },
+  "aux:distill": { "optimizer": "optAux (공유)", "lr": 3e-4, "vars": "actor+logStd", "batch": 256, "callsPerUpdate_M": 24, "callsPerUpdate_N": 0, "label": "학생 방문 L2 상태의 챔피언 분포 (KL)" }
+ },
+ "perPathFields": {
+  "optimizer": "string|null", "lr": "number|null — 계측 시 최적화기에서 읽음",
+  "callsPerUpdate": "{mean,min,max}", "gradNorm": "{mean,p90} — 자르기 전 전역 노름",
+  "stepMoveRelPerCall": "‖Δθ‖/‖θ_ref‖ 호출당 평균 — Adam은 기울기 크기와 무관하게 단계가 ≈lr이므로 기울기 노름 대신 이 값으로 비교",
+  "probeActionChangePerCall": "탐침 상태(모니터 시드)에서 μ 평균 절대 변화",
+  "probeKLPerCall": "탐침 상태에서 KL(π_before‖π_after) 평균",
+  "cumulative.share": "(경로 순 변위 · 전체 변위)/‖전체 변위‖² — 합 1, 상쇄 반영",
+  "cumulative.netMoveRel": "경로 순 변위 노름/‖θ_ref‖",
+  "perUpdate": "[{u, steps, gradNorm, stepMoveRel, probeKL}]"
+ },
+ "global": { "klToRefOnProbe": "[u, KL(π_ref‖π_u) 탐침 평균] — π_ref = 학습 직전(L3 후보)", "totalRelChange": "[u, ‖θ_u−θ_ref‖/‖θ_ref‖]", "probeAction": "[u, {byPPO, byAux, vsStart}]" }
+}

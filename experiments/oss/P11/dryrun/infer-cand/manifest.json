@@ -1,0 +1,13 @@
+{
+ "createdAt": "2026-11-28T15:19:24.913Z",
+ "kind": "inference-only check",
+ "status": "finished",
+ "metrics": {
+  "perUpdate": "not_measured",
+  "periodicEval": "measured",
+  "checkpoints": "not_measured",
+  "seedIndependence": "not_measured"
+ },
+ "finishedAt": "2026-11-28T15:19:25.114Z",
+ "updatesLogged": 0
+}

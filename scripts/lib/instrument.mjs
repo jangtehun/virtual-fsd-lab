@@ -16,6 +16,11 @@ import { evalSuite } from './evalSuite.mjs';
 
 export const SEED_RANGES = { train: [1, 800000], val: [500000, 500019], monitor: [850000, 850009], eval: [900000, 900049] };
 export const P10_ROOT = path.normalize('experiments/oss/P10') + path.sep;
+// 진단 출력 허용 위치 (P11 드라이런 검증 디렉터리 추가). 이 밖에는 쓰지 않는다.
+export const DIAG_ROOTS = [P10_ROOT, path.normalize('experiments/oss/P11') + path.sep];
+// 경로 → 최적화기 (ActorCritic 필드명). 학습률은 계측 시점에 최적화기에서 읽는다(없으면 null = 아직 생성 안 됨)
+export const PATH_OPT = { bc: 'optBC', critic: 'optC', ppo_actor: 'optA', logstd_clamp: null };
+const optOf = (p) => (p.startsWith('aux:') ? 'optAux' : PATH_OPT[p] ?? null);
 const NM = 'not_measured';
 
 // 액터 가중치(+ logσ)를 평탄 배열로 (읽기 전용)
@@ -27,6 +32,12 @@ export function actorFlat(ac) {
 }
 const norm2 = (v) => { let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * v[i]; return Math.sqrt(s); };
 function probeMu(ac, probe) { return tf.tidy(() => ac.actor.apply(tf.tensor2d(probe.data, [probe.n, OBS_N])).dataSync().slice()); }
+// 대각 가우시안 KL(a‖b) 탐침 평균 (행동 2차원, logσ는 상태 무관 벡터)
+export function gaussKL(muA, lsA, muB, lsB) {
+  const A = lsA.length, n = muA.length / A; let s = 0;
+  for (let i = 0; i < n; i++) for (let d = 0; d < A; d++) { const va = Math.exp(2 * lsA[d]), vb = Math.exp(2 * lsB[d]), dm = muA[i * A + d] - muB[i * A + d]; s += lsB[d] - lsA[d] + (va + dm * dm) / (2 * vb) - 0.5; }
+  return s / n;
+}
 const meanAbsDiff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
 
 export class PathMeter {
@@ -34,20 +45,24 @@ export class PathMeter {
   constructor(ac, probe, ref, { probeEvery = 1 } = {}) {
     this.ac = ac; this.probe = probe; this.ref = ref; this.refNorm = norm2(ref) || 1; this.probeEvery = probeEvery;
     this.paths = {}; this.win = {}; this._b = null;
+    this.refMu = probe ? probeMu(ac, probe) : null; this.refLs = Array.from(ac.logStd.dataSync());
     this.hooks = { before: (p) => this._before(p), after: (p, info) => this._after(p, info) };
   }
-  _P(p) { return (this.paths[p] ||= { steps: 0, gradNormSum: 0, gradN: 0, lossSum: 0, lossN: 0, stepNormSum: 0, net: new Float64Array(this.ref.length), probeChangeSum: 0, probeN: 0 }); }
-  _W(p) { return (this.win[p] ||= { steps: 0, gradNormSum: 0, gradN: 0, lossSum: 0, lossN: 0, stepNormSum: 0, probeChangeSum: 0, probeN: 0, extra: {} }); }
+  _P(p) { return (this.paths[p] ||= { steps: 0, gradNormSum: 0, gradN: 0, lossSum: 0, lossN: 0, stepNormSum: 0, net: new Float64Array(this.ref.length), probeChangeSum: 0, probeN: 0, klStepSum: 0, lr: null, opt: optOf(p) }); }
+  _W(p) { return (this.win[p] ||= { steps: 0, gradNormSum: 0, gradN: 0, lossSum: 0, lossN: 0, stepNormSum: 0, probeChangeSum: 0, probeN: 0, klStepSum: 0, extra: {} }); }
+  _lr(p) { const o = optOf(p), opt = o ? this.ac[o] : null; return opt && typeof opt.learningRate === 'number' ? opt.learningRate : null; }
   _before(p) {
     const P = this._P(p), doProbe = this.probe && P.steps % this.probeEvery === 0;
-    this._b = { p, w: actorFlat(this.ac), mu: doProbe ? probeMu(this.ac, this.probe) : null };
+    this._b = { p, w: actorFlat(this.ac), mu: doProbe ? probeMu(this.ac, this.probe) : null, ls: doProbe ? Array.from(this.ac.logStd.dataSync()) : null };
   }
   _after(p, info = {}) {
     const b = this._b; this._b = null; if (!b || b.p !== p) return;
     const P = this._P(p), W = this._W(p), w = actorFlat(this.ac);
     let s = 0; for (let i = 0; i < w.length; i++) { const d = w[i] - b.w[i]; P.net[i] += d; s += d * d; }
-    const pc = b.mu ? meanAbsDiff(probeMu(this.ac, this.probe), b.mu) : null;
+    const muN = b.mu ? probeMu(this.ac, this.probe) : null, pc = muN ? meanAbsDiff(muN, b.mu) : null, kls = muN ? gaussKL(b.mu, b.ls, muN, Array.from(this.ac.logStd.dataSync())) : null;
+    P.lr = this._lr(p);
     for (const X of [P, W]) {
+      if (kls !== null) X.klStepSum += kls;
       X.steps++; X.stepNormSum += Math.sqrt(s);
       if (info.gradNorm !== undefined) { X.gradNormSum += info.gradNorm; X.gradN++; }
       if (info.loss !== undefined) { X.lossSum += info.loss; X.lossN++; }
@@ -58,11 +73,11 @@ export class PathMeter {
   // 현재 가중치 기준 요약. 기여 비율 = (경로 순 변위 · 전체 변위) / ‖전체 변위‖²  (합이 1, 경로 간 상쇄 반영)
   report(reset = false) {
     const cur = actorFlat(this.ac), tot = new Float64Array(cur.length); for (let i = 0; i < cur.length; i++) tot[i] = cur[i] - this.ref[i];
-    const tt = tot.reduce((a, x) => a + x * x, 0) || 1, out = { totalRelChange: Math.sqrt(tt) / this.refNorm, paths: {} };
+    const tt = tot.reduce((a, x) => a + x * x, 0) || 1, out = { totalRelChange: Math.sqrt(tt) / this.refNorm, klToRefOnProbe: this.refMu ? gaussKL(this.refMu, this.refLs, probeMu(this.ac, this.probe), Array.from(this.ac.logStd.dataSync())) : null, paths: {} };
     for (const [p, P] of Object.entries(this.paths)) {
       let dot = 0; for (let i = 0; i < tot.length; i++) dot += P.net[i] * tot[i];
       out.paths[p] = { steps: P.steps, meanGradNorm: P.gradN ? P.gradNormSum / P.gradN : null, meanLoss: P.lossN ? P.lossSum / P.lossN : null,
-        stepMoveRel: P.stepNormSum / this.refNorm, netMoveRel: norm2(P.net) / this.refNorm, shareOfTotal: dot / tt, probeActionChangeSum: P.probeN ? P.probeChangeSum : null, probeSteps: P.probeN };
+        stepMoveRel: P.stepNormSum / this.refNorm, meanStepMoveRel: P.steps ? P.stepNormSum / this.refNorm / P.steps : null, netMoveRel: norm2(P.net) / this.refNorm, shareOfTotal: dot / tt, probeActionChangeSum: P.probeN ? P.probeChangeSum : null, probeKLStepSum: P.probeN ? P.klStepSum : null, probeSteps: P.probeN, optimizer: P.opt, lr: P.lr };
     }
     if (reset) this.paths = {};
     return out;
@@ -71,7 +86,7 @@ export class PathMeter {
   takeWindow() {
     const out = {};
     for (const [p, W] of Object.entries(this.win)) out[p] = { steps: W.steps, meanGradNorm: W.gradN ? W.gradNormSum / W.gradN : null, meanLoss: W.lossN ? W.lossSum / W.lossN : null,
-      stepMoveRel: W.stepNormSum / this.refNorm, probeActionChangeSum: W.probeN ? W.probeChangeSum : null, probeSteps: W.probeN, ...Object.fromEntries(Object.entries(W.extra).map(([k, v]) => [k + 'Mean', v / W.steps])) };
+      stepMoveRel: W.stepNormSum / this.refNorm, probeActionChangeSum: W.probeN ? W.probeChangeSum : null, probeKLStepSum: W.probeN ? W.klStepSum : null, probeSteps: W.probeN, lr: this._lr(p), optimizer: optOf(p), ...Object.fromEntries(Object.entries(W.extra).map(([k, v]) => [k + 'Mean', v / W.steps])) };
     this.win = {}; return out;
   }
 }
@@ -96,7 +111,7 @@ export function probeActionDelta(piA, piB, probe) {
 export class Recorder {
   constructor(dir, meta = {}) {
     const d = path.normalize(dir) + path.sep;
-    if (!d.startsWith(P10_ROOT)) throw new Error(`계측 출력은 ${P10_ROOT} 안에만 쓸 수 있습니다: ${dir}`);
+    if (!DIAG_ROOTS.some((r) => d.startsWith(r))) throw new Error(`계측 출력은 ${DIAG_ROOTS.join(' · ')} 안에만 쓸 수 있습니다: ${dir}`);
     this.dir = dir; fs.mkdirSync(dir, { recursive: true });
     this.seeds = { train: new Set() }; this.expo = {}; this.updates = 0;
     this.manifest = { createdAt: new Date().toISOString(), ...meta, status: 'initialized', metrics: { perUpdate: NM, periodicEval: NM, checkpoints: NM, seedIndependence: NM } };
@@ -115,8 +130,8 @@ export class Recorder {
     return row;
   }
   checkpoint(u, actorJSON) {
-    const f = path.join(this.dir, `ckpt-u${String(u).padStart(3, '0')}.json`);
-    if (!(path.normalize(f)).startsWith(P10_ROOT)) throw new Error('체크포인트 경로 오류');
+    const f = path.join(this.dir, u < 0 ? 'ckpt-start.json' : `ckpt-u${String(u).padStart(3, '0')}.json`);   // u = −1: 학습 시작 전
+    if (!DIAG_ROOTS.some((r) => path.normalize(f).startsWith(r))) throw new Error('체크포인트 경로 오류');
     if (fs.existsSync(f)) throw new Error(`체크포인트 덮어쓰기 금지: ${f}`);
     fs.writeFileSync(f, JSON.stringify(actorJSON)); this.manifest.metrics.checkpoints = 'measured'; return f;
   }

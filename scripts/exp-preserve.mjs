@@ -171,7 +171,7 @@ const B = { obs: new Float32Array(N * O), act: new Float32Array(N * A), muRef: n
 const resetEnv = (e) => { if (e.curr) { e.task = curr.next(); return e.resetScenario(e.task.spec); } return e.reset(trainSeed(), e.lv); };
 // 계측: 학습 시작 전 기준 평가(모니터 시드) + 업데이트별 기록
 const instEval = (u) => { const row = INSTR.periodicEval(u, ac.pi, norm); INSTR.checkpoint(u, { ...ac.exportActor(), obsNorm: stuJ.obsNorm, obs: stuJ.obs, schema: stuJ.schema, champion: `P10 diag ${ARM} s${SEED} u${u}`, diagnosticOnly: true }); return row; };
-if (INSTR) { instEval(-1); METER.takeWindow(); }
+if (INSTR) { instEval(-1); INSTR.manifest.stage0Paths = METER.takeWindow(); }   // 단계 0(BC 선학습) 구간 경로 통계는 manifest에 따로 보존
 const envs = P.envLevels.map((lv, k) => { const e = new DrivingEnv(); e.lv = lv; e.curr = CURR && k >= P.envLevels.length - CFG.curriculum.envs; e._o = resetEnv(e); return e; }), nb2 = new Float32Array(O), curve = [];
 for (let u = 0; u < U; u++) {
   const std = Array.from(ac.logStdArr, Math.exp), ls = ac.logStdArr; let rs = 0, fails = 0, eps = 0;
