@@ -78,6 +78,9 @@ export class ActorCritic {
     this.sync();
   }
   aVars() { return [...this.actor.trainableWeights.map((w) => w.val), this.logStd]; }
+  // P10 계측 훅 (기본 null = 아무것도 하지 않음). 최적화 단계 전후에 호출되며 값을 읽기만 한다 — 계산·난수 소비 변화 없음
+  //  경로 이름: 'bc' | 'critic' | 'ppo_actor' | 'logstd_clamp' | 'aux:<tag>'
+  _hook(when, path, info) { if (this.hooks) this.hooks[when](path, info); }
   cVars() { return this.critic.trainableWeights.map((w) => w.val); }
   // 학습 후 JS 추론용 가중치 갱신
   sync() { this.pi = new JSPolicy(denseLayers(this.actor)); this.vf = new JSPolicy(denseLayers(this.critic)); this.logStdArr = this.logStd.dataSync().slice(); }
@@ -108,8 +111,10 @@ export class ActorCritic {
         sum += tf.tidy(() => {
           const X = tf.tensor2d(xo, [batch, this.obsN]), Y = tf.tensor2d(ya, [batch, this.actN]);
           const { value, grads } = tf.variableGrads(() => tf.mean(tf.square(tf.sub(this.actor.apply(X), Y))), this.actor.trainableWeights.map((w) => w.val));
-          applyClipped(this.optBC, grads, 1.0);
-          return value.dataSync()[0];
+          this._hook('before', 'bc');
+          const gn = applyClipped(this.optBC, grads, 1.0), lv = value.dataSync()[0];
+          this._hook('after', 'bc', { gradNorm: gn, loss: lv });
+          return lv;
         });
         nb++;
       }
@@ -139,8 +144,10 @@ export class ActorCritic {
           // Critic (비대칭: 관측 + 특권 상태). 특권 상태는 여기서만 쓰이고 Actor 그래프에는 들어가지 않는다
           const Xc = P ? tf.concat([X, tf.tensor2d(xp, [batch, P])], 1) : X;
           const cg = tf.variableGrads(() => tf.mean(tf.square(tf.sub(tf.squeeze(this.critic.apply(Xc), [1]), Ret))), this.cVars());
-          applyClipped(this.optC, cg.grads, 0.5);
-          if (critOnly) return { vf: cg.value.dataSync()[0], pg: 0, kl: 0, ak: 0 };
+          this._hook('before', 'critic');
+          const gnC = applyClipped(this.optC, cg.grads, 0.5);
+          this._hook('after', 'critic', { gradNorm: gnC });
+          if (critOnly) return { vf: cg.value.dataSync()[0], pg: 0, kl: 0, ak: 0, gnC };
           // Actor: 클리핑 대리 손실 + KL 앵커(BC 정책) + 교관 샘플 BC 보조 손실
           let akl = 0, klv = 0;
           const ag = tf.variableGrads(() => {
@@ -159,19 +166,26 @@ export class ActorCritic {
             }
             return loss;
           }, this.aVars());
-          applyClipped(this.optA, ag.grads, 0.5);
-          return { vf: cg.value.dataSync()[0], pg: ag.value.dataSync()[0], kl: klv, ak: akl };
+          this._hook('before', 'ppo_actor');
+          const gnA = applyClipped(this.optA, ag.grads, 0.5);
+          this._hook('after', 'ppo_actor', { gradNorm: gnA, loss: ag.value.dataSync()[0], klAnchor: klv, approxKL: akl });
+          return { vf: cg.value.dataSync()[0], pg: ag.value.dataSync()[0], kl: klv, ak: akl, gnC, gnA };
         });
         stats.vf += out.vf; stats.pg += out.pg; stats.kl += out.kl; stats.nb++; epochKL += out.ak; nbE++;
+        stats.gradNormCritic = (stats.gradNormCritic || 0) + out.gnC; if (out.gnA !== undefined) { stats.gradNormActor = (stats.gradNormActor || 0) + out.gnA; stats.nbA = (stats.nbA || 0) + 1; }
       }
       stats.approxKL = epochKL / Math.max(1, nbE);
       if (!critOnly && stats.approxKL > targetKL) stats.stopped = true;   // 근사 KL 초과 시 조기 종료
       stats.epochs = e + 1;
     }
     // 로그 표준편차 하한 (탐색 소멸 방지)
+    this._hook('before', 'logstd_clamp');
     tf.tidy(() => this.logStd.assign(tf.maximum(this.logStd, -2.5)));
+    this._hook('after', 'logstd_clamp', {});
     this.sync();
     for (const k of ['pg', 'vf', 'kl']) stats[k] /= Math.max(1, stats.nb);
+    // 계측용 평균 기울기 노름 (반환 필드 추가만, 학습 계산에는 쓰지 않음)
+    stats.gradNormCritic = (stats.gradNormCritic || 0) / Math.max(1, stats.nb); stats.gradNormActor = stats.nbA ? stats.gradNormActor / stats.nbA : null;
     return stats;
   }
 
@@ -179,7 +193,8 @@ export class ActorCritic {
   //  mode 'mse': 교사 행동 평균에 대한 MSE (경험 재생: 저장된 교사 성공 주행)
   //  mode 'kl' : KL(교사 ‖ 학생) — 대각 가우시안, 평균과 표준편차 모두 (정책 증류)
   //  obs: B×O 정규화 관측, muT: B×A 교사 평균, logStdT: 교사 log σ (길이 A)
-  auxStep(obs, muT, { mode = 'mse', logStdT = null, coef = 1, lr = 3e-4 } = {}) {
+  // tag: 계측용 경로 이름(예: 'fail_normal', 'self', 'replay', 'distill', 'risk'). 계산에는 영향 없음
+  auxStep(obs, muT, { mode = 'mse', logStdT = null, coef = 1, lr = 3e-4, tag = mode } = {}) {
     if (!this.optAux) this.optAux = tf.train.adam(lr);
     const B = muT.length / this.actN;
     return tf.tidy(() => {
@@ -192,8 +207,11 @@ export class ActorCritic {
         const kl = tf.sum(tf.sub(tf.add(tf.sub(this.logStd, lsT), tf.div(tf.add(vT, tf.square(tf.sub(M, mu))), tf.mul(2, vS))), 0.5), 1);
         return tf.mul(coef, tf.mean(kl));
       }, vars);
-      applyClipped(this.optAux, grads, 0.5);
-      return value.dataSync()[0];
+      this._hook('before', 'aux:' + tag);
+      const gn = applyClipped(this.optAux, grads, 0.5), lv = value.dataSync()[0];
+      this._hook('after', 'aux:' + tag, { gradNorm: gn, loss: lv, n: B, mode });
+      this.lastAux = { tag, loss: lv, gradNorm: gn, n: B };
+      return lv;
     });
   }
   afterAux() { this.sync(); }

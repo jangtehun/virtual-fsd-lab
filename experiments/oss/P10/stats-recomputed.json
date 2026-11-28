@@ -1,0 +1,1408 @@
+{
+ "source": "experiments/oss/P9-final/stats-cache.json",
+ "score": "completion (0/1 per road, eval seeds 900000..900049)",
+ "levels": [
+  2,
+  3,
+  5
+ ],
+ "seedRanges": [
+  {
+   "a": "train",
+   "b": "val",
+   "overlapSeeds": 20
+  },
+  {
+   "a": "train",
+   "b": "monitor",
+   "overlapSeeds": 0
+  },
+  {
+   "a": "train",
+   "b": "eval",
+   "overlapSeeds": 0
+  },
+  {
+   "a": "val",
+   "b": "monitor",
+   "overlapSeeds": 0
+  },
+  {
+   "a": "val",
+   "b": "eval",
+   "overlapSeeds": 0
+  },
+  {
+   "a": "monitor",
+   "b": "eval",
+   "overlapSeeds": 0
+  }
+ ],
+ "groups": {
+  "champion": {
+   "nSeeds": 1,
+   "files": [
+    "public/models/ppo-champion.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.92,
+     "3": 0,
+     "5": 0.04
+    },
+    "overall": 0.32,
+    "meanOverLevels": 0.32
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.32,
+     "ci": [
+      0.2866666666666667,
+      0.3466666666666667
+     ]
+    },
+    "L2": {
+     "point": 0.92,
+     "ci": [
+      0.84,
+      0.98
+     ]
+    },
+    "L3": {
+     "point": 0,
+     "ci": [
+      0,
+      0
+     ]
+    },
+    "L5": {
+     "point": 0.04,
+     "ci": [
+      0,
+      0.1
+     ]
+    }
+   },
+   "runCorrelation": null,
+   "p9Method": null
+  },
+  "l3cand": {
+   "nSeeds": 1,
+   "files": [
+    "public/models/ppo-l3-candidate.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.92,
+     "3": 0.22,
+     "5": 0.2
+    },
+    "overall": 0.4466666666666667,
+    "meanOverLevels": 0.4466666666666667
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.4466666666666667,
+     "ci": [
+      0.3866666666666667,
+      0.5066666666666667
+     ]
+    },
+    "L2": {
+     "point": 0.92,
+     "ci": [
+      0.84,
+      0.98
+     ]
+    },
+    "L3": {
+     "point": 0.22,
+     "ci": [
+      0.12,
+      0.34
+     ]
+    },
+    "L5": {
+     "point": 0.2,
+     "ci": [
+      0.1,
+      0.32
+     ]
+    }
+   },
+   "runCorrelation": null,
+   "p9Method": {
+    "runs": 5,
+    "iqm": {
+     "point": 0.38888888888888895,
+     "lo": 0.3222222222222222,
+     "hi": 0.4555555555555555
+    }
+   }
+  },
+  "h256": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/h256/seed1/ppo.json",
+    "experiments/h256/seed2/ppo.json",
+    "experiments/h256/seed3/ppo.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.8266666666666667,
+     "3": 0.12666666666666668,
+     "5": 0.18000000000000002
+    },
+    "overall": 0.3,
+    "meanOverLevels": 0.37777777777777777
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.3,
+     "ci": [
+      0.22000000000000003,
+      0.4
+     ]
+    },
+    "L2": {
+     "point": 0.8266666666666667,
+     "ci": [
+      0.6866666666666666,
+      0.9535000000000006
+     ]
+    },
+    "L3": {
+     "point": 0.12666666666666668,
+     "ci": [
+      0.04666666666666667,
+      0.2333333333333333
+     ]
+    },
+    "L5": {
+     "point": 0.18000000000000002,
+     "ci": [
+      0.08,
+      0.32
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.021102600968737215,
+    "nullMean": 0.0033790746465186027,
+    "nullP95": 0.09039919901877173,
+    "pValue": 0.3521594684385382
+   },
+   "p9Method": null
+  },
+  "h256_ppo0": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/h256/seed1/control-ppo0.json",
+    "experiments/h256/seed2/control-ppo0.json",
+    "experiments/h256/seed3/control-ppo0.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.6866666666666666,
+     "3": 0.10666666666666667,
+     "5": 0.08666666666666667
+    },
+    "overall": 0.22000000000000003,
+    "meanOverLevels": 0.29333333333333333
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.22000000000000003,
+     "ci": [
+      0.16799999999999998,
+      0.284
+     ]
+    },
+    "L2": {
+     "point": 0.6866666666666666,
+     "ci": [
+      0.54,
+      0.8266666666666667
+     ]
+    },
+    "L3": {
+     "point": 0.10666666666666667,
+     "ci": [
+      0.03333333333333333,
+      0.20000000000000004
+     ]
+    },
+    "L5": {
+     "point": 0.08666666666666667,
+     "ci": [
+      0.02,
+      0.16
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.08799973304394496,
+    "nullMean": -0.0029292852164971854,
+    "nullP95": 0.07494141645808479,
+    "pValue": 0.029900332225913623
+   },
+   "p9Method": null
+  },
+  "B": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P5/B-seed1/model.json",
+    "experiments/oss/P5/B-seed2/model.json",
+    "experiments/oss/P5/B-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.7999999999999999,
+     "3": 0.07333333333333333,
+     "5": 0.04666666666666667
+    },
+    "overall": 0.192,
+    "meanOverLevels": 0.30666666666666664
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.192,
+     "ci": [
+      0.16,
+      0.256
+     ]
+    },
+    "L2": {
+     "point": 0.7999999999999999,
+     "ci": [
+      0.64,
+      0.94
+     ]
+    },
+    "L3": {
+     "point": 0.07333333333333333,
+     "ci": [
+      0.02,
+      0.15333333333333335
+     ]
+    },
+    "L5": {
+     "point": 0.04666666666666667,
+     "ci": [
+      0,
+      0.11333333333333333
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.1669825760660001,
+    "nullMean": 0.0032788402262514506,
+    "nullP95": 0.08050653631295111,
+    "pValue": 0.013289036544850499
+   },
+   "p9Method": null
+  },
+  "C": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P5/C-seed1/model.json",
+    "experiments/oss/P5/C-seed2/model.json",
+    "experiments/oss/P5/C-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.9333333333333332,
+     "3": 0.09333333333333334,
+     "5": 0.09333333333333334
+    },
+    "overall": 0.264,
+    "meanOverLevels": 0.3733333333333333
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.264,
+     "ci": [
+      0.22000000000000003,
+      0.328
+     ]
+    },
+    "L2": {
+     "point": 0.9333333333333332,
+     "ci": [
+      0.84,
+      1
+     ]
+    },
+    "L3": {
+     "point": 0.09333333333333334,
+     "ci": [
+      0.03333333333333333,
+      0.17333333333333334
+     ]
+    },
+    "L5": {
+     "point": 0.09333333333333334,
+     "ci": [
+      0.02,
+      0.18000000000000002
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.1668794573551894,
+    "nullMean": -0.0001977638991274641,
+    "nullP95": 0.09035189594445255,
+    "pValue": 0.009966777408637873
+   },
+   "p9Method": null
+  },
+  "D": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P5/D-seed1/model.json",
+    "experiments/oss/P5/D-seed2/model.json",
+    "experiments/oss/P5/D-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.9266666666666667,
+     "3": 0.03333333333333333,
+     "5": 0.02666666666666667
+    },
+    "overall": 0.21200000000000002,
+    "meanOverLevels": 0.3288888888888889
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.21200000000000002,
+     "ci": [
+      0.172,
+      0.27199999999999996
+     ]
+    },
+    "L2": {
+     "point": 0.9266666666666667,
+     "ci": [
+      0.84,
+      0.9866666666666667
+     ]
+    },
+    "L3": {
+     "point": 0.03333333333333333,
+     "ci": [
+      0,
+      0.10016666666666729
+     ]
+    },
+    "L5": {
+     "point": 0.02666666666666667,
+     "ci": [
+      0,
+      0.08
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.16764059637820666,
+    "nullMean": -0.003707487868086994,
+    "nullP95": 0.12299704243255277,
+    "pValue": 0.029900332225913623
+   },
+   "p9Method": null
+  },
+  "E": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P5/E-seed1/model.json",
+    "experiments/oss/P5/E-seed2/model.json",
+    "experiments/oss/P5/E-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.9466666666666667,
+     "3": 0.04666666666666667,
+     "5": 0.04
+    },
+    "overall": 0.22000000000000003,
+    "meanOverLevels": 0.3444444444444444
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.22000000000000003,
+     "ci": [
+      0.196,
+      0.264
+     ]
+    },
+    "L2": {
+     "point": 0.9466666666666667,
+     "ci": [
+      0.88,
+      1
+     ]
+    },
+    "L3": {
+     "point": 0.04666666666666667,
+     "ci": [
+      0.006666666666666667,
+      0.09999999999999999
+     ]
+    },
+    "L5": {
+     "point": 0.04,
+     "ci": [
+      0,
+      0.08666666666666667
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.1830386941750296,
+    "nullMean": -0.002165992836328584,
+    "nullP95": 0.0934870671193787,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": null
+  },
+  "F": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P6/F-seed1/model.json",
+    "experiments/oss/P6/F-seed2/model.json",
+    "experiments/oss/P6/F-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.9,
+     "3": 0.18666666666666668,
+     "5": 0.20000000000000004
+    },
+    "overall": 0.356,
+    "meanOverLevels": 0.4288888888888888
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.356,
+     "ci": [
+      0.252,
+      0.492
+     ]
+    },
+    "L2": {
+     "point": 0.9,
+     "ci": [
+      0.7866666666666666,
+      0.98
+     ]
+    },
+    "L3": {
+     "point": 0.18666666666666668,
+     "ci": [
+      0.07333333333333333,
+      0.32666666666666666
+     ]
+    },
+    "L5": {
+     "point": 0.20000000000000004,
+     "ci": [
+      0.08,
+      0.35333333333333333
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.17471750969871636,
+    "nullMean": 0.0034272788591272435,
+    "nullP95": 0.08381602764876829,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": null
+  },
+  "G": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P6/G-seed1/model.json",
+    "experiments/oss/P6/G-seed2/model.json",
+    "experiments/oss/P6/G-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.8466666666666667,
+     "3": 0.14,
+     "5": 0.11333333333333333
+    },
+    "overall": 0.27599999999999997,
+    "meanOverLevels": 0.3666666666666667
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.27599999999999997,
+     "ci": [
+      0.21600000000000003,
+      0.36
+     ]
+    },
+    "L2": {
+     "point": 0.8466666666666667,
+     "ci": [
+      0.7200000000000001,
+      0.9466666666666667
+     ]
+    },
+    "L3": {
+     "point": 0.14,
+     "ci": [
+      0.04666666666666667,
+      0.25333333333333335
+     ]
+    },
+    "L5": {
+     "point": 0.11333333333333333,
+     "ci": [
+      0.04666666666666667,
+      0.20000000000000004
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.18381169180411489,
+    "nullMean": 0.0009291825976411803,
+    "nullP95": 0.08104433743302167,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": null
+  },
+  "H": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P6/H-seed1/model.json",
+    "experiments/oss/P6/H-seed2/model.json",
+    "experiments/oss/P6/H-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.9133333333333334,
+     "3": 0.12,
+     "5": 0.12666666666666668
+    },
+    "overall": 0.292,
+    "meanOverLevels": 0.38666666666666666
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.292,
+     "ci": [
+      0.236,
+      0.376
+     ]
+    },
+    "L2": {
+     "point": 0.9133333333333334,
+     "ci": [
+      0.8333333333333334,
+      0.9733333333333333
+     ]
+    },
+    "L3": {
+     "point": 0.12,
+     "ci": [
+      0.04666666666666667,
+      0.20666666666666667
+     ]
+    },
+    "L5": {
+     "point": 0.12666666666666668,
+     "ci": [
+      0.04,
+      0.24
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.11980833016218712,
+    "nullMean": 0.003718739751765297,
+    "nullP95": 0.0977797930501692,
+    "pValue": 0.023255813953488372
+   },
+   "p9Method": null
+  },
+  "S": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P6/S-seed1/model.json",
+    "experiments/oss/P6/S-seed2/model.json",
+    "experiments/oss/P6/S-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.8666666666666667,
+     "3": 0.12666666666666668,
+     "5": 0.18000000000000002
+    },
+    "overall": 0.312,
+    "meanOverLevels": 0.39111111111111113
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.312,
+     "ci": [
+      0.23199999999999998,
+      0.41600000000000004
+     ]
+    },
+    "L2": {
+     "point": 0.8666666666666667,
+     "ci": [
+      0.7600000000000001,
+      0.9533333333333333
+     ]
+    },
+    "L3": {
+     "point": 0.12666666666666668,
+     "ci": [
+      0.04,
+      0.24
+     ]
+    },
+    "L5": {
+     "point": 0.18000000000000002,
+     "ci": [
+      0.08,
+      0.3
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.14814062752932144,
+    "nullMean": 0.0003693956884087297,
+    "nullP95": 0.08944472472870402,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": null
+  },
+  "K": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P9/K-seed1/model.json",
+    "experiments/oss/P9/K-seed2/model.json",
+    "experiments/oss/P9/K-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.7799999999999999,
+     "3": 0.13333333333333333,
+     "5": 0.04666666666666667
+    },
+    "overall": 0.23200000000000004,
+    "meanOverLevels": 0.31999999999999995
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.23200000000000004,
+     "ci": [
+      0.17200000000000001,
+      0.312
+     ]
+    },
+    "L2": {
+     "point": 0.7799999999999999,
+     "ci": [
+      0.64,
+      0.9
+     ]
+    },
+    "L3": {
+     "point": 0.13333333333333333,
+     "ci": [
+      0.05333333333333334,
+      0.22666666666666666
+     ]
+    },
+    "L5": {
+     "point": 0.04666666666666667,
+     "ci": [
+      0,
+      0.10666666666666669
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.10732153858009809,
+    "nullMean": -0.0036231216230991443,
+    "nullP95": 0.07788039211888387,
+    "pValue": 0.013289036544850499
+   },
+   "p9Method": null
+  },
+  "K0": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P9/K0/K-seed1/model.json",
+    "experiments/oss/P9/K0/K-seed2/model.json",
+    "experiments/oss/P9/K0/K-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.9333333333333332,
+     "3": 0.20666666666666667,
+     "5": 0.19999999999999998
+    },
+    "overall": 0.356,
+    "meanOverLevels": 0.4466666666666666
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.356,
+     "ci": [
+      0.304,
+      0.43600000000000005
+     ]
+    },
+    "L2": {
+     "point": 0.9333333333333332,
+     "ci": [
+      0.86,
+      0.9933333333333333
+     ]
+    },
+    "L3": {
+     "point": 0.20666666666666667,
+     "ci": [
+      0.11333333333333333,
+      0.32
+     ]
+    },
+    "L5": {
+     "point": 0.19999999999999998,
+     "ci": [
+      0.10666666666666667,
+      0.30000000000000004
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.5240684148461691,
+    "nullMean": -0.0025682598525633917,
+    "nullP95": 0.0723094120846898,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": null
+  },
+  "L": {
+   "nSeeds": 3,
+   "files": [
+    "experiments/oss/P9/L-seed1/model.json",
+    "experiments/oss/P9/L-seed2/model.json",
+    "experiments/oss/P9/L-seed3/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.8933333333333334,
+     "3": 0.30666666666666664,
+     "5": 0.26666666666666666
+    },
+    "overall": 0.43200000000000005,
+    "meanOverLevels": 0.48888888888888893
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.43200000000000005,
+     "ci": [
+      0.33599999999999997,
+      0.552
+     ]
+    },
+    "L2": {
+     "point": 0.8933333333333334,
+     "ci": [
+      0.8133333333333334,
+      0.96
+     ]
+    },
+    "L3": {
+     "point": 0.30666666666666664,
+     "ci": [
+      0.16666666666666666,
+      0.47333333333333333
+     ]
+    },
+    "L5": {
+     "point": 0.26666666666666666,
+     "ci": [
+      0.15333333333333335,
+      0.39999999999999997
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.32866193655618825,
+    "nullMean": 0.0051427753212971135,
+    "nullP95": 0.10258119196594583,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": null
+  },
+  "M": {
+   "nSeeds": 6,
+   "files": [
+    "experiments/oss/P9-verify/M-seed4/model.json",
+    "experiments/oss/P9-verify/M-seed5/model.json",
+    "experiments/oss/P9-verify/M-seed6/model.json",
+    "experiments/oss/P9-verify/M-seed7/model.json",
+    "experiments/oss/P9-verify/M-seed8/model.json",
+    "experiments/oss/P9-verify/M-seed9/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.91,
+     "3": 0.24,
+     "5": 0.255
+    },
+    "overall": 0.396,
+    "meanOverLevels": 0.47222222222222215
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.396,
+     "ci": [
+      0.348,
+      0.46799999999999997
+     ]
+    },
+    "L2": {
+     "point": 0.91,
+     "ci": [
+      0.84,
+      0.97
+     ]
+    },
+    "L3": {
+     "point": 0.24,
+     "ci": [
+      0.15000000000000002,
+      0.34
+     ]
+    },
+    "L5": {
+     "point": 0.255,
+     "ci": [
+      0.175,
+      0.36
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.2838412403675757,
+    "nullMean": 0.0011876976272685129,
+    "nullP95": 0.035716149115338894,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": {
+    "runs": 30,
+    "iqm": {
+     "point": 0.40434782608695646,
+     "lo": 0.37391304347826093,
+     "hi": 0.4369565217391304
+    }
+   }
+  },
+  "N": {
+   "nSeeds": 6,
+   "files": [
+    "experiments/oss/P9-final/N-seed4/model.json",
+    "experiments/oss/P9-final/N-seed5/model.json",
+    "experiments/oss/P9-final/N-seed6/model.json",
+    "experiments/oss/P9-final/N-seed7/model.json",
+    "experiments/oss/P9-final/N-seed8/model.json",
+    "experiments/oss/P9-final/N-seed9/model.json"
+   ],
+   "iqm": {
+    "perLevel": {
+     "2": 0.87,
+     "3": 0.195,
+     "5": 0.19999999999999998
+    },
+    "overall": 0.366,
+    "meanOverLevels": 0.42333333333333334
+   },
+   "hierCI": {
+    "overall": {
+     "point": 0.366,
+     "ci": [
+      0.288,
+      0.44799999999999995
+     ]
+    },
+    "L2": {
+     "point": 0.87,
+     "ci": [
+      0.78,
+      0.95
+     ]
+    },
+    "L3": {
+     "point": 0.195,
+     "ci": [
+      0.09,
+      0.32499999999999996
+     ]
+    },
+    "L5": {
+     "point": 0.19999999999999998,
+     "ci": [
+      0.09,
+      0.315
+     ]
+    }
+   },
+   "runCorrelation": {
+    "meanPairCorr": 0.22163519715278213,
+    "nullMean": -0.0001977684322893719,
+    "nullP95": 0.0404251488100415,
+    "pValue": 0.0033222591362126247
+   },
+   "p9Method": {
+    "runs": 30,
+    "iqm": {
+     "point": 0.3630434782608695,
+     "lo": 0.32608695652173914,
+     "hi": 0.39782608695652166
+    }
+   }
+  }
+ },
+ "paired": {
+  "M-l3cand": {
+   "perLevel": {
+    "2": {
+     "meanDiff": -0.009999999999999993,
+     "roadCI": [
+      -0.07666666666666666,
+      0.05666666666666668
+     ],
+     "roadsAbetter": 4,
+     "roadsBbetter": 7,
+     "roadsTied": 39,
+     "signTestP": 0.5488281250000002
+    },
+    "3": {
+     "meanDiff": 0.01999999999999999,
+     "roadCI": [
+      -0.11000000000000001,
+      0.14999999999999997
+     ],
+     "roadsAbetter": 22,
+     "roadsBbetter": 11,
+     "roadsTied": 17,
+     "signTestP": 0.08014331245794962
+    },
+    "5": {
+     "meanDiff": 0.06666666666666664,
+     "roadCI": [
+      -0.06000000000000001,
+      0.18333333333333335
+     ],
+     "roadsAbetter": 31,
+     "roadsBbetter": 10,
+     "roadsTied": 9,
+     "signTestP": 0.001450491014111308
+    }
+   },
+   "overall": {
+    "meanDiff": 0.025555555555555543,
+    "roadCI": [
+     -0.041111111111111105,
+     0.08666666666666666
+    ],
+    "seedAndRoadCI": [
+     -0.048888888888888905,
+     0.09336111111111121
+    ],
+    "roadsAbetter": 57,
+    "roadsBbetter": 28,
+    "signTestP": 0.0021949089077806113,
+    "signTestValid": false,
+    "nA": 6,
+    "nB": 1
+   }
+  },
+  "N-l3cand": {
+   "perLevel": {
+    "2": {
+     "meanDiff": -0.04666666666666666,
+     "roadCI": [
+      -0.12000000000000002,
+      0.02
+     ],
+     "roadsAbetter": 4,
+     "roadsBbetter": 12,
+     "roadsTied": 34,
+     "signTestP": 0.07681274414062511
+    },
+    "3": {
+     "meanDiff": -0.020000000000000018,
+     "roadCI": [
+      -0.13666666666666666,
+      0.09
+     ],
+     "roadsAbetter": 20,
+     "roadsBbetter": 11,
+     "roadsTied": 19,
+     "signTestP": 0.14961278438568215
+    },
+    "5": {
+     "meanDiff": -0.003333333333333341,
+     "roadCI": [
+      -0.12000000000000002,
+      0.10666666666666663
+     ],
+     "roadsAbetter": 24,
+     "roadsBbetter": 10,
+     "roadsTied": 16,
+     "signTestP": 0.02430651010945456
+    }
+   },
+   "overall": {
+    "meanDiff": -0.02333333333333334,
+    "roadCI": [
+     -0.08444444444444445,
+     0.031111111111111107
+    ],
+    "seedAndRoadCI": [
+     -0.09888888888888887,
+     0.05333333333333332
+    ],
+    "roadsAbetter": 48,
+    "roadsBbetter": 33,
+    "signTestP": 0.11927366831176561,
+    "signTestValid": false,
+    "nA": 6,
+    "nB": 1
+   }
+  },
+  "M-N": {
+   "perLevel": {
+    "2": {
+     "meanDiff": 0.03666666666666667,
+     "roadCI": [
+      -0.0033333333333333327,
+      0.07666666666666667
+     ],
+     "roadsAbetter": 10,
+     "roadsBbetter": 4,
+     "roadsTied": 36,
+     "signTestP": 0.17956542968750017
+    },
+    "3": {
+     "meanDiff": 0.04000000000000001,
+     "roadCI": [
+      -0.02666666666666668,
+      0.11
+     ],
+     "roadsAbetter": 18,
+     "roadsBbetter": 12,
+     "roadsTied": 20,
+     "signTestP": 0.36159460805356747
+    },
+    "5": {
+     "meanDiff": 0.07000000000000002,
+     "roadCI": [
+      0.016666666666666666,
+      0.13
+     ],
+     "roadsAbetter": 25,
+     "roadsBbetter": 13,
+     "roadsTied": 12,
+     "signTestP": 0.07295138851623051
+    }
+   },
+   "overall": {
+    "meanDiff": 0.0488888888888889,
+    "roadCI": [
+     0.015555555555555559,
+     0.08222222222222221
+    ],
+    "seedAndRoadCI": [
+     -0.02,
+     0.11444444444444446
+    ],
+    "roadsAbetter": 53,
+    "roadsBbetter": 29,
+    "signTestP": 0.010637487878148125,
+    "signTestValid": true,
+    "nA": 6,
+    "nB": 6
+   }
+  },
+  "K-l3cand": {
+   "perLevel": {
+    "2": {
+     "meanDiff": -0.14,
+     "roadCI": [
+      -0.23999999999999996,
+      -0.046666666666666676
+     ],
+     "roadsAbetter": 4,
+     "roadsBbetter": 17,
+     "roadsTied": 29,
+     "signTestP": 0.007197380065917978
+    },
+    "3": {
+     "meanDiff": -0.08666666666666668,
+     "roadCI": [
+      -0.20683333333333276,
+      0.026666666666666675
+     ],
+     "roadsAbetter": 12,
+     "roadsBbetter": 10,
+     "roadsTied": 28,
+     "signTestP": 0.8318119049072257
+    },
+    "5": {
+     "meanDiff": -0.15333333333333335,
+     "roadCI": [
+      -0.28,
+      -0.03333333333333333
+     ],
+     "roadsAbetter": 7,
+     "roadsBbetter": 10,
+     "roadsTied": 33,
+     "signTestP": 0.6290588378906254
+    }
+   },
+   "overall": {
+    "meanDiff": -0.12666666666666668,
+    "roadCI": [
+     -0.19111111111111115,
+     -0.060000000000000005
+    ],
+    "seedAndRoadCI": [
+     -0.21333333333333335,
+     -0.04
+    ],
+    "roadsAbetter": 23,
+    "roadsBbetter": 37,
+    "signTestP": 0.09246098107292394,
+    "signTestValid": false,
+    "nA": 3,
+    "nB": 1
+   }
+  },
+  "L-l3cand": {
+   "perLevel": {
+    "2": {
+     "meanDiff": -0.02666666666666667,
+     "roadCI": [
+      -0.1,
+      0.03333333333333333
+     ],
+     "roadsAbetter": 3,
+     "roadsBbetter": 6,
+     "roadsTied": 41,
+     "signTestP": 0.5078125000000007
+    },
+    "3": {
+     "meanDiff": 0.08666666666666664,
+     "roadCI": [
+      -0.05333333333333337,
+      0.23333333333333325
+     ],
+     "roadsAbetter": 20,
+     "roadsBbetter": 10,
+     "roadsTied": 20,
+     "signTestP": 0.09873714670538941
+    },
+    "5": {
+     "meanDiff": 0.06666666666666665,
+     "roadCI": [
+      -0.08666666666666666,
+      0.21333333333333332
+     ],
+     "roadsAbetter": 21,
+     "roadsBbetter": 9,
+     "roadsTied": 20,
+     "signTestP": 0.0427739452570679
+    }
+   },
+   "overall": {
+    "meanDiff": 0.04222222222222221,
+    "roadCI": [
+     -0.028888888888888905,
+     0.11333333333333333
+    ],
+    "seedAndRoadCI": [
+     -0.04666666666666667,
+     0.14
+    ],
+    "roadsAbetter": 44,
+    "roadsBbetter": 25,
+    "signTestP": 0.029493493531317215,
+    "signTestValid": false,
+    "nA": 3,
+    "nB": 1
+   }
+  },
+  "M-L": {
+   "perLevel": {
+    "2": {
+     "meanDiff": 0.01666666666666667,
+     "roadCI": [
+      -0.02666666666666667,
+      0.06000000000000001
+     ],
+     "roadsAbetter": 8,
+     "roadsBbetter": 4,
+     "roadsTied": 38,
+     "signTestP": 0.3876953125000009
+    },
+    "3": {
+     "meanDiff": -0.06666666666666665,
+     "roadCI": [
+      -0.12666666666666665,
+      -0.006666666666666661
+     ],
+     "roadsAbetter": 14,
+     "roadsBbetter": 20,
+     "roadsTied": 16,
+     "signTestP": 0.3915283051319479
+    },
+    "5": {
+     "meanDiff": 5.551115123125783e-19,
+     "roadCI": [
+      -0.07333333333333333,
+      0.07666666666666665
+     ],
+     "roadsAbetter": 20,
+     "roadsBbetter": 18,
+     "roadsTied": 12,
+     "signTestP": 0.8714146793645409
+    }
+   },
+   "overall": {
+    "meanDiff": -0.01666666666666666,
+    "roadCI": [
+     -0.05222222222222222,
+     0.01888888888888889
+    ],
+    "seedAndRoadCI": [
+     -0.09888888888888887,
+     0.056694444444444554
+    ],
+    "roadsAbetter": 42,
+    "roadsBbetter": 42,
+    "signTestP": 1,
+    "signTestValid": false,
+    "nA": 6,
+    "nB": 3
+   }
+  },
+  "H-l3cand": {
+   "perLevel": {
+    "2": {
+     "meanDiff": -0.006666666666666685,
+     "roadCI": [
+      -0.0866666666666667,
+      0.07333333333333332
+     ],
+     "roadsAbetter": 4,
+     "roadsBbetter": 6,
+     "roadsTied": 40,
+     "signTestP": 0.7539062500000018
+    },
+    "3": {
+     "meanDiff": -0.10000000000000002,
+     "roadCI": [
+      -0.22,
+      0.013333333333333322
+     ],
+     "roadsAbetter": 10,
+     "roadsBbetter": 10,
+     "roadsTied": 30,
+     "signTestP": 1
+    },
+    "5": {
+     "meanDiff": -0.07333333333333333,
+     "roadCI": [
+      -0.19333333333333336,
+      0.03999999999999997
+     ],
+     "roadsAbetter": 13,
+     "roadsBbetter": 10,
+     "roadsTied": 27,
+     "signTestP": 0.6776394844055187
+    }
+   },
+   "overall": {
+    "meanDiff": -0.06000000000000002,
+    "roadCI": [
+     -0.12222222222222223,
+     0.00222222222222221
+    ],
+    "seedAndRoadCI": [
+     -0.13333333333333333,
+     0.013333333333333322
+    ],
+    "roadsAbetter": 27,
+    "roadsBbetter": 26,
+    "signTestP": 1,
+    "signTestValid": false,
+    "nA": 3,
+    "nB": 1
+   }
+  },
+  "l3cand-champion": {
+   "perLevel": {
+    "2": {
+     "meanDiff": 0,
+     "roadCI": [
+      -0.06,
+      0.06
+     ],
+     "roadsAbetter": 1,
+     "roadsBbetter": 1,
+     "roadsTied": 48,
+     "signTestP": 1
+    },
+    "3": {
+     "meanDiff": 0.22,
+     "roadCI": [
+      0.12,
+      0.34
+     ],
+     "roadsAbetter": 11,
+     "roadsBbetter": 0,
+     "roadsTied": 39,
+     "signTestP": 0.0009765624999999999
+    },
+    "5": {
+     "meanDiff": 0.16,
+     "roadCI": [
+      0.04,
+      0.28
+     ],
+     "roadsAbetter": 9,
+     "roadsBbetter": 1,
+     "roadsTied": 40,
+     "signTestP": 0.02148437500000002
+    }
+   },
+   "overall": {
+    "meanDiff": 0.12666666666666668,
+    "roadCI": [
+     0.07316666666666728,
+     0.18666666666666668
+    ],
+    "seedAndRoadCI": [
+     0.07316666666666728,
+     0.18666666666666668
+    ],
+    "roadsAbetter": 21,
+    "roadsBbetter": 2,
+    "signTestP": 0.00006604194641113291,
+    "signTestValid": true,
+    "nA": 1,
+    "nB": 1
+   }
+  }
+ }
+}
