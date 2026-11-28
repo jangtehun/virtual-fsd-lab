@@ -33,7 +33,7 @@ export function summarize(eps, level) {
     meanDist: eps.reduce((a, e) => a + e.dist, 0) / n, worstDist: Math.min(...eps.map((e) => e.dist)),
     laneErrCm: lanes.length ? (lanes.reduce((a, b) => a + b, 0) / lanes.length) * 100 : null,
     arrivalRate: city ? eps.filter((e) => e.arrivals > 0).length / n : null, arrivals: city ? eps.reduce((a, e) => a + e.arrivals, 0) : null,
-    reasons,
+    reasons, outcomes: eps.map((e) => (e.reason ? 0 : 1)),
   };
 }
 
