@@ -1,0 +1,2402 @@
+{
+ "def": {
+  "COMF": 3.5,
+  "SAFE": 5,
+  "MAXB": 7,
+  "MAXA": 3,
+  "VMAX": 15,
+  "IDM_AMAX": 2,
+  "note": "후보 규칙은 평가 전용. 기존 전문가 함수·레이블은 수정하지 않음"
+ },
+ "grid": {
+  "3": {
+   "cells": 12773,
+   "disagree": 4,
+   "disagreeByDir": {
+    "go→stop": 4
+   },
+   "expertCats": {
+    "c1_safeStopButGo": 645
+   },
+   "candidateCats": {
+    "c1_safeStopButGo": 641
+   },
+   "disagreeExpertCats": {
+    "c1_safeStopButGo": 4
+   }
+  },
+  "1.5": {
+   "cells": 12773,
+   "disagree": 350,
+   "disagreeByDir": {
+    "go→stop_firm": 346,
+    "go→stop": 4
+   },
+   "expertCats": {
+    "c1_safeStopButGo": 645,
+    "c5_harsh": 192,
+    "c3_goButCannotPassMaxA": 180
+   },
+   "candidateCats": {
+    "c1_safeStopButGo": 295
+   },
+   "disagreeExpertCats": {
+    "c1_safeStopButGo": 350,
+    "c5_harsh": 192,
+    "c3_goButCannotPassMaxA": 180
+   }
+  }
+ },
+ "sets": {
+  "L3L5_yellow1.5": {
+   "approaches": 913,
+   "byModel": {
+    "expert": 88,
+    "cand": 63,
+    "M": 390,
+    "N": 372
+   },
+   "yellowLen": {
+    "1.5": 913
+   },
+   "expertRule": {
+    "go": 399,
+    "stop": 514
+   },
+   "candRule": {
+    "go": 350,
+    "stop": 514,
+    "stop_firm": 49
+   },
+   "disagree": 49,
+   "disagreeByDir": {
+    "go→stop_firm": 49
+   },
+   "expertRuleCats": {
+    "c1_safeStopButGo": 104,
+    "c5_harsh": 18,
+    "c3_goButCannotPassMaxA": 3
+   },
+   "candRuleCats": {
+    "c1_safeStopButGo": 55
+   },
+   "disagreeExpertCats": {
+    "c1_safeStopButGo": 49,
+    "c5_harsh": 18,
+    "c3_goButCannotPassMaxA": 3
+   },
+   "disagreeNoCat": 0,
+   "cfDisagree": {
+    "n": 49,
+    "expert": {
+     "crossRed": 39,
+     "cross_yellow": 3,
+     "stopped": 7
+    },
+    "candidate": {
+     "stopped": 48,
+     "end_departure": 1
+    },
+    "candMaxDecelMedian": 7.419
+   },
+   "cfAgreeSample": {
+    "n": 84,
+    "expert": {
+     "cross_yellow": 42,
+     "stopped": 34,
+     "end_trunc": 2,
+     "end_departure": 5,
+     "crossRed": 1
+    },
+    "candidate": {
+     "cross_yellow": 42,
+     "stopped": 30,
+     "end_trunc": 4,
+     "end_departure": 5,
+     "crossRed": 1,
+     "timeout": 2
+    }
+   },
+   "cases": [
+    {
+     "model": "cand",
+     "item": 3,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.087,
+     "d": 17.531,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.781,
+      "req": 3.505,
+      "tConst": 1.784,
+      "tMaxA": 1.489,
+      "needA": 2.895,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.594,
+       "maxAcc": 0.466,
+       "vCross": 10.992
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.413,
+       "maxDecel": 7.596,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "cand",
+     "item": 5,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 11.916,
+     "d": 18.026,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 20.276,
+      "req": 3.939,
+      "tConst": 1.702,
+      "tMaxA": 1.457,
+      "needA": 2.473,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.013,
+       "maxAcc": 0.223,
+       "vCross": 11.204
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.386,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "cand",
+     "item": 5,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.166,
+     "d": 17.454,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.704,
+      "req": 3.571,
+      "tConst": 1.765,
+      "tMaxA": 1.477,
+      "needA": 2.72,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.594,
+       "maxAcc": 0.449,
+       "vCross": 11.014
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.418,
+       "maxDecel": 7.598,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M4",
+     "item": 3,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.599,
+     "d": 13.76,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.01,
+      "req": 4.082,
+      "tConst": 1.511,
+      "tMaxA": 1.279,
+      "needA": 0.12,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "cross_yellow",
+       "maxDecel": 0,
+       "maxAcc": 0.633,
+       "vCross": 11.218
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.416,
+       "maxDecel": 7.446,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M4",
+     "item": 3,
+     "seed": 900019,
+     "step": 152,
+     "inter": 1,
+     "v": 11.11,
+     "d": 17.3,
+     "yRem": 1.46,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.55,
+      "req": 3.567,
+      "tConst": 1.76,
+      "tMaxA": 1.471,
+      "needA": 3.124,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": false
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c3_goButCannotPassMaxA",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 6.522,
+       "maxAcc": 0,
+       "vCross": 5.84
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.364,
+       "maxDecel": 6.52,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M4",
+     "item": 5,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.599,
+     "d": 13.76,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.01,
+      "req": 4.082,
+      "tConst": 1.511,
+      "tMaxA": 1.279,
+      "needA": 0.12,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "cross_yellow",
+       "maxDecel": 0,
+       "maxAcc": 0.633,
+       "vCross": 11.218
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.416,
+       "maxDecel": 7.446,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M5",
+     "item": 3,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 10.987,
+     "d": 16.122,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.372,
+      "req": 3.744,
+      "tConst": 1.672,
+      "tMaxA": 1.404,
+      "needA": 1.984,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.336,
+       "vCross": 11.338
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.394,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M5",
+     "item": 3,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 11.385,
+     "d": 17.236,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.486,
+      "req": 3.76,
+      "tConst": 1.712,
+      "tMaxA": 1.444,
+      "needA": 2.179,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.408,
+       "maxDecel": 7.419,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.408,
+       "maxDecel": 7.419,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M5",
+     "item": 5,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 10.984,
+     "d": 16.285,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.535,
+      "req": 3.705,
+      "tConst": 1.687,
+      "tMaxA": 1.415,
+      "needA": 1.865,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.41,
+       "maxDecel": 7.419,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.411,
+       "maxDecel": 7.419,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M5",
+     "item": 5,
+     "seed": 900039,
+     "step": 34,
+     "inter": 1,
+     "v": 9.862,
+     "d": 13.728,
+     "yRem": 1.475,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 15.978,
+      "req": 3.542,
+      "tConst": 1.62,
+      "tMaxA": 1.345,
+      "needA": 1.313,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.909,
+       "vCross": 10.855
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.389,
+       "maxDecel": 6.957,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M5",
+     "item": 5,
+     "seed": 900042,
+     "step": 478,
+     "inter": 1,
+     "v": 11.559,
+     "d": 17.131,
+     "yRem": 1.45,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.381,
+      "req": 3.899,
+      "tConst": 1.677,
+      "tMaxA": 1.424,
+      "needA": 2.493,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.038,
+       "maxAcc": 0,
+       "vCross": 10.097
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.38,
+       "maxDecel": 7.04,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M6",
+     "item": 5,
+     "seed": 900039,
+     "step": 34,
+     "inter": 1,
+     "v": 10.077,
+     "d": 13.782,
+     "yRem": 1.475,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.032,
+      "req": 3.684,
+      "tConst": 1.591,
+      "tMaxA": 1.328,
+      "needA": 1.07,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.812,
+       "vCross": 10.95
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.381,
+       "maxDecel": 6.957,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M7",
+     "item": 3,
+     "seed": 900011,
+     "step": 741,
+     "inter": 0,
+     "v": 10.507,
+     "d": 14.975,
+     "yRem": 1.468,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 17.225,
+      "req": 3.686,
+      "tConst": 1.639,
+      "tMaxA": 1.371,
+      "needA": 1.667,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.675,
+       "vCross": 11.208
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.405,
+       "maxDecel": 7.38,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M7",
+     "item": 5,
+     "seed": 900021,
+     "step": 179,
+     "inter": 2,
+     "v": 8.669,
+     "d": 10.453,
+     "yRem": 1.45,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 12.703,
+      "req": 3.595,
+      "tConst": 1.465,
+      "tMaxA": 1.211,
+      "needA": 0.126,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 3.639,
+       "maxAcc": 0.439,
+       "vCross": 6.443
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.426,
+       "maxDecel": 7.62,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M7",
+     "item": 5,
+     "seed": 900029,
+     "step": 611,
+     "inter": 3,
+     "v": 11.897,
+     "d": 16.498,
+     "yRem": 1.454,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.748,
+      "req": 4.29,
+      "tConst": 1.576,
+      "tMaxA": 1.357,
+      "needA": 1.365,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.12,
+       "maxAcc": 0,
+       "vCross": 9.495
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.377,
+       "maxDecel": 7.125,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M7",
+     "item": 5,
+     "seed": 900036,
+     "step": 50,
+     "inter": 0,
+     "v": 9.088,
+     "d": 11.775,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 14.025,
+      "req": 3.507,
+      "tConst": 1.543,
+      "tMaxA": 1.275,
+      "needA": 0.37,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "cross_yellow",
+       "maxDecel": 0,
+       "maxAcc": 1.211,
+       "vCross": 10.444
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.383,
+       "maxDecel": 6.964,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M8",
+     "item": 3,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.271,
+     "d": 14.531,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.781,
+      "req": 3.63,
+      "tConst": 1.634,
+      "tMaxA": 1.363,
+      "needA": 1.246,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.815,
+       "vCross": 11.12
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.407,
+       "maxDecel": 7.438,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M8",
+     "item": 5,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.271,
+     "d": 14.531,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.781,
+      "req": 3.63,
+      "tConst": 1.634,
+      "tMaxA": 1.363,
+      "needA": 1.246,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.815,
+       "vCross": 11.12
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.407,
+       "maxDecel": 7.438,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M8",
+     "item": 5,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 11.008,
+     "d": 16.379,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.629,
+      "req": 3.699,
+      "tConst": 1.692,
+      "tMaxA": 1.419,
+      "needA": 1.917,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.413,
+       "maxDecel": 7.419,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.415,
+       "maxDecel": 7.419,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M9",
+     "item": 3,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.448,
+     "d": 14.909,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 17.159,
+      "req": 3.661,
+      "tConst": 1.642,
+      "tMaxA": 1.372,
+      "needA": 1.346,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.719,
+       "vCross": 11.196
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.413,
+       "maxDecel": 7.438,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M9",
+     "item": 3,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 11.323,
+     "d": 16.735,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.985,
+      "req": 3.831,
+      "tConst": 1.677,
+      "tMaxA": 1.416,
+      "needA": 2.091,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.122,
+       "vCross": 11.447
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.386,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M9",
+     "item": 3,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 11.722,
+     "d": 17.636,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.886,
+      "req": 3.896,
+      "tConst": 1.696,
+      "tMaxA": 1.445,
+      "needA": 2.085,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.416,
+       "maxDecel": 7.42,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.416,
+       "maxDecel": 7.42,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M9",
+     "item": 5,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.448,
+     "d": 14.908,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 17.158,
+      "req": 3.661,
+      "tConst": 1.642,
+      "tMaxA": 1.372,
+      "needA": 1.346,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.719,
+       "vCross": 11.196
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.413,
+       "maxDecel": 7.438,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M9",
+     "item": 5,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 12.358,
+     "d": 17.227,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.477,
+      "req": 4.433,
+      "tConst": 1.576,
+      "tMaxA": 1.376,
+      "needA": 1.14,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0.667,
+       "maxAcc": 0,
+       "vCross": 11.748
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.341,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "M9",
+     "item": 5,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 11.049,
+     "d": 15.69,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 17.94,
+      "req": 3.891,
+      "tConst": 1.624,
+      "tMaxA": 1.369,
+      "needA": 1.247,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.417,
+       "maxDecel": 7.421,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.419,
+       "maxDecel": 7.421,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N4",
+     "item": 3,
+     "seed": 900019,
+     "step": 152,
+     "inter": 1,
+     "v": 11.271,
+     "d": 16.626,
+     "yRem": 1.46,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.876,
+      "req": 3.82,
+      "tConst": 1.675,
+      "tMaxA": 1.413,
+      "needA": 2.272,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 6.522,
+       "maxAcc": 0,
+       "vCross": 6.014
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.332,
+       "maxDecel": 6.513,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N4",
+     "item": 5,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 11.765,
+     "d": 18.266,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 20.516,
+      "req": 3.789,
+      "tConst": 1.744,
+      "tMaxA": 1.484,
+      "needA": 2.897,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": false
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c3_goButCannotPassMaxA",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.013,
+       "maxAcc": 0.53,
+       "vCross": 10.723
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.39,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N4",
+     "item": 5,
+     "seed": 900039,
+     "step": 34,
+     "inter": 1,
+     "v": 10.011,
+     "d": 14.243,
+     "yRem": 1.475,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.493,
+      "req": 3.518,
+      "tConst": 1.647,
+      "tMaxA": 1.367,
+      "needA": 1.584,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.842,
+       "vCross": 10.933
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.395,
+       "maxDecel": 6.957,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N5",
+     "item": 3,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.21,
+     "d": 14.34,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.59,
+      "req": 3.635,
+      "tConst": 1.625,
+      "tMaxA": 1.355,
+      "needA": 1.156,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.846,
+       "vCross": 11.097
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.418,
+       "maxDecel": 7.438,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N5",
+     "item": 5,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.121,
+     "d": 14.362,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.612,
+      "req": 3.566,
+      "tConst": 1.641,
+      "tMaxA": 1.365,
+      "needA": 1.294,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.892,
+       "vCross": 11.063
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.412,
+       "maxDecel": 7.437,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N5",
+     "item": 5,
+     "seed": 900030,
+     "step": 233,
+     "inter": 0,
+     "v": 10.621,
+     "d": 13.9,
+     "yRem": 1.451,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.15,
+      "req": 4.058,
+      "tConst": 1.521,
+      "tMaxA": 1.287,
+      "needA": 0.702,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 3.26,
+       "maxAcc": 0.298,
+       "vCross": 8.523
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.406,
+       "maxDecel": 7.333,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N6",
+     "item": 3,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.509,
+     "d": 17.213,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.463,
+      "req": 3.848,
+      "tConst": 1.691,
+      "tMaxA": 1.433,
+      "needA": 2.044,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.593,
+       "maxAcc": 0.379,
+       "vCross": 11.086
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.415,
+       "maxDecel": 7.607,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N6",
+     "item": 5,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 11.874,
+     "d": 17.824,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 20.074,
+      "req": 3.955,
+      "tConst": 1.691,
+      "tMaxA": 1.447,
+      "needA": 2.344,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.013,
+       "maxAcc": 0.232,
+       "vCross": 11.185
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.376,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N6",
+     "item": 5,
+     "seed": 900030,
+     "step": 233,
+     "inter": 0,
+     "v": 11.248,
+     "d": 17.505,
+     "yRem": 1.451,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.755,
+      "req": 3.614,
+      "tConst": 1.756,
+      "tMaxA": 1.473,
+      "needA": 3.262,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": false
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c3_goButCannotPassMaxA",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.327,
+       "maxAcc": 0.208,
+       "vCross": 7.638
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.408,
+       "maxDecel": 7.325,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N6",
+     "item": 5,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.384,
+     "d": 17.239,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.489,
+      "req": 3.759,
+      "tConst": 1.712,
+      "tMaxA": 1.445,
+      "needA": 2.235,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.593,
+       "maxAcc": 0.404,
+       "vCross": 11.064
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.413,
+       "maxDecel": 7.605,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N7",
+     "item": 3,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.446,
+     "d": 14.731,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.981,
+      "req": 3.704,
+      "tConst": 1.626,
+      "tMaxA": 1.36,
+      "needA": 1.19,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.72,
+       "vCross": 11.186
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.418,
+       "maxDecel": 7.439,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N7",
+     "item": 3,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.48,
+     "d": 16.863,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.113,
+      "req": 3.908,
+      "tConst": 1.665,
+      "tMaxA": 1.412,
+      "needA": 1.769,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.072,
+       "vCross": 11.549
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.413,
+       "maxDecel": 7.608,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N7",
+     "item": 5,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.421,
+     "d": 14.747,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.997,
+      "req": 3.682,
+      "tConst": 1.631,
+      "tMaxA": 1.363,
+      "needA": 1.237,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.734,
+       "vCross": 11.177
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.42,
+       "maxDecel": 7.439,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N7",
+     "item": 5,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.515,
+     "d": 16.858,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.108,
+      "req": 3.933,
+      "tConst": 1.659,
+      "tMaxA": 1.409,
+      "needA": 1.717,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.045,
+       "vCross": 11.559
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.423,
+       "maxDecel": 7.609,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N8",
+     "item": 5,
+     "seed": 900042,
+     "step": 478,
+     "inter": 1,
+     "v": 10.177,
+     "d": 12.99,
+     "yRem": 1.45,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 15.24,
+      "req": 3.986,
+      "tConst": 1.498,
+      "tMaxA": 1.263,
+      "needA": 0.46,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.782,
+       "vCross": 10.984
+      },
+      "candidate": {
+       "outcome": "end_departure",
+       "maxDecel": 7.04,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 3,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.483,
+     "d": 13.982,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.232,
+      "req": 3.93,
+      "tConst": 1.548,
+      "tMaxA": 1.305,
+      "needA": 0.473,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.699,
+       "vCross": 11.182
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.419,
+       "maxDecel": 7.444,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 3,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 10.801,
+     "d": 15.9,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.15,
+      "req": 3.668,
+      "tConst": 1.68,
+      "tMaxA": 1.406,
+      "needA": 2.032,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.446,
+       "vCross": 11.274
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.391,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 3,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 11.415,
+     "d": 17.267,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.517,
+      "req": 3.773,
+      "tConst": 1.71,
+      "tMaxA": 1.444,
+      "needA": 2.167,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.409,
+       "maxDecel": 7.42,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.411,
+       "maxDecel": 7.42,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 3,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.288,
+     "d": 17.847,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 20.097,
+      "req": 3.57,
+      "tConst": 1.78,
+      "tMaxA": 1.493,
+      "needA": 2.909,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.595,
+       "maxAcc": 0.735,
+       "vCross": 10.571
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.412,
+       "maxDecel": 7.597,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 5,
+     "seed": 900004,
+     "step": 41,
+     "inter": 2,
+     "v": 10.483,
+     "d": 13.982,
+     "yRem": 1.498,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 16.232,
+      "req": 3.93,
+      "tConst": 1.548,
+      "tMaxA": 1.305,
+      "needA": 0.473,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0,
+       "maxAcc": 0.699,
+       "vCross": 11.182
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.419,
+       "maxDecel": 7.444,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 5,
+     "seed": 900009,
+     "step": 633,
+     "inter": 1,
+     "v": 11.221,
+     "d": 15.811,
+     "yRem": 1.485,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.061,
+      "req": 3.982,
+      "tConst": 1.61,
+      "tMaxA": 1.363,
+      "needA": 1.266,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 1.889,
+       "maxAcc": 0.12,
+       "vCross": 9.824
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.294,
+       "maxDecel": 6.429,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 5,
+     "seed": 900012,
+     "step": 33,
+     "inter": 0,
+     "v": 12.327,
+     "d": 17.213,
+     "yRem": 1.476,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 19.463,
+      "req": 4.414,
+      "tConst": 1.579,
+      "tMaxA": 1.377,
+      "needA": 1.169,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 0.64,
+       "maxAcc": 0,
+       "vCross": 11.74
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.344,
+       "maxDecel": 7.014,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 5,
+     "seed": 900016,
+     "step": 30,
+     "inter": 1,
+     "v": 10.737,
+     "d": 15.915,
+     "yRem": 1.497,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 18.165,
+      "req": 3.622,
+      "tConst": 1.692,
+      "tMaxA": 1.413,
+      "needA": 1.865,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "stopped",
+       "stopGap": 1.409,
+       "maxDecel": 7.417,
+       "maxAcc": 0
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.409,
+       "maxDecel": 7.417,
+       "maxAcc": 0
+      }
+     }
+    },
+    {
+     "model": "N9",
+     "item": 5,
+     "seed": 900037,
+     "step": 29,
+     "inter": 2,
+     "v": 11.3,
+     "d": 17.831,
+     "yRem": 1.493,
+     "yellowLen": 1.5,
+     "hl": 2.25,
+     "expertRule": "go",
+     "candRule": "stop_firm",
+     "phys": {
+      "dc": 20.081,
+      "req": 3.58,
+      "tConst": 1.777,
+      "tMaxA": 1.491,
+      "needA": 2.879,
+      "canStopComfort": false,
+      "canStopSafe": true,
+      "canStopMax": true,
+      "canPassConst": false,
+      "canPassMaxA": true
+     },
+     "catExpert": [
+      "c1_safeStopButGo",
+      "c5_harsh"
+     ],
+     "catCand": [],
+     "disagree": true,
+     "cf": {
+      "expert": {
+       "outcome": "crossRed",
+       "maxDecel": 7.595,
+       "maxAcc": 0.732,
+       "vCross": 10.574
+      },
+      "candidate": {
+       "outcome": "stopped",
+       "stopGap": 1.425,
+       "maxDecel": 7.598,
+       "maxAcc": 0
+      }
+     }
+    }
+   ]
+  },
+  "city_scenarios_yellow3.0": {
+   "approaches": 1193,
+   "byModel": {
+    "expert": 109,
+    "cand": 97,
+    "M": 497,
+    "N": 490
+   },
+   "yellowLen": {
+    "3": 1193
+   },
+   "expertRule": {
+    "stop": 1058,
+    "go": 135
+   },
+   "candRule": {
+    "stop": 1058,
+    "go": 135
+   },
+   "disagree": 0,
+   "disagreeByDir": {},
+   "expertRuleCats": {
+    "c1_safeStopButGo": 41
+   },
+   "candRuleCats": {
+    "c1_safeStopButGo": 41
+   },
+   "disagreeExpertCats": {},
+   "disagreeNoCat": 0,
+   "cfDisagree": {
+    "n": 0,
+    "expert": {},
+    "candidate": {},
+    "candMaxDecelMedian": null
+   },
+   "cfAgreeSample": {
+    "n": 84,
+    "expert": {
+     "stopped": 55,
+     "cross_yellow": 11,
+     "end_trunc": 16,
+     "end_departure": 2
+    },
+    "candidate": {
+     "stopped": 37,
+     "end_trunc": 29,
+     "timeout": 5,
+     "cross_yellow": 11,
+     "end_departure": 2
+    }
+   },
+   "cases": []
+  }
+ }
+}
