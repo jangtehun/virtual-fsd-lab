@@ -1,0 +1,55 @@
+{
+ "arm": "K",
+ "seed": 1,
+ "updates": 0,
+ "student": "public/models/ppo-l3-candidate.json",
+ "teacher": "public/models/ppo-champion.json",
+ "envLevels": [
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3
+ ],
+ "T": 256,
+ "epochs": 6,
+ "critWarm": 5,
+ "klBeta": 0.1,
+ "hid": 64,
+ "k": {
+  "normalCap": 20000,
+  "normalEvery": 3,
+  "laneDemo": 8000,
+  "riskDemo": 16000,
+  "retainDemo": 32000,
+  "bcEpochs": 3,
+  "lrBC": 0.0005,
+  "riskAux": 64
+ },
+ "logStdRef": -1.6,
+ "replay": {
+  "episodesPerLevel": 24,
+  "coef": 1
+ },
+ "fdagger": {
+  "every": 5,
+  "steps": 8192,
+  "window": 45,
+  "cap": 20000,
+  "perCatFrac": 0.35,
+  "coef": 1
+ },
+ "curriculum": {
+  "envs": 2,
+  "retainFrac": 0
+ },
+ "distill": {
+  "steps": 512,
+  "coef": 1
+ },
+ "auxStepsPerUpdate": 24,
+ "auxBatch": 256
+}

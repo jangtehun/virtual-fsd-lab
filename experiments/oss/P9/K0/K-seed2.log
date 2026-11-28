@@ -1,0 +1,11 @@
+
+============================
+Hi, looks like you are running TensorFlow.js in Node.js. To speed things up dramatically, install our node backend, visit https://github.com/tensorflow/tfjs-node for more details. 
+============================
+[K s2 0.5분] K 단계 0: 위험 시범(전문가) 16000 + L1·L2·L3 상태(출발 학생 μ, 자기 증류) 32000 BC 3 epoch · MSE 0.0025 · 정상 버퍼 시작 8000(차선 유지·곡선)
+[K s2 0.6분] 경험 재생: 교사 성공 주행 47개(실패 1 제외) · 42347표본 {"1":21624,"2":20723}
+[K s2 1.1분] L3 학습 도시: 완주 18% · 충돌 22% · 차선/도로 이탈 42% · 신호위반 5/82(6%) · 회전위반 1/4 · 평균속도 22.1km/h · 평균 196m(최저 26m) · 차선오차 31.7cm · 목적지 도달 18% · {"collision":11,"departure":20,"redlight":5,"offroad":1,"stall":3,"turnmiss":1}
+[K s2 1.1분] L5 미학습 도시: 완주 20% · 충돌 18% · 차선/도로 이탈 36% · 신호위반 8/94(9%) · 회전위반 0/9 · 평균속도 23.9km/h · 평균 218m(최저 34m) · 차선오차 29.4cm · 목적지 도달 22% · {"departure":18,"collision":9,"redlight":8,"stall":4,"wrongway":1}
+[K s2 1.1분] L1 코스: 완주 100% · 충돌 0% · 차선/도로 이탈 0% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 40.4km/h · 평균 673m(최저 653m) · 차선오차 8.3cm · 목적지 도달 - · {}
+[K s2 1.1분] L2 코스+NPC: 완주 92% · 충돌 2% · 차선/도로 이탈 6% · 신호위반 0/0(0%) · 회전위반 0/0 · 평균속도 39.6km/h · 평균 638m(최저 290m) · 차선오차 9.7cm · 목적지 도달 - · {"offroad":2,"collision":1,"departure":1}
+[K s2 1.1분] 완료 · 출발점 대비 가중치 변화 0.0000
