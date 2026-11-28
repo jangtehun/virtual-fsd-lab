@@ -51,7 +51,8 @@ export class SensorSuite {
   set lidarNoise(v) { this._lidarNoise = v; }
 
   // ---------------------------------------------------------------- LiDAR ----
-  lidar(world, ego) {
+  // trace(선택): { beams: [{ trueRange, range, noise, kind, failed }] } — 정답/측정 분리 기록(진단·평가 전용, AI 입력 아님)
+  lidar(world, ego, trace = null) {
     const maxR = S.lidar.maxRange;
     const ox = ego.x + Math.cos(ego.h) * 0.3, oz = ego.z + Math.sin(ego.h) * 0.3;
     const segs = world.network.staticSegmentsNear(ox, oz, maxR);
@@ -63,12 +64,14 @@ export class SensorSuite {
       const a = ego.h + this.lidarAngles[i];
       const dx = Math.cos(a), dz = Math.sin(a);
       dirs.push([dx, dz]);
-      let t = maxR;
-      for (const s of segs) { const r = raySegment(ox, oz, dx, dz, s[0], s[1], s[2], s[3]); if (r < t) t = r; }
-      for (const c of cars) { const r = rayOBB(ox, oz, dx, dz, c.x, c.z, c.h, c.hl, c.hw); if (r < t) t = r; }
-      for (const p of peds) { const r = rayCircle(ox, oz, dx, dz, p.x, p.z, CONFIG.pedestrians.radius); if (r < t) t = r; }
+      let t = maxR, kind = 'none';
+      for (const s of segs) { const r = raySegment(ox, oz, dx, dz, s[0], s[1], s[2], s[3]); if (r < t) { t = r; kind = 'static'; } }
+      for (const c of cars) { const r = rayOBB(ox, oz, dx, dz, c.x, c.z, c.h, c.hl, c.hw); if (r < t) { t = r; kind = 'car'; } }
+      for (const p of peds) { const r = rayCircle(ox, oz, dx, dz, p.x, p.z, CONFIG.pedestrians.radius); if (r < t) { t = r; kind = 'ped'; } }
+      const tTrue = t;
       t = clamp(t * (1 + this.rng.gauss() * this.lidarNoise), 0, maxR);
       ranges[i] = t;
+      if (trace) trace.beams[i] = { trueRange: tTrue, range: t, noise: t - tTrue, kind, failed: kind === 'none' };
     }
     return { ranges, dirs, ox, oz };
   }

@@ -156,6 +156,10 @@
             <h4>AI가 지금 받는 관측 (최신 프레임 45차원 · 물리 센서만)</h4>
             <canvas id="ppoObsCanvas" width="560" height="200" role="img" aria-label="PPO 정책 관측: 거리 LiDAR 12구역, 노면 반사율 16칸, 신호 조도 RGB, 레이더, 자차, 내비"></canvas>
             <div id="ppoAct" class="hint" style="text-align:left"></div>
+            <details id="ppoDbg"><summary>센서 디버그 (측정 vs 정답)</summary>
+              <canvas id="ppoDbgCanvas" width="560" height="240" role="img" aria-label="LiDAR 빔 측정 거리와 실제 거리, 반사율 측정값과 정답, 실제 차선 오차와 조향"></canvas>
+              <div id="ppoDbgTxt" class="hint" style="text-align:left"></div>
+            </details>
           </div>
           <div id="ppoInfo"></div>
         </div>

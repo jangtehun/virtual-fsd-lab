@@ -16,14 +16,15 @@ export const OBS_SEG = { lidar: [0, 12], refl: [12, 28], light: [28, 31], radar:
 const NEAR = { dist: 6, n: 10, half: 3 }, FAR = { dist: 15, n: 6, half: 3 }, SUB = 6;   // 칸마다 6점 평균 (빔 발자국)
 
 export class ObservationBuilder {
-  constructor(sensors, rng) { this.sensors = sensors; this.rng = rng; this.frames = []; this.hint = {}; this.road = 1; }
+  constructor(sensors, rng, opts = {}) { this.sensors = sensors; this.rng = rng; this.frames = []; this.hint = {}; this.road = 1; this.reflMode = opts.reflMode || 'normal'; this.trace = opts.trace || false; this.lastTrace = null; }
   reset(opts = {}) { this.frames = []; this.hint = {}; this.road = opts.roadGain ?? 1; this.ambient = opts.ambient ?? 0.05; }
 
   // 한 프레임 (45). prev = { steer, accel } 직전 명령, nav = Navigator | null, dtS = 결정 간격
   frame(world, ego, nav, prev, dtS, radar = null) {
     const f = new Float32Array(FRAME_N), S = CONFIG.sensors, rng = this.rng;
     // 거리 LiDAR: 28빔을 12구역으로
-    const lid = (this.lastLidar = this.sensors.lidar(world, ego)), R = lid.ranges, per = R.length / 12;
+    const tr = this.trace ? { beams: [], refl: [] } : null;
+    const lid = (this.lastLidar = this.sensors.lidar(world, ego, tr)), R = lid.ranges, per = R.length / 12;
     for (let k = 0; k < 12; k++) { let m = Infinity; for (let i = Math.floor(k * per); i < Math.floor((k + 1) * per); i++) m = Math.min(m, R[i]); f[k] = m / S.lidar.maxRange; }
     // 노면 반사율: 차 앞 지점들의 노면 반사율 (차체 좌표 → 월드)
     const c = Math.cos(ego.h), s = Math.sin(ego.h), net = world.network;
@@ -35,9 +36,11 @@ export class ObservationBuilder {
         for (let j = 0; j < SUB; j++) {
           const lat = -row.half + w * (k + (j + 0.5) / SUB), fwd = row.dist;
           const x = ego.x + c * fwd - s * lat, z = ego.z + s * fwd + c * lat;
-          acc += reflectanceAt(net, x, z, this.hint);
+          acc += reflectanceAt(net, x, z, this.hint, this.reflMode);
         }
-        f[o++] = Math.min(1, Math.max(0, (acc / SUB) * this.road + rng.gauss() * 0.03));
+        const nz = rng.gauss() * 0.03;
+        f[o++] = Math.min(1, Math.max(0, (acc / SUB) * this.road + nz));
+        if (tr) tr.refl.push({ truth: acc / SUB, measured: f[o - 1], noise: nz });
       }
     }
     // 신호 조도
@@ -58,6 +61,7 @@ export class ObservationBuilder {
     const tc = nav ? nav.turnCmd : 0;
     f[41] = tc < 0 ? 1 : 0; f[42] = tc === 0 ? 1 : 0; f[43] = tc > 0 ? 1 : 0;
     f[44] = nav && nav.toTurn !== null && nav.toTurn !== undefined && tc !== 0 ? Math.min(1, Math.max(0, nav.toTurn / 100)) : 1;
+    if (tr) { tr.frame = f; this.lastTrace = tr; }
     return f;
   }
 

@@ -8,6 +8,7 @@
 import { DrivingEnv, LEVELS } from './env.js';
 import { OBS_N, ObsNorm, OBS_SEG } from './obs.js';
 import { policyFromJSON } from './ppo.js';
+import { laneErrorNearest } from '../ai/scenarios.js';
 
 export const PPO_MODELS = {
   champion: { url: 'models/ppo-champion.json', label: 'PPO 챔피언' },
@@ -42,7 +43,7 @@ export function tallySummary(T) {
 
 export class PPOWatch {
   constructor(model, level) {
-    this.model = model; this.level = level; this.env = new DrivingEnv(); this.nb = new Float32Array(OBS_N);
+    this.model = model; this.level = level; this.env = new DrivingEnv({ trace: true });   // trace: 센서 정답/측정 기록 (디버그 패널 전용) this.nb = new Float32Array(OBS_N);
     this.k = 0; this.acc = 0; this.tally = newTally(); this.last = null; this.history = [];
     this.decDt = this.env.dt * this.env.sub;
     this.next();
@@ -73,6 +74,13 @@ export class PPOWatch {
     return false;
   }
   get world() { return this.env.world; }
+  // 센서 디버그: 측정(AI가 받는 값)과 정답(디버그 전용)을 함께 반환. 정답은 정책에 전달되지 않는다
+  debug() {
+    const e = this.env, tr = e.obsB.lastTrace;
+    if (!tr) return null;
+    const net = e.world.network, conn = net.isConnector(e.ego.route.path);
+    return { beams: tr.beams, angles: e.sensors.lidarAngles, refl: tr.refl, gtLaneErr: conn ? null : laneErrorNearest(e.world, e.ego), steer: e.ego.steerAngle, steerCmd: this.act[0] };
+  }
   // 관측 프레임 최신 45차원 (UI 시각화용: AI가 실제로 받는 값)
   frame() { return this.obs.subarray(0, 45); }
 }

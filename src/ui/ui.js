@@ -37,7 +37,7 @@ export class UI {
   constructor(lab) {
     this.lab = lab;
     this.ctx = {};
-    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas', 'evoCanvas', 'ppoObsCanvas']) this.ctx[id] = $(id).getContext('2d');
+    for (const id of ['camCanvas', 'teleCanvas', 'lidarCanvas', 'radarCanvas', 'speedCanvas', 'wheelCanvas', 'lossCanvas', 'growthCanvas', 'evoCanvas', 'ppoObsCanvas', 'ppoDbgCanvas']) this.ctx[id] = $(id).getContext('2d');
     this.labels = [];
     this.lastSlow = 0;
     this.lastSensor = 0;

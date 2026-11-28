@@ -77,7 +77,7 @@ export class DrivingEnv {
     }
     this.world = world; this.ego = world.ego;
     this.sensors = new SensorSuite({ rng: this.rng }); this.sensors.reset(); this.sensors.lidarNoise = 0.005;
-    this.obsB = new ObservationBuilder(this.sensors, this.rng);
+    this.obsB = new ObservationBuilder(this.sensors, this.rng, { reflMode: this.opts.reflMode, trace: this.opts.trace });
     this.obsB.reset({ roadGain: this.rng.range(0.85, 1.15), ambient: this.rng.range(0.02, 0.1) });
     this.prev = { steer: 0, accel: 0 };
     this.t = 0; this.departT = 0; this.wrongT = 0; this.stallT = 0; this.lcActive = false; this._lane = undefined; this._sig = null;

@@ -27,7 +27,8 @@ function inBox(net, path, x, z) {
  * 월드 좌표 (x, z)의 노면 반사율. 가장 가까운 루프 경로에 투영해 (s, d)로 판정
  * hint: { [pathId]: idx } 투영 힌트 캐시 (빔마다 재사용해 빠르게)
  */
-export function reflectanceAt(net, x, z, hint) {
+// mode(진단 실험용, 기본 'normal'): 'noCrosswalk' = 횡단보도·정지선 페인트를 아스팔트로 / 'oracleLanes' = 차선 페인트를 횡단보도·정지선·교차로에서도 끊김 없이(정답 차선 정보 진단)
+export function reflectanceAt(net, x, z, hint, mode = 'normal') {
   const I = netInfo(net);
   let best = null;
   for (const path of net.paths) {
@@ -41,7 +42,12 @@ export function reflectanceAt(net, x, z, hint) {
   if (ad > I.edge + CURB_W) return REFL.off;
   if (ad > I.edge) return net.intersections.length && net.insideOtherRoad(path.id, x, z, 0.6) ? REFL.asphalt : REFL.curb;
   const d = pr.d, s = pr.s;
+  if (mode === 'oracleLanes') return laneLines(I, ad, s);
   if (inBox(net, path, x, z)) return REFL.asphalt;                 // 교차로 박스 안은 페인트 없음
+  if (mode === 'noCrosswalk') {
+    const nearX = path.crosswalks.some((c) => Math.abs(path.ds(c.s, s)) < 1.8);
+    return nearX ? REFL.asphalt : laneLinesOrStop(net, path, I, d, ad, s, false, false);
+  }
   // 횡단보도 (지브라: 경로 방향 ±1.5m, 폭 0.55m 줄무늬가 1.1m 간격)
   for (const { s: cs } of path.crosswalks) {
     if (Math.abs(path.ds(cs, s)) < 1.5) {
@@ -50,14 +56,21 @@ export function reflectanceAt(net, x, z, hint) {
     }
   }
   const nearCw = path.crosswalks.some((c) => Math.abs(path.ds(c.s, s)) < 1.8);
+  return laneLinesOrStop(net, path, I, d, ad, s, true, nearCw);
+}
+// 정지선(0.25m 띠, stop일 때) → 횡단보도 주변 여백(nearCw) → 차선 페인트 (기존 판정 순서 그대로)
+function laneLinesOrStop(net, path, I, d, ad, s, stop, nearCw) {
   // 정지선 (차로 쪽 0.3m ~ 도로 반폭, 경로 방향 ±0.25m)
-  for (const { s: is } of path.intersections) {
+  if (stop) for (const { s: is } of path.intersections) {
     for (const dir of [-1, 1]) {
       const ss = net.stopLineS(path, is, dir);
       if (Math.abs(path.ds(s, ss)) < 0.25 && (dir > 0 ? d >= 0.3 && d <= I.half : d <= -0.3 && d >= -I.half)) return REFL.white;
     }
   }
   if (nearCw) return REFL.asphalt;
+  return laneLines(I, ad, s);
+}
+function laneLines(I, ad, s) {
   if (ad >= 0.12 && ad <= 0.28) return REFL.yellow;                 // 노란 이중 중앙선
   if (ad >= I.half - 0.15 && ad <= I.half) return REFL.white;      // 바깥 흰 실선
   for (let k = 1; k < I.lanes; k++) {                                // 흰 점선 (3m 칠 · 6m 빔)

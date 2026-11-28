@@ -70,6 +70,7 @@ export function renderPPO(ui) {
   h += '<p class="hint" style="text-align:left">관전·평가 모두 정책 평균 행동(μ)만 사용하고 교관·전문가는 조종하지 않습니다. 완주·위반 채점에만 시뮬레이터 판정을 씁니다. 시드 900000~900049는 학습에 쓰지 않은 블라인드 시드입니다.</p>';
   $('ppoInfo').innerHTML = h;
   drawPPOObs(ui.ctx.ppoObsCanvas, W ? W.frame() : null);
+  if ($('ppoDbg') && $('ppoDbg').open) drawSensorDebug(ui.ctx.ppoDbgCanvas, W ? W.debug() : null);
   if (W) { const a = W.act; $('ppoAct').textContent = `정책 출력 μ: 조향 ${a[0].toFixed(2)} · 종방향 ${a[1].toFixed(2)} (× 7m/s²)`; } else $('ppoAct').textContent = '';
   document.querySelectorAll('#toolbar button[data-ppo]').forEach((b) => {
     b.classList.toggle('active', b.dataset.ppo === 'eval' ? !!(ev && ev.running) : lab.mode === 'ppowatch' && W && W.level === Number(b.dataset.ppo));
@@ -104,4 +105,32 @@ export function drawPPOObs(ctx, f) {
       ctx.fillStyle = colr; ctx.fillRect(x + 1, y + rowH / 2 - Math.max(0, hgt), w - 2, Math.abs(hgt));
     }
   });
+}
+
+// 센서 디버그: 왼쪽 = LiDAR 빔 (회색 = 실제 거리, 색 = 측정 거리, 물체 종류별 색), 오른쪽 = 반사율 16칸 (막대 = 측정, 흰 눈금 = 정답)
+const KIND_COL = { static: '#58a6ff', car: '#f0883e', ped: '#f778ba', none: '#30363d' };
+export function drawSensorDebug(ctx, d) {
+  if (!ctx) return;
+  const c = ctx.canvas, W = c.width, H = c.height;
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H); ctx.font = '11px system-ui, sans-serif';
+  if (!d) { ctx.fillStyle = '#8b949e'; ctx.fillText('관전 중에만 표시됩니다', 12, H / 2); $('ppoDbgTxt').textContent = ''; return; }
+  const cx = 130, cy = H * 0.62, sc = (H * 0.55) / 40;
+  ctx.fillStyle = '#8b949e'; ctx.fillText('LiDAR 28빔 (위 = 진행 방향)', 8, 14);
+  let absN = 0, nN = 0, fails = 0;
+  d.beams.forEach((b, i) => {
+    const a = d.angles[i] - Math.PI / 2, dx = Math.cos(a), dz = Math.sin(a);
+    ctx.strokeStyle = '#30363d'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * b.trueRange * sc, cy + dz * b.trueRange * sc); ctx.stroke();
+    ctx.fillStyle = KIND_COL[b.kind]; ctx.beginPath(); ctx.arc(cx + dx * b.range * sc, cy + dz * b.range * sc, 2.5, 0, 7); ctx.fill();
+    if (b.failed) fails++; else { absN += Math.abs(b.noise); nN++; }
+  });
+  ctx.fillStyle = '#fff'; ctx.fillRect(cx - 3, cy - 5, 6, 10);
+  const x0 = 280, cw = (W - x0 - 10) / 16;
+  ctx.fillStyle = '#8b949e'; ctx.fillText('노면 반사율 (근 10 · 원 6) · 막대 = 측정 · 흰 선 = 정답', x0, 14);
+  d.refl.forEach((r, i) => {
+    const x = x0 + i * cw, hgt = (H - 60) * r.measured, ht = (H - 60) * r.truth;
+    ctx.fillStyle = i < 10 ? '#e3b341' : '#d29922'; ctx.fillRect(x + 1, H - 30 - hgt, cw - 2, hgt);
+    ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, H - 30 - ht, cw - 2, 2);
+  });
+  const lane = d.gtLaneErr === null ? '회전 경로 위' : `${(d.gtLaneErr * 100).toFixed(0)}cm`;
+  $('ppoDbgTxt').textContent = `정답(디버그 전용, AI 미전달): 차선 중앙 오차 ${lane} · 조향 명령 ${d.steerCmd.toFixed(2)} · 실제 조향각 ${(d.steer * 57.3).toFixed(1)}° · LiDAR 관측 오차 평균 ${nN ? (absN / nN * 100).toFixed(1) : '-'}cm · 측정 실패(빈 공간) ${fails}/28 · ● 정적 ● 차량 ● 보행자. 카메라: V3 정책은 카메라를 입력으로 쓰지 않습니다(3D 화면이 시각 확인용).`;
 }

@@ -1,0 +1,564 @@
+{
+ "N": 50,
+ "conditions": {
+  "A": {
+   "reflMode": "normal"
+  },
+  "B": {
+   "reflMode": "noCrosswalk"
+  },
+  "C": {
+   "reflMode": "normal",
+   "distOnly": true
+  },
+  "D": {
+   "reflMode": "oracleLanes"
+  }
+ },
+ "res": {
+  "public/models/ppo-l3-candidate.json": {
+   "3": {
+    "A": {
+     "ok": 11,
+     "depart": 19,
+     "departApproach": 1,
+     "collision": 10,
+     "red": 6,
+     "meanDist": 204.35324697764867,
+     "byCtx": {
+      "departure@turn_cmd": 10,
+      "departure@general": 7,
+      "collision@general": 6,
+      "redlight@turn_cmd": 2,
+      "collision@turn_cmd": 3,
+      "wrongway@turn_cmd": 2,
+      "departure@approach_red": 1,
+      "collision@turn_path": 1,
+      "redlight@approach_red": 4,
+      "offroad@turn_cmd": 1,
+      "stall@turn_cmd": 1,
+      "stall@general": 1
+     }
+    },
+    "B": {
+     "ok": 10,
+     "depart": 9,
+     "departApproach": 0,
+     "collision": 10,
+     "red": 12,
+     "meanDist": 201.39272195327067,
+     "byCtx": {
+      "departure@turn_cmd": 6,
+      "redlight@approach_red": 11,
+      "redlight@turn_cmd": 1,
+      "wrongway@turn_cmd": 2,
+      "collision@turn_path": 1,
+      "collision@general": 7,
+      "collision@approach_red": 1,
+      "departure@general": 3,
+      "stall@general": 1,
+      "collision@turn_cmd": 1,
+      "stall@turn_cmd": 4,
+      "stall@approach_red": 2
+     },
+     "pComplete": 0.9999999999999954,
+     "pDepartApproach": 0.9999999999999994
+    },
+    "C": {
+     "ok": 3,
+     "depart": 35,
+     "departApproach": 16,
+     "collision": 0,
+     "red": 4,
+     "meanDist": 110.53905013182545,
+     "byCtx": {
+      "wrongway@turn_cmd": 5,
+      "departure@approach_red": 12,
+      "departure@general": 9,
+      "redlight@approach_red": 4,
+      "departure@turn_cmd": 10,
+      "stall@approach_green": 1,
+      "departure@approach_green": 4,
+      "stall@turn_cmd": 1,
+      "stall@approach_red": 1
+     },
+     "pComplete": 0.04071468493453563,
+     "pDepartApproach": 0.00007700050271516335
+    },
+    "D": {
+     "ok": 6,
+     "depart": 13,
+     "departApproach": 0,
+     "collision": 4,
+     "red": 16,
+     "meanDist": 161.9464811851429,
+     "byCtx": {
+      "departure@turn_cmd": 9,
+      "redlight@approach_red": 15,
+      "stall@approach_green": 1,
+      "stall@approach_red": 5,
+      "collision@turn_path": 1,
+      "collision@general": 3,
+      "wrongway@turn_cmd": 1,
+      "stall@general": 2,
+      "departure@general": 4,
+      "stall@turn_cmd": 2,
+      "redlight@turn_cmd": 1
+     },
+     "pComplete": 0.286885379178251,
+     "pDepartApproach": 0.9999999999999994
+    }
+   },
+   "5": {
+    "A": {
+     "ok": 10,
+     "depart": 21,
+     "departApproach": 1,
+     "collision": 10,
+     "red": 3,
+     "meanDist": 220.81494210720177,
+     "byCtx": {
+      "wrongway@after_turn": 2,
+      "departure@general": 10,
+      "collision@general": 8,
+      "collision@approach_green": 1,
+      "departure@turn_cmd": 9,
+      "departure@approach_green": 1,
+      "redlight@approach_red": 2,
+      "redlight@turn_cmd": 1,
+      "stall@turn_cmd": 1,
+      "stall@general": 2,
+      "stall@approach_green": 1,
+      "departure@after_turn": 1,
+      "collision@turn_cmd": 1
+     }
+    },
+    "B": {
+     "ok": 9,
+     "depart": 11,
+     "departApproach": 1,
+     "collision": 10,
+     "red": 10,
+     "meanDist": 203.32302310649112,
+     "byCtx": {
+      "wrongway@after_turn": 2,
+      "stall@approach_red": 4,
+      "redlight@approach_red": 6,
+      "departure@general": 5,
+      "departure@turn_cmd": 5,
+      "departure@approach_red": 1,
+      "collision@general": 7,
+      "stall@approach_green": 2,
+      "redlight@turn_cmd": 4,
+      "collision@approach_green": 1,
+      "stall@general": 1,
+      "collision@turn_cmd": 1,
+      "collision@approach_red": 1,
+      "stall@turn_cmd": 1
+     },
+     "pComplete": 1,
+     "pDepartApproach": 0.9999999999999987
+    },
+    "C": {
+     "ok": 1,
+     "depart": 31,
+     "departApproach": 10,
+     "collision": 1,
+     "red": 8,
+     "meanDist": 105.66700345112675,
+     "byCtx": {
+      "wrongway@turn_cmd": 6,
+      "departure@approach_red": 7,
+      "departure@approach_green": 3,
+      "departure@turn_cmd": 11,
+      "redlight@approach_red": 6,
+      "departure@general": 10,
+      "stall@approach_red": 2,
+      "redlight@turn_cmd": 2,
+      "collision@general": 1,
+      "wrongway@general": 1
+     },
+     "pComplete": 0.007780391262791913,
+     "pDepartApproach": 0.007780391262791913
+    },
+    "D": {
+     "ok": 8,
+     "depart": 11,
+     "departApproach": 1,
+     "collision": 6,
+     "red": 18,
+     "meanDist": 196.18201214265162,
+     "byCtx": {
+      "collision@turn_path": 1,
+      "stall@approach_red": 6,
+      "redlight@approach_red": 14,
+      "departure@general": 4,
+      "collision@general": 4,
+      "collision@turn_cmd": 1,
+      "departure@approach_red": 1,
+      "departure@turn_cmd": 6,
+      "redlight@turn_cmd": 4,
+      "stall@turn_cmd": 1
+     },
+     "pComplete": 0.795294369265336,
+     "pDepartApproach": 0.9999999999999987
+    }
+   }
+  },
+  "experiments/h256/seed2/ppo.json": {
+   "3": {
+    "A": {
+     "ok": 10,
+     "depart": 28,
+     "departApproach": 8,
+     "collision": 7,
+     "red": 4,
+     "meanDist": 181.65536406854022,
+     "byCtx": {
+      "departure@general": 11,
+      "departure@approach_green": 6,
+      "collision@general": 5,
+      "collision@approach_red": 2,
+      "redlight@approach_red": 2,
+      "redlight@turn_cmd": 2,
+      "departure@approach_red": 2,
+      "departure@turn_cmd": 9,
+      "stall@approach_red": 1
+     }
+    },
+    "B": {
+     "ok": 1,
+     "depart": 24,
+     "departApproach": 10,
+     "collision": 5,
+     "red": 19,
+     "meanDist": 127.13292626427548,
+     "byCtx": {
+      "departure@general": 7,
+      "departure@approach_red": 7,
+      "redlight@approach_red": 16,
+      "departure@approach_green": 3,
+      "collision@general": 5,
+      "departure@turn_cmd": 5,
+      "redlight@turn_cmd": 3,
+      "stall@turn_path": 1,
+      "departure@after_turn": 2
+     },
+     "pComplete": 0.007780391262791913,
+     "pDepartApproach": 0.795294369265336
+    },
+    "C": {
+     "ok": 1,
+     "depart": 41,
+     "departApproach": 17,
+     "collision": 1,
+     "red": 4,
+     "meanDist": 91.72110249882243,
+     "byCtx": {
+      "departure@general": 13,
+      "departure@approach_red": 13,
+      "departure@turn_cmd": 9,
+      "turnmiss@turn_path": 1,
+      "departure@approach_green": 4,
+      "redlight@approach_red": 4,
+      "departure@after_turn": 1,
+      "stall@turn_cmd": 1,
+      "collision@general": 1,
+      "wrongway@general": 1,
+      "offroad@general": 1
+     },
+     "pComplete": 0.007780391262791913,
+     "pDepartApproach": 0.06342196594237792
+    },
+    "D": {
+     "ok": 5,
+     "depart": 15,
+     "departApproach": 3,
+     "collision": 5,
+     "red": 22,
+     "meanDist": 153.6913692340543,
+     "byCtx": {
+      "departure@general": 7,
+      "redlight@approach_red": 18,
+      "departure@approach_green": 1,
+      "collision@general": 4,
+      "departure@approach_red": 2,
+      "stall@turn_cmd": 2,
+      "departure@turn_cmd": 3,
+      "redlight@turn_cmd": 4,
+      "collision@turn_cmd": 1,
+      "offroad@turn_path": 1,
+      "stall@approach_red": 1,
+      "departure@after_turn": 1
+     },
+     "pComplete": 0.2623394573533697,
+     "pDepartApproach": 0.19971707940132322
+    }
+   },
+   "5": {
+    "A": {
+     "ok": 15,
+     "depart": 22,
+     "departApproach": 5,
+     "collision": 4,
+     "red": 4,
+     "meanDist": 201.19882374037786,
+     "byCtx": {
+      "collision@approach_green": 1,
+      "departure@general": 11,
+      "collision@general": 3,
+      "redlight@approach_red": 3,
+      "stall@general": 2,
+      "departure@turn_cmd": 6,
+      "redlight@turn_cmd": 1,
+      "stall@turn_cmd": 1,
+      "stall@turn_path": 1,
+      "departure@approach_red": 3,
+      "departure@approach_green": 2,
+      "turnmiss@turn_path": 1
+     }
+    },
+    "B": {
+     "ok": 3,
+     "depart": 24,
+     "departApproach": 8,
+     "collision": 7,
+     "red": 13,
+     "meanDist": 159.19313498589233,
+     "byCtx": {
+      "departure@general": 11,
+      "departure@approach_red": 7,
+      "redlight@approach_red": 11,
+      "collision@general": 6,
+      "departure@turn_cmd": 5,
+      "redlight@turn_cmd": 2,
+      "stall@turn_cmd": 1,
+      "collision@approach_green": 1,
+      "stall@general": 1,
+      "turnmiss@turn_path": 1,
+      "offroad@approach_green": 1
+     },
+     "pComplete": 0.0033040280585814063,
+     "pDepartApproach": 0.5535550107112517
+    },
+    "C": {
+     "ok": 2,
+     "depart": 38,
+     "departApproach": 12,
+     "collision": 1,
+     "red": 5,
+     "meanDist": 90.8394781543128,
+     "byCtx": {
+      "departure@general": 15,
+      "departure@approach_red": 9,
+      "departure@turn_cmd": 10,
+      "redlight@approach_red": 5,
+      "turnmiss@turn_path": 1,
+      "departure@approach_green": 3,
+      "stall@general": 2,
+      "wrongway@approach_red": 1,
+      "offroad@turn_cmd": 1,
+      "collision@general": 1
+     },
+     "pComplete": 0.0009062366858015359,
+     "pDepartApproach": 0.10836958408822098
+    },
+    "D": {
+     "ok": 10,
+     "depart": 15,
+     "departApproach": 4,
+     "collision": 2,
+     "red": 19,
+     "meanDist": 175.51818060220117,
+     "byCtx": {
+      "departure@general": 7,
+      "departure@approach_red": 4,
+      "redlight@approach_red": 15,
+      "stall@general": 1,
+      "departure@turn_cmd": 4,
+      "collision@general": 2,
+      "redlight@turn_cmd": 4,
+      "stall@turn_cmd": 2,
+      "wrongway@general": 1
+     },
+     "pComplete": 0.3558286323604259,
+     "pDepartApproach": 0.9999999999999981
+    }
+   }
+  },
+  "public/models/ppo-champion.json": {
+   "3": {
+    "A": {
+     "ok": 0,
+     "depart": 10,
+     "departApproach": 1,
+     "collision": 4,
+     "red": 25,
+     "meanDist": 95.69414445856006,
+     "byCtx": {
+      "departure@turn_cmd": 2,
+      "redlight@approach_red": 24,
+      "departure@general": 7,
+      "departure@approach_red": 1,
+      "wrongway@turn_cmd": 3,
+      "stall@turn_cmd": 6,
+      "redlight@turn_cmd": 1,
+      "collision@general": 3,
+      "collision@turn_cmd": 1,
+      "wrongway@general": 2
+     }
+    },
+    "B": {
+     "ok": 1,
+     "depart": 10,
+     "departApproach": 0,
+     "collision": 6,
+     "red": 26,
+     "meanDist": 121.58314486250345,
+     "byCtx": {
+      "departure@general": 6,
+      "redlight@approach_red": 26,
+      "collision@general": 5,
+      "departure@turn_cmd": 3,
+      "offroad@turn_cmd": 1,
+      "stall@turn_cmd": 4,
+      "collision@turn_cmd": 1,
+      "wrongway@turn_cmd": 2,
+      "stall@general": 1
+     },
+     "pComplete": 0.9999999999999994,
+     "pDepartApproach": 0.9999999999999994
+    },
+    "C": {
+     "ok": 0,
+     "depart": 33,
+     "departApproach": 11,
+     "collision": 2,
+     "red": 13,
+     "meanDist": 75.31732837774658,
+     "byCtx": {
+      "departure@general": 11,
+      "redlight@approach_red": 13,
+      "departure@approach_red": 6,
+      "wrongway@turn_cmd": 1,
+      "departure@turn_cmd": 11,
+      "departure@approach_green": 5,
+      "collision@general": 2,
+      "wrongway@general": 1
+     },
+     "pComplete": 1,
+     "pDepartApproach": 0.0037872176857162657
+    },
+    "D": {
+     "ok": 0,
+     "depart": 5,
+     "departApproach": 0,
+     "collision": 6,
+     "red": 30,
+     "meanDist": 132.28540708922648,
+     "byCtx": {
+      "collision@general": 5,
+      "redlight@approach_red": 28,
+      "departure@turn_cmd": 3,
+      "wrongway@turn_cmd": 3,
+      "redlight@turn_cmd": 2,
+      "stall@turn_cmd": 4,
+      "departure@general": 2,
+      "collision@turn_cmd": 1,
+      "turnmiss@turn_path": 1,
+      "stall@approach_green": 1
+     },
+     "pComplete": 1,
+     "pDepartApproach": 0.9999999999999994
+    }
+   },
+   "5": {
+    "A": {
+     "ok": 2,
+     "depart": 16,
+     "departApproach": 0,
+     "collision": 5,
+     "red": 22,
+     "meanDist": 119.04436434608897,
+     "byCtx": {
+      "wrongway@turn_cmd": 1,
+      "redlight@approach_red": 21,
+      "turnmiss@turn_path": 1,
+      "departure@general": 10,
+      "departure@turn_cmd": 6,
+      "stall@turn_cmd": 2,
+      "redlight@turn_cmd": 1,
+      "collision@turn_cmd": 2,
+      "collision@general": 3,
+      "wrongway@general": 1
+     }
+    },
+    "B": {
+     "ok": 1,
+     "depart": 10,
+     "departApproach": 0,
+     "collision": 6,
+     "red": 27,
+     "meanDist": 140.1886521768163,
+     "byCtx": {
+      "departure@general": 7,
+      "redlight@approach_red": 24,
+      "turnmiss@turn_path": 1,
+      "redlight@turn_cmd": 3,
+      "stall@turn_cmd": 3,
+      "departure@turn_cmd": 3,
+      "collision@general": 5,
+      "stall@turn_path": 1,
+      "stall@general": 1,
+      "collision@turn_cmd": 1
+     },
+     "pComplete": 0.9999999999999971,
+     "pDepartApproach": 1
+    },
+    "C": {
+     "ok": 0,
+     "depart": 31,
+     "departApproach": 10,
+     "collision": 2,
+     "red": 14,
+     "meanDist": 78.17359899785971,
+     "byCtx": {
+      "departure@general": 11,
+      "redlight@approach_red": 13,
+      "departure@turn_cmd": 10,
+      "departure@approach_red": 4,
+      "stall@approach_red": 1,
+      "departure@approach_green": 6,
+      "redlight@turn_cmd": 1,
+      "collision@general": 1,
+      "wrongway@general": 2,
+      "collision@turn_cmd": 1
+     },
+     "pComplete": 0.49494949494949425,
+     "pDepartApproach": 0.0011868393451716535
+    },
+    "D": {
+     "ok": 2,
+     "depart": 6,
+     "departApproach": 0,
+     "collision": 9,
+     "red": 27,
+     "meanDist": 156.6039352754233,
+     "byCtx": {
+      "collision@general": 8,
+      "redlight@approach_red": 24,
+      "turnmiss@turn_path": 2,
+      "collision@turn_path": 1,
+      "stall@turn_cmd": 3,
+      "redlight@turn_cmd": 3,
+      "departure@turn_cmd": 3,
+      "departure@general": 3,
+      "stall@turn_path": 1
+     },
+     "pComplete": 0.9999999999999993,
+     "pDepartApproach": 1
+    }
+   }
+  }
+ }
+}
