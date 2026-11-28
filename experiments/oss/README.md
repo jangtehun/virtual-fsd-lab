@@ -11,3 +11,8 @@
 | L3 후보 (9c56592) | 100% | 92% | 22% | 20% | 8.1cm | 20% | 7.1% |
 
 요청서의 기준(L2 92% · L3 22% · 차선 8cm)은 **L3 후보**의 값입니다. 공식 챔피언의 L3는 0%입니다. 이후 비교는 두 모델 모두와 합니다.
+
+## P1. 코드·라이선스 분석
+- 문서: `docs/OSS_P1_ANALYSIS.md` (현재 코드 위치표 · 4개 저장소의 실제 파일/함수 · 도입 표)
+- 라이선스: Simple Scenario MIT(+ commonroad BSD-3 고지) · Scenario Generator Apache-2.0(NOTICE 없음, LICENSE-3rdparty) · RLiable Apache-2.0(보관) · **LISA: LICENSE 파일 없음 → 코드 사용 금지, 개념만**
+- 코드 복사 없음. 이후 단계의 구현은 모두 독립 작성(형식·수식·알고리즘 재구현)
