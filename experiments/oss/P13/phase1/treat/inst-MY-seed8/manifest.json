@@ -19,11 +19,45 @@
   "experiments/oss/P13/phase1/treat/inst-MY-seed8"
  ],
  "periodicEvery": 10,
- "status": "initialized",
+ "status": "finished",
  "metrics": {
-  "perUpdate": "not_measured",
-  "periodicEval": "not_measured",
-  "checkpoints": "not_measured",
-  "seedIndependence": "not_measured"
- }
+  "perUpdate": "measured",
+  "periodicEval": "measured",
+  "checkpoints": "measured",
+  "seedIndependence": "measured"
+ },
+ "probe": {
+  "n": 512,
+  "levels": [
+   2,
+   3
+  ],
+  "seeds": "monitor 850000..850002",
+  "policy": "public/models/ppo-l3-candidate.json"
+ },
+ "stage0Paths": {
+  "bc": {
+   "steps": 795,
+   "meanGradNorm": 0.03632102685623022,
+   "meanLoss": 0.00211837357444595,
+   "stepMoveRel": 0.48874489992229986,
+   "probeActionChangeSum": 0.43609579257145015,
+   "probeKLStepSum": 0.044877504949491075,
+   "probeSteps": 199,
+   "lr": 0.0005,
+   "optimizer": "optBC"
+  }
+ },
+ "seedIndependence": {
+  "nTrain": 810,
+  "overlap_val": 0,
+  "overlap_monitor": 0,
+  "overlap_eval": 0,
+  "outOfTrainRange": 0,
+  "ok": true
+ },
+ "weightDelta": 0.3505813543976522,
+ "finalEvalSeeds": "900000..900049 (results.json)",
+ "finishedAt": "2026-11-28T22:31:40.549Z",
+ "updatesLogged": 60
 }

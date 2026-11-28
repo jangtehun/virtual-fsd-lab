@@ -1,0 +1,4436 @@
+{
+ "source": "experiments/oss/P13/phase1/treat/inst-MY-seed5",
+ "updates": 60,
+ "measured": true,
+ "paths": {
+  "critic": {
+   "optimizer": "optC",
+   "lr": 0.001,
+   "callsPerUpdate": {
+    "mean": 45.733333333333334,
+    "min": 16,
+    "max": 64
+   },
+   "gradNorm": {
+    "mean": 2.3146322711259733,
+    "p90": 3.3577086553244513
+   },
+   "stepMoveRelPerCall": 0,
+   "probeActionChangePerCall": 0,
+   "probeKLPerCall": 0,
+   "cumulative": {
+    "share": 0,
+    "netMoveRel": 0
+   },
+   "perUpdate": [
+    {
+     "u": 0,
+     "steps": 64,
+     "gradNorm": 1.4347644042014085,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 1,
+     "steps": 64,
+     "gradNorm": 2.0496829818629827,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 2,
+     "steps": 64,
+     "gradNorm": 1.524583911046933,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 3,
+     "steps": 64,
+     "gradNorm": 1.9571832513855987,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 4,
+     "steps": 64,
+     "gradNorm": 2.9204047913422553,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 5,
+     "steps": 48,
+     "gradNorm": 2.4446287447512223,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 6,
+     "steps": 48,
+     "gradNorm": 2.805424270688404,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 7,
+     "steps": 48,
+     "gradNorm": 3.383943795662807,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 8,
+     "steps": 24,
+     "gradNorm": 3.4729285513991557,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 9,
+     "steps": 48,
+     "gradNorm": 2.6988443883857354,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 10,
+     "steps": 16,
+     "gradNorm": 2.559519505172538,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 11,
+     "steps": 48,
+     "gradNorm": 2.821688600917891,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 12,
+     "steps": 48,
+     "gradNorm": 2.9603591534872944,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 13,
+     "steps": 48,
+     "gradNorm": 2.576688417446942,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 14,
+     "steps": 48,
+     "gradNorm": 3.617670576944598,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 15,
+     "steps": 48,
+     "gradNorm": 2.423616824957208,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 16,
+     "steps": 48,
+     "gradNorm": 2.4115367696354535,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 17,
+     "steps": 48,
+     "gradNorm": 2.2000478661117424,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 18,
+     "steps": 48,
+     "gradNorm": 3.3577086553244513,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 19,
+     "steps": 48,
+     "gradNorm": 3.0156451533133546,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 20,
+     "steps": 48,
+     "gradNorm": 3.034737692175579,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 21,
+     "steps": 48,
+     "gradNorm": 2.9628748656302886,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 22,
+     "steps": 48,
+     "gradNorm": 2.537603980353571,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 23,
+     "steps": 24,
+     "gradNorm": 3.4152482510997135,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 24,
+     "steps": 48,
+     "gradNorm": 2.074700223808531,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 25,
+     "steps": 48,
+     "gradNorm": 1.3925292620495053,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 26,
+     "steps": 48,
+     "gradNorm": 2.1319238070633006,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 27,
+     "steps": 48,
+     "gradNorm": 2.437188636678894,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 28,
+     "steps": 48,
+     "gradNorm": 1.6902810407301023,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 29,
+     "steps": 48,
+     "gradNorm": 2.7274852665545466,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 30,
+     "steps": 48,
+     "gradNorm": 1.723247305191497,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 31,
+     "steps": 48,
+     "gradNorm": 1.4615333686996415,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 32,
+     "steps": 48,
+     "gradNorm": 2.0348139320254366,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 33,
+     "steps": 48,
+     "gradNorm": 2.7497007003240665,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 34,
+     "steps": 16,
+     "gradNorm": 3.7217233142238144,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 35,
+     "steps": 48,
+     "gradNorm": 1.9782308784987312,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 36,
+     "steps": 48,
+     "gradNorm": 2.5599729877703634,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 37,
+     "steps": 48,
+     "gradNorm": 1.9884513193655697,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 38,
+     "steps": 48,
+     "gradNorm": 1.0494351948114276,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 39,
+     "steps": 48,
+     "gradNorm": 2.5487679894660538,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 40,
+     "steps": 48,
+     "gradNorm": 2.021268492774023,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 41,
+     "steps": 24,
+     "gradNorm": 3.1977664222827644,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 42,
+     "steps": 48,
+     "gradNorm": 2.1097545989643343,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 43,
+     "steps": 24,
+     "gradNorm": 2.2197973758257707,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 44,
+     "steps": 48,
+     "gradNorm": 2.1946594093552183,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 45,
+     "steps": 32,
+     "gradNorm": 1.1434363303621211,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 46,
+     "steps": 48,
+     "gradNorm": 1.8813060084017714,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 47,
+     "steps": 48,
+     "gradNorm": 2.6893190643319134,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 48,
+     "steps": 48,
+     "gradNorm": 2.064446837453744,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 49,
+     "steps": 48,
+     "gradNorm": 1.724303463735397,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 50,
+     "steps": 48,
+     "gradNorm": 1.5979473142630847,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 51,
+     "steps": 48,
+     "gradNorm": 1.7968590042503088,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 52,
+     "steps": 48,
+     "gradNorm": 1.4116634332885754,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 53,
+     "steps": 32,
+     "gradNorm": 2.1765537587334425,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 54,
+     "steps": 48,
+     "gradNorm": 1.313010405640404,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 55,
+     "steps": 48,
+     "gradNorm": 1.572082298502458,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 56,
+     "steps": 48,
+     "gradNorm": 0.7641517355297937,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 57,
+     "steps": 48,
+     "gradNorm": 1.7143067452505043,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 58,
+     "steps": 48,
+     "gradNorm": 3.0127975805926166,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 59,
+     "steps": 24,
+     "gradNorm": 3.415185357461483,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    }
+   ]
+  },
+  "logstd_clamp": {
+   "optimizer": null,
+   "lr": null,
+   "callsPerUpdate": {
+    "mean": 1,
+    "min": 1,
+    "max": 1
+   },
+   "gradNorm": {
+    "mean": null,
+    "p90": null
+   },
+   "stepMoveRelPerCall": 0,
+   "probeActionChangePerCall": 0,
+   "probeKLPerCall": 0,
+   "cumulative": {
+    "share": 0,
+    "netMoveRel": 0
+   },
+   "perUpdate": [
+    {
+     "u": 0,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 1,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 2,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 3,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 4,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 5,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 6,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 7,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 8,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 9,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 10,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 11,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 12,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 13,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 14,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 15,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 16,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 17,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 18,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 19,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 20,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 21,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 22,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 23,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 24,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 25,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 26,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 27,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 28,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 29,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 30,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 31,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 32,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 33,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 34,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 35,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 36,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 37,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 38,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 39,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 40,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 41,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 42,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 43,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 44,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 45,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 46,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 47,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 48,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 49,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 50,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 51,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 52,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 53,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 54,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 55,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 56,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": 0
+    },
+    {
+     "u": 57,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 58,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    },
+    {
+     "u": 59,
+     "steps": 1,
+     "gradNorm": null,
+     "stepMoveRel": 0,
+     "probeKL": null
+    }
+   ]
+  },
+  "ppo_actor": {
+   "optimizer": "optA",
+   "lr": 0.0001,
+   "callsPerUpdate": {
+    "mean": 40.4,
+    "min": 16,
+    "max": 48
+   },
+   "gradNorm": {
+    "mean": 2.723217039949681,
+    "p90": 2.9613215824765935
+   },
+   "stepMoveRelPerCall": 0.00018774727106884542,
+   "probeActionChangePerCall": 0.0006013850647058584,
+   "probeKLPerCall": 0.00001576114060440081,
+   "klAnchorMean": 0.36895818007284437,
+   "approxKLMean": 0.007873129278659805,
+   "cumulative": {
+    "share": -0.018323720361124375,
+    "netMoveRel": 0.07146677621755837
+   },
+   "perUpdate": [
+    {
+     "u": 5,
+     "steps": 48,
+     "gradNorm": 2.4422406824550644,
+     "stepMoveRel": 0.011108917512577766,
+     "probeKL": 0.0005528470067738978
+    },
+    {
+     "u": 6,
+     "steps": 48,
+     "gradNorm": 2.5819363871508303,
+     "stepMoveRel": 0.008789732755024673,
+     "probeKL": 0.00014087574324047193
+    },
+    {
+     "u": 7,
+     "steps": 48,
+     "gradNorm": 2.601212301318245,
+     "stepMoveRel": 0.008915431014984517,
+     "probeKL": 0.0002086538453292758
+    },
+    {
+     "u": 8,
+     "steps": 24,
+     "gradNorm": 2.946869803786156,
+     "stepMoveRel": 0.004593976229890562,
+     "probeKL": 0.00016636792578940038
+    },
+    {
+     "u": 9,
+     "steps": 48,
+     "gradNorm": 2.5756781270542457,
+     "stepMoveRel": 0.009059516548870428,
+     "probeKL": 0.0002518739507230193
+    },
+    {
+     "u": 10,
+     "steps": 16,
+     "gradNorm": 3.2486105247585333,
+     "stepMoveRel": 0.0027631039957330566,
+     "probeKL": 0.00013911764223450106
+    },
+    {
+     "u": 11,
+     "steps": 48,
+     "gradNorm": 2.933211315705068,
+     "stepMoveRel": 0.00894495394083057,
+     "probeKL": 0.00020865776288272434
+    },
+    {
+     "u": 12,
+     "steps": 48,
+     "gradNorm": 2.622568105383355,
+     "stepMoveRel": 0.008949617065223528,
+     "probeKL": 0.00019072918115990256
+    },
+    {
+     "u": 13,
+     "steps": 48,
+     "gradNorm": 2.623785221584921,
+     "stepMoveRel": 0.009612926642496024,
+     "probeKL": 0.00023579900402980825
+    },
+    {
+     "u": 14,
+     "steps": 48,
+     "gradNorm": 2.5481187810691326,
+     "stepMoveRel": 0.009649463650825241,
+     "probeKL": 0.00010634262921246874
+    },
+    {
+     "u": 15,
+     "steps": 48,
+     "gradNorm": 2.8753195282755057,
+     "stepMoveRel": 0.008669976912603943,
+     "probeKL": 0.00021285877585651859
+    },
+    {
+     "u": 16,
+     "steps": 48,
+     "gradNorm": 2.768831481539524,
+     "stepMoveRel": 0.008790077419440654,
+     "probeKL": 0.0002735317760326219
+    },
+    {
+     "u": 17,
+     "steps": 48,
+     "gradNorm": 2.509189991477555,
+     "stepMoveRel": 0.009714389423861615,
+     "probeKL": 0.0001297374322277063
+    },
+    {
+     "u": 18,
+     "steps": 48,
+     "gradNorm": 2.4814716395940684,
+     "stepMoveRel": 0.009634372642863697,
+     "probeKL": 0.00013297192690862967
+    },
+    {
+     "u": 19,
+     "steps": 48,
+     "gradNorm": 2.5415614715480213,
+     "stepMoveRel": 0.009655139114124857,
+     "probeKL": 0.00013773932716747497
+    },
+    {
+     "u": 20,
+     "steps": 48,
+     "gradNorm": 2.722891386819411,
+     "stepMoveRel": 0.008400102023145914,
+     "probeKL": 0.0001552249422551756
+    },
+    {
+     "u": 21,
+     "steps": 48,
+     "gradNorm": 2.926617655814738,
+     "stepMoveRel": 0.008323436496480693,
+     "probeKL": 0.00019037243001186884
+    },
+    {
+     "u": 22,
+     "steps": 48,
+     "gradNorm": 2.658598121458758,
+     "stepMoveRel": 0.009055359867049707,
+     "probeKL": 0.0001704771112109873
+    },
+    {
+     "u": 23,
+     "steps": 24,
+     "gradNorm": 3.142798163658249,
+     "stepMoveRel": 0.004754358829784012,
+     "probeKL": 0.00011768512526243277
+    },
+    {
+     "u": 24,
+     "steps": 48,
+     "gradNorm": 2.640708227785638,
+     "stepMoveRel": 0.008431916011987185,
+     "probeKL": 0.00028244770989986384
+    },
+    {
+     "u": 25,
+     "steps": 48,
+     "gradNorm": 2.6434104022287723,
+     "stepMoveRel": 0.008846524313730078,
+     "probeKL": 0.00007470712735581906
+    },
+    {
+     "u": 26,
+     "steps": 48,
+     "gradNorm": 3.1130066619403993,
+     "stepMoveRel": 0.007927730720386134,
+     "probeKL": 0.00016838261565785143
+    },
+    {
+     "u": 27,
+     "steps": 48,
+     "gradNorm": 2.280139502846794,
+     "stepMoveRel": 0.009309680752691884,
+     "probeKL": 0.00023225652151977433
+    },
+    {
+     "u": 28,
+     "steps": 48,
+     "gradNorm": 2.5805622846463145,
+     "stepMoveRel": 0.00835958683996323,
+     "probeKL": 0.00020780445149877046
+    },
+    {
+     "u": 29,
+     "steps": 48,
+     "gradNorm": 2.4793634645835527,
+     "stepMoveRel": 0.009047780674160897,
+     "probeKL": 0.00013346367552220188
+    },
+    {
+     "u": 30,
+     "steps": 48,
+     "gradNorm": 2.816621399805582,
+     "stepMoveRel": 0.009166323055245769,
+     "probeKL": 0.00011638638781694046
+    },
+    {
+     "u": 31,
+     "steps": 48,
+     "gradNorm": 2.4928191356733165,
+     "stepMoveRel": 0.009280182487468957,
+     "probeKL": 0.0001277611093092215
+    },
+    {
+     "u": 32,
+     "steps": 48,
+     "gradNorm": 2.40335814901115,
+     "stepMoveRel": 0.008805506608822775,
+     "probeKL": 0.0001571558086278684
+    },
+    {
+     "u": 33,
+     "steps": 48,
+     "gradNorm": 2.622887320828961,
+     "stepMoveRel": 0.009117603868534484,
+     "probeKL": 0.00017073662707510072
+    },
+    {
+     "u": 34,
+     "steps": 16,
+     "gradNorm": 2.7909840621056805,
+     "stepMoveRel": 0.0031840531306596143,
+     "probeKL": 0.00014313050697847395
+    },
+    {
+     "u": 35,
+     "steps": 48,
+     "gradNorm": 2.6149569943129625,
+     "stepMoveRel": 0.008170506634032534,
+     "probeKL": 0.00024557224163071554
+    },
+    {
+     "u": 36,
+     "steps": 48,
+     "gradNorm": 2.795150029612193,
+     "stepMoveRel": 0.008917506104901494,
+     "probeKL": 0.00018855498282046093
+    },
+    {
+     "u": 37,
+     "steps": 48,
+     "gradNorm": 2.7445354410105893,
+     "stepMoveRel": 0.009087784172869783,
+     "probeKL": 0.000146108921701339
+    },
+    {
+     "u": 38,
+     "steps": 48,
+     "gradNorm": 3.003764130712833,
+     "stepMoveRel": 0.007998958941842304,
+     "probeKL": 0.0000988414430378331
+    },
+    {
+     "u": 39,
+     "steps": 48,
+     "gradNorm": 2.524018934498291,
+     "stepMoveRel": 0.009593710434907497,
+     "probeKL": 0.00016815659784990373
+    },
+    {
+     "u": 40,
+     "steps": 48,
+     "gradNorm": 2.260587540368809,
+     "stepMoveRel": 0.009728985228841726,
+     "probeKL": 0.0001730282743273063
+    },
+    {
+     "u": 41,
+     "steps": 24,
+     "gradNorm": 2.840898322909473,
+     "stepMoveRel": 0.004998037213377847,
+     "probeKL": 0.00009460310789172481
+    },
+    {
+     "u": 42,
+     "steps": 48,
+     "gradNorm": 2.5183702690578165,
+     "stepMoveRel": 0.00880142271340304,
+     "probeKL": 0.0002535968803819692
+    },
+    {
+     "u": 43,
+     "steps": 24,
+     "gradNorm": 2.951716061662944,
+     "stepMoveRel": 0.0049048000842129786,
+     "probeKL": 0.00009021278986459549
+    },
+    {
+     "u": 44,
+     "steps": 48,
+     "gradNorm": 2.8184354937974625,
+     "stepMoveRel": 0.009454533242660719,
+     "probeKL": 0.0001494184365181967
+    },
+    {
+     "u": 45,
+     "steps": 32,
+     "gradNorm": 3.1288702856467063,
+     "stepMoveRel": 0.006311843552823503,
+     "probeKL": 0.00011165943483714834
+    },
+    {
+     "u": 46,
+     "steps": 48,
+     "gradNorm": 2.845344668984176,
+     "stepMoveRel": 0.008794157544037494,
+     "probeKL": 0.00018890769125127918
+    },
+    {
+     "u": 47,
+     "steps": 48,
+     "gradNorm": 2.6819496509784084,
+     "stepMoveRel": 0.00881773825078683,
+     "probeKL": 0.00023297968544822912
+    },
+    {
+     "u": 48,
+     "steps": 48,
+     "gradNorm": 2.8628955228877335,
+     "stepMoveRel": 0.008469126412913155,
+     "probeKL": 0.0001941160282053992
+    },
+    {
+     "u": 49,
+     "steps": 48,
+     "gradNorm": 2.8364191060814252,
+     "stepMoveRel": 0.008372822684705699,
+     "probeKL": 0.00019311470084392357
+    },
+    {
+     "u": 50,
+     "steps": 48,
+     "gradNorm": 2.4888881047643814,
+     "stepMoveRel": 0.008720110949995776,
+     "probeKL": 0.0001847487787143083
+    },
+    {
+     "u": 51,
+     "steps": 48,
+     "gradNorm": 2.8302176644925967,
+     "stepMoveRel": 0.00991118664562576,
+     "probeKL": 0.00011467149047010637
+    },
+    {
+     "u": 52,
+     "steps": 48,
+     "gradNorm": 3.003656835126931,
+     "stepMoveRel": 0.00820828869108543,
+     "probeKL": 0.00014714634300578427
+    },
+    {
+     "u": 53,
+     "steps": 32,
+     "gradNorm": 2.627815474195316,
+     "stepMoveRel": 0.006354649607458615,
+     "probeKL": 0.00015691046980521265
+    },
+    {
+     "u": 54,
+     "steps": 48,
+     "gradNorm": 2.9062457579871435,
+     "stepMoveRel": 0.008616702914490699,
+     "probeKL": 0.00016729379476582303
+    },
+    {
+     "u": 55,
+     "steps": 48,
+     "gradNorm": 2.5930329556565623,
+     "stepMoveRel": 0.008864222544914408,
+     "probeKL": 0.00013523574479639647
+    },
+    {
+     "u": 56,
+     "steps": 48,
+     "gradNorm": 2.8321941908452075,
+     "stepMoveRel": 0.008204614271024903,
+     "probeKL": 0.0001489189134733981
+    },
+    {
+     "u": 57,
+     "steps": 48,
+     "gradNorm": 2.9613215824765935,
+     "stepMoveRel": 0.00885956349848036,
+     "probeKL": 0.00017305073361745943
+    },
+    {
+     "u": 58,
+     "steps": 48,
+     "gradNorm": 2.612479602800277,
+     "stepMoveRel": 0.008942847117807413,
+     "probeKL": 0.00017688345863613912
+    },
+    {
+     "u": 59,
+     "steps": 24,
+     "gradNorm": 2.8778012744580654,
+     "stepMoveRel": 0.005133525064218953,
+     "probeKL": 0.00008142418280146307
+    }
+   ]
+  },
+  "aux:failure_mix": {
+   "optimizer": "optAux",
+   "lr": 0.0003,
+   "callsPerUpdate": {
+    "mean": 22,
+    "min": 24,
+    "max": 24
+   },
+   "gradNorm": {
+    "mean": 0.1471352372238387,
+    "p90": 0.16501154380980695
+   },
+   "stepMoveRelPerCall": 0.0004795949828222933,
+   "probeActionChangePerCall": 0.0020557458695255565,
+   "probeKLPerCall": 0.00022046057681770578,
+   "cumulative": {
+    "share": 0.25903439797207173,
+    "netMoveRel": 0.10151541951244343
+   },
+   "perUpdate": [
+    {
+     "u": 5,
+     "steps": 24,
+     "gradNorm": 0.3945960537069968,
+     "stepMoveRel": 0.018501814035667776,
+     "probeKL": 0.004793084107284167
+    },
+    {
+     "u": 6,
+     "steps": 24,
+     "gradNorm": 0.1716107937744599,
+     "stepMoveRel": 0.011070219356021977,
+     "probeKL": 0.0008096658032630195
+    },
+    {
+     "u": 7,
+     "steps": 24,
+     "gradNorm": 0.13527625505146681,
+     "stepMoveRel": 0.009783663257625525,
+     "probeKL": 0.00041636810867843265
+    },
+    {
+     "u": 8,
+     "steps": 24,
+     "gradNorm": 0.10775501991141395,
+     "stepMoveRel": 0.009022261944600804,
+     "probeKL": 0.001792675375926705
+    },
+    {
+     "u": 9,
+     "steps": 24,
+     "gradNorm": 0.09311918310638416,
+     "stepMoveRel": 0.009187120524079885,
+     "probeKL": 0.0005328271454376424
+    },
+    {
+     "u": 10,
+     "steps": 24,
+     "gradNorm": 0.2576818884770203,
+     "stepMoveRel": 0.019028931115450468,
+     "probeKL": 0.0006429723279305288
+    },
+    {
+     "u": 11,
+     "steps": 24,
+     "gradNorm": 0.170825479168633,
+     "stepMoveRel": 0.013181619677205809,
+     "probeKL": 0.00033867446144339236
+    },
+    {
+     "u": 12,
+     "steps": 24,
+     "gradNorm": 0.16865941349843439,
+     "stepMoveRel": 0.013692692687062781,
+     "probeKL": 0.001217089062838377
+    },
+    {
+     "u": 13,
+     "steps": 24,
+     "gradNorm": 0.14311167230846786,
+     "stepMoveRel": 0.011299436779054692,
+     "probeKL": 0.0007148246789654095
+    },
+    {
+     "u": 14,
+     "steps": 24,
+     "gradNorm": 0.1313294652568371,
+     "stepMoveRel": 0.010001567187495,
+     "probeKL": 0.0005025126111043424
+    },
+    {
+     "u": 15,
+     "steps": 24,
+     "gradNorm": 0.1692220112540579,
+     "stepMoveRel": 0.015458522016390695,
+     "probeKL": 0.001055078185807065
+    },
+    {
+     "u": 16,
+     "steps": 24,
+     "gradNorm": 0.1493153687402359,
+     "stepMoveRel": 0.012696262331078696,
+     "probeKL": 0.002156867375256392
+    },
+    {
+     "u": 17,
+     "steps": 24,
+     "gradNorm": 0.13334423423317507,
+     "stepMoveRel": 0.011095300274167608,
+     "probeKL": 0.0018913766293926913
+    },
+    {
+     "u": 18,
+     "steps": 24,
+     "gradNorm": 0.12917399693489945,
+     "stepMoveRel": 0.010781475880259553,
+     "probeKL": 0.0022151032350137398
+    },
+    {
+     "u": 19,
+     "steps": 24,
+     "gradNorm": 0.12144433942711853,
+     "stepMoveRel": 0.010070885854803016,
+     "probeKL": 0.0007579557940726432
+    },
+    {
+     "u": 20,
+     "steps": 24,
+     "gradNorm": 0.13296564671513708,
+     "stepMoveRel": 0.011056403793347644,
+     "probeKL": 0.002156411488287794
+    },
+    {
+     "u": 21,
+     "steps": 24,
+     "gradNorm": 0.1173017800449979,
+     "stepMoveRel": 0.009189491372840386,
+     "probeKL": 0.001676640989921798
+    },
+    {
+     "u": 22,
+     "steps": 24,
+     "gradNorm": 0.10816534788394738,
+     "stepMoveRel": 0.009006607640766186,
+     "probeKL": 0.0007022012498735589
+    },
+    {
+     "u": 23,
+     "steps": 24,
+     "gradNorm": 0.11537625207554845,
+     "stepMoveRel": 0.010750598465717274,
+     "probeKL": 0.0013606037378044013
+    },
+    {
+     "u": 24,
+     "steps": 24,
+     "gradNorm": 0.12045072070101469,
+     "stepMoveRel": 0.012035200953344639,
+     "probeKL": 0.0018449050419127452
+    },
+    {
+     "u": 25,
+     "steps": 24,
+     "gradNorm": 0.15887837630977666,
+     "stepMoveRel": 0.01527878460679859,
+     "probeKL": 0.0007533365668340836
+    },
+    {
+     "u": 26,
+     "steps": 24,
+     "gradNorm": 0.1365788643462513,
+     "stepMoveRel": 0.011251045361067224,
+     "probeKL": 0.0013347174100219778
+    },
+    {
+     "u": 27,
+     "steps": 24,
+     "gradNorm": 0.12183923396676188,
+     "stepMoveRel": 0.010080159601813821,
+     "probeKL": 0.00182618323110215
+    },
+    {
+     "u": 28,
+     "steps": 24,
+     "gradNorm": 0.12633961615849923,
+     "stepMoveRel": 0.010907072880532004,
+     "probeKL": 0.0009900510559559302
+    },
+    {
+     "u": 29,
+     "steps": 24,
+     "gradNorm": 0.12006754649695173,
+     "stepMoveRel": 0.010191763783304657,
+     "probeKL": 0.0027087918338300748
+    },
+    {
+     "u": 30,
+     "steps": 24,
+     "gradNorm": 0.154839030270799,
+     "stepMoveRel": 0.012354742950599533,
+     "probeKL": 0.0018312803481946125
+    },
+    {
+     "u": 31,
+     "steps": 24,
+     "gradNorm": 0.14770132128537616,
+     "stepMoveRel": 0.011050991743813276,
+     "probeKL": 0.0011240880342756338
+    },
+    {
+     "u": 32,
+     "steps": 24,
+     "gradNorm": 0.13828472101541997,
+     "stepMoveRel": 0.012025182745906606,
+     "probeKL": 0.0007966572511984692
+    },
+    {
+     "u": 33,
+     "steps": 24,
+     "gradNorm": 0.13163057651582336,
+     "stepMoveRel": 0.01082386078425462,
+     "probeKL": 0.0004107278412505556
+    },
+    {
+     "u": 34,
+     "steps": 24,
+     "gradNorm": 0.1299289283232352,
+     "stepMoveRel": 0.010460538484412392,
+     "probeKL": 0.0019357283433700536
+    },
+    {
+     "u": 35,
+     "steps": 24,
+     "gradNorm": 0.14715861656170473,
+     "stepMoveRel": 0.011108690010487825,
+     "probeKL": 0.00026431018963116214
+    },
+    {
+     "u": 36,
+     "steps": 24,
+     "gradNorm": 0.13530611285581481,
+     "stepMoveRel": 0.01123417679076375,
+     "probeKL": 0.0004922356074021439
+    },
+    {
+     "u": 37,
+     "steps": 24,
+     "gradNorm": 0.13999732279344995,
+     "stepMoveRel": 0.011386982351759008,
+     "probeKL": 0.0014398685386259088
+    },
+    {
+     "u": 38,
+     "steps": 24,
+     "gradNorm": 0.12977663698637693,
+     "stepMoveRel": 0.01024401953004327,
+     "probeKL": 0.0014342795041405144
+    },
+    {
+     "u": 39,
+     "steps": 24,
+     "gradNorm": 0.13764335469531253,
+     "stepMoveRel": 0.012406686518911818,
+     "probeKL": 0.0009613178806960106
+    },
+    {
+     "u": 40,
+     "steps": 24,
+     "gradNorm": 0.14620863131842002,
+     "stepMoveRel": 0.013051699186919232,
+     "probeKL": 0.0004611908072093627
+    },
+    {
+     "u": 41,
+     "steps": 24,
+     "gradNorm": 0.1502012685458202,
+     "stepMoveRel": 0.011441461574101334,
+     "probeKL": 0.0005177580355736038
+    },
+    {
+     "u": 42,
+     "steps": 24,
+     "gradNorm": 0.1470557181768616,
+     "stepMoveRel": 0.010782701764361921,
+     "probeKL": 0.0004422666665775889
+    },
+    {
+     "u": 43,
+     "steps": 24,
+     "gradNorm": 0.14160164782887658,
+     "stepMoveRel": 0.011390030846574544,
+     "probeKL": 0.0008777771119608856
+    },
+    {
+     "u": 44,
+     "steps": 24,
+     "gradNorm": 0.12563296007725602,
+     "stepMoveRel": 0.010595641403198,
+     "probeKL": 0.000346321036832216
+    },
+    {
+     "u": 45,
+     "steps": 24,
+     "gradNorm": 0.15888460855835582,
+     "stepMoveRel": 0.012954909475347822,
+     "probeKL": 0.0011265619234047868
+    },
+    {
+     "u": 46,
+     "steps": 24,
+     "gradNorm": 0.16501154380980695,
+     "stepMoveRel": 0.013921106080115478,
+     "probeKL": 0.0017680031000326805
+    },
+    {
+     "u": 47,
+     "steps": 24,
+     "gradNorm": 0.14725617914576797,
+     "stepMoveRel": 0.010865526266254255,
+     "probeKL": 0.0020289450446689316
+    },
+    {
+     "u": 48,
+     "steps": 24,
+     "gradNorm": 0.14115470934462618,
+     "stepMoveRel": 0.010528447148006393,
+     "probeKL": 0.0008968492542945721
+    },
+    {
+     "u": 49,
+     "steps": 24,
+     "gradNorm": 0.13260274668837718,
+     "stepMoveRel": 0.010402615955578336,
+     "probeKL": 0.003338428837726562
+    },
+    {
+     "u": 50,
+     "steps": 24,
+     "gradNorm": 0.1446784308337289,
+     "stepMoveRel": 0.011364587505693635,
+     "probeKL": 0.0032609367189305157
+    },
+    {
+     "u": 51,
+     "steps": 24,
+     "gradNorm": 0.15661612129000788,
+     "stepMoveRel": 0.011305017071219257,
+     "probeKL": 0.0021813108842663595
+    },
+    {
+     "u": 52,
+     "steps": 24,
+     "gradNorm": 0.1553726392035604,
+     "stepMoveRel": 0.011690323575536598,
+     "probeKL": 0.0019292774685396006
+    },
+    {
+     "u": 53,
+     "steps": 24,
+     "gradNorm": 0.15482254565196962,
+     "stepMoveRel": 0.011268025072876001,
+     "probeKL": 0.0028081920208728847
+    },
+    {
+     "u": 54,
+     "steps": 24,
+     "gradNorm": 0.1374339811072277,
+     "stepMoveRel": 0.010109602833137747,
+     "probeKL": 0.0013192067076843801
+    },
+    {
+     "u": 55,
+     "steps": 24,
+     "gradNorm": 0.1560621408375719,
+     "stepMoveRel": 0.010768383043665737,
+     "probeKL": 0.0007721892870674063
+    },
+    {
+     "u": 56,
+     "steps": 24,
+     "gradNorm": 0.15758884354923317,
+     "stepMoveRel": 0.010752183682222994,
+     "probeKL": 0.0006010473380232979
+    },
+    {
+     "u": 57,
+     "steps": 24,
+     "gradNorm": 0.15887668020054205,
+     "stepMoveRel": 0.010895850219380278,
+     "probeKL": 0.0004483054572058708
+    },
+    {
+     "u": 58,
+     "steps": 24,
+     "gradNorm": 0.14628034941315696,
+     "stepMoveRel": 0.01048642003328247,
+     "probeKL": 0.0003266548126264091
+    },
+    {
+     "u": 59,
+     "steps": 24,
+     "gradNorm": 0.14240112087816018,
+     "stepMoveRel": 0.010776071296506151,
+     "probeKL": 0.0014193567896008546
+    }
+   ]
+  },
+  "aux:risk": {
+   "optimizer": "optAux",
+   "lr": 0.0003,
+   "callsPerUpdate": {
+    "mean": 22,
+    "min": 24,
+    "max": 24
+   },
+   "gradNorm": {
+    "mean": 0.1177070299126173,
+    "p90": 0.1351572919513709
+   },
+   "stepMoveRelPerCall": 0.0004597804017466777,
+   "probeActionChangePerCall": 0.0019133853572239703,
+   "probeKLPerCall": 0.0001807664284637482,
+   "cumulative": {
+    "share": 0.23861438695984993,
+    "netMoveRel": 0.08658939453191997
+   },
+   "perUpdate": [
+    {
+     "u": 5,
+     "steps": 24,
+     "gradNorm": 0.13269058363015993,
+     "stepMoveRel": 0.016446036622829625,
+     "probeKL": 0.0019400392936426067
+    },
+    {
+     "u": 6,
+     "steps": 24,
+     "gradNorm": 0.12513317747975278,
+     "stepMoveRel": 0.010611335601714992,
+     "probeKL": 0.0006600231974663497
+    },
+    {
+     "u": 7,
+     "steps": 24,
+     "gradNorm": 0.13776662247541496,
+     "stepMoveRel": 0.009792913760895748,
+     "probeKL": 0.0002744144051741815
+    },
+    {
+     "u": 8,
+     "steps": 24,
+     "gradNorm": 0.11226536855201924,
+     "stepMoveRel": 0.009192111608540948,
+     "probeKL": 0.0013084579803393634
+    },
+    {
+     "u": 9,
+     "steps": 24,
+     "gradNorm": 0.11652279991973037,
+     "stepMoveRel": 0.009217267845596795,
+     "probeKL": 0.0005793749704032774
+    },
+    {
+     "u": 10,
+     "steps": 24,
+     "gradNorm": 0.14997537202088532,
+     "stepMoveRel": 0.017645102017245496,
+     "probeKL": 0.0005872111060392833
+    },
+    {
+     "u": 11,
+     "steps": 24,
+     "gradNorm": 0.1339010305991857,
+     "stepMoveRel": 0.012480841907402082,
+     "probeKL": 0.00042470620332887214
+    },
+    {
+     "u": 12,
+     "steps": 24,
+     "gradNorm": 0.13218255274180288,
+     "stepMoveRel": 0.012839599508399097,
+     "probeKL": 0.001022019886427063
+    },
+    {
+     "u": 13,
+     "steps": 24,
+     "gradNorm": 0.14493107242773423,
+     "stepMoveRel": 0.011090267273727234,
+     "probeKL": 0.0005130010234939125
+    },
+    {
+     "u": 14,
+     "steps": 24,
+     "gradNorm": 0.1351572919513709,
+     "stepMoveRel": 0.009747095224101852,
+     "probeKL": 0.00043102147627051
+    },
+    {
+     "u": 15,
+     "steps": 24,
+     "gradNorm": 0.13586777110589765,
+     "stepMoveRel": 0.014461648432019943,
+     "probeKL": 0.0009691085825537218
+    },
+    {
+     "u": 16,
+     "steps": 24,
+     "gradNorm": 0.12294161540423464,
+     "stepMoveRel": 0.012009477891323584,
+     "probeKL": 0.0018037790990464801
+    },
+    {
+     "u": 17,
+     "steps": 24,
+     "gradNorm": 0.11833457170192979,
+     "stepMoveRel": 0.010707639646833396,
+     "probeKL": 0.001440594296204359
+    },
+    {
+     "u": 18,
+     "steps": 24,
+     "gradNorm": 0.1402750481738704,
+     "stepMoveRel": 0.010594223205462236,
+     "probeKL": 0.001759545238296865
+    },
+    {
+     "u": 19,
+     "steps": 24,
+     "gradNorm": 0.12489252989264564,
+     "stepMoveRel": 0.009917453839935496,
+     "probeKL": 0.0006864058170972609
+    },
+    {
+     "u": 20,
+     "steps": 24,
+     "gradNorm": 0.11725658917285652,
+     "stepMoveRel": 0.01074681551067277,
+     "probeKL": 0.001941750520285314
+    },
+    {
+     "u": 21,
+     "steps": 24,
+     "gradNorm": 0.10640560806760525,
+     "stepMoveRel": 0.00900542828343163,
+     "probeKL": 0.0013990674898708905
+    },
+    {
+     "u": 22,
+     "steps": 24,
+     "gradNorm": 0.1083390915803808,
+     "stepMoveRel": 0.00889597801483487,
+     "probeKL": 0.0006586012241604677
+    },
+    {
+     "u": 23,
+     "steps": 24,
+     "gradNorm": 0.10914029917255312,
+     "stepMoveRel": 0.010230934196098385,
+     "probeKL": 0.0013425181040341567
+    },
+    {
+     "u": 24,
+     "steps": 24,
+     "gradNorm": 0.11381969494619054,
+     "stepMoveRel": 0.011460255644322535,
+     "probeKL": 0.0017803941587334405
+    },
+    {
+     "u": 25,
+     "steps": 24,
+     "gradNorm": 0.1329261796391395,
+     "stepMoveRel": 0.014130861550279894,
+     "probeKL": 0.000510414734357335
+    },
+    {
+     "u": 26,
+     "steps": 24,
+     "gradNorm": 0.11063108837616792,
+     "stepMoveRel": 0.010745510718301881,
+     "probeKL": 0.001034095183018385
+    },
+    {
+     "u": 27,
+     "steps": 24,
+     "gradNorm": 0.10452524310967078,
+     "stepMoveRel": 0.00969977398211145,
+     "probeKL": 0.0013060258623043808
+    },
+    {
+     "u": 28,
+     "steps": 24,
+     "gradNorm": 0.10554576688725947,
+     "stepMoveRel": 0.010387477124812318,
+     "probeKL": 0.0007678504222282277
+    },
+    {
+     "u": 29,
+     "steps": 24,
+     "gradNorm": 0.10700833369786304,
+     "stepMoveRel": 0.009875158414127014,
+     "probeKL": 0.0024569986957272364
+    },
+    {
+     "u": 30,
+     "steps": 24,
+     "gradNorm": 0.10083031449789918,
+     "stepMoveRel": 0.011690097795202014,
+     "probeKL": 0.001530025361439499
+    },
+    {
+     "u": 31,
+     "steps": 24,
+     "gradNorm": 0.10459843145016905,
+     "stepMoveRel": 0.010525557266358619,
+     "probeKL": 0.0010001024069473082
+    },
+    {
+     "u": 32,
+     "steps": 24,
+     "gradNorm": 0.10984262537589834,
+     "stepMoveRel": 0.011438576473560572,
+     "probeKL": 0.0006802517762234594
+    },
+    {
+     "u": 33,
+     "steps": 24,
+     "gradNorm": 0.11130647231244216,
+     "stepMoveRel": 0.010473143892999965,
+     "probeKL": 0.0004813861350382498
+    },
+    {
+     "u": 34,
+     "steps": 24,
+     "gradNorm": 0.1049878829905611,
+     "stepMoveRel": 0.01010048207707531,
+     "probeKL": 0.0016819068091902304
+    },
+    {
+     "u": 35,
+     "steps": 24,
+     "gradNorm": 0.10070451972076198,
+     "stepMoveRel": 0.010627475175302516,
+     "probeKL": 0.00034051731323380134
+    },
+    {
+     "u": 36,
+     "steps": 24,
+     "gradNorm": 0.11036913539559219,
+     "stepMoveRel": 0.010763750126374387,
+     "probeKL": 0.00048749473851402163
+    },
+    {
+     "u": 37,
+     "steps": 24,
+     "gradNorm": 0.10781055913454296,
+     "stepMoveRel": 0.010981156543450788,
+     "probeKL": 0.0012908393851597743
+    },
+    {
+     "u": 38,
+     "steps": 24,
+     "gradNorm": 0.09578615485258417,
+     "stepMoveRel": 0.009877688309846542,
+     "probeKL": 0.0011893106046482985
+    },
+    {
+     "u": 39,
+     "steps": 24,
+     "gradNorm": 0.11232167341123929,
+     "stepMoveRel": 0.011809334655169958,
+     "probeKL": 0.0008337588189257792
+    },
+    {
+     "u": 40,
+     "steps": 24,
+     "gradNorm": 0.10694547765861806,
+     "stepMoveRel": 0.012336822460703426,
+     "probeKL": 0.0005285097387484838
+    },
+    {
+     "u": 41,
+     "steps": 24,
+     "gradNorm": 0.11021730564475023,
+     "stepMoveRel": 0.010984537334017741,
+     "probeKL": 0.0004387501882337653
+    },
+    {
+     "u": 42,
+     "steps": 24,
+     "gradNorm": 0.10828177933870319,
+     "stepMoveRel": 0.010330602336429734,
+     "probeKL": 0.000376115092015984
+    },
+    {
+     "u": 43,
+     "steps": 24,
+     "gradNorm": 0.10430238556734411,
+     "stepMoveRel": 0.010974401642194006,
+     "probeKL": 0.000829032726250289
+    },
+    {
+     "u": 44,
+     "steps": 24,
+     "gradNorm": 0.10798648875038719,
+     "stepMoveRel": 0.010220787970323919,
+     "probeKL": 0.00035058718857567924
+    },
+    {
+     "u": 45,
+     "steps": 24,
+     "gradNorm": 0.10905444175168601,
+     "stepMoveRel": 0.01227492324799958,
+     "probeKL": 0.000950205228353656
+    },
+    {
+     "u": 46,
+     "steps": 24,
+     "gradNorm": 0.11331141862637643,
+     "stepMoveRel": 0.01321551653963043,
+     "probeKL": 0.0014677521836920465
+    },
+    {
+     "u": 47,
+     "steps": 24,
+     "gradNorm": 0.10872052360831287,
+     "stepMoveRel": 0.010490755018739549,
+     "probeKL": 0.0016943430495359078
+    },
+    {
+     "u": 48,
+     "steps": 24,
+     "gradNorm": 0.11180120937654492,
+     "stepMoveRel": 0.010283433604852076,
+     "probeKL": 0.0008916617228824917
+    },
+    {
+     "u": 49,
+     "steps": 24,
+     "gradNorm": 0.11795870561943989,
+     "stepMoveRel": 0.010080467826505221,
+     "probeKL": 0.002688071730923311
+    },
+    {
+     "u": 50,
+     "steps": 24,
+     "gradNorm": 0.11842110191595945,
+     "stepMoveRel": 0.010787956111078302,
+     "probeKL": 0.0026411624564895977
+    },
+    {
+     "u": 51,
+     "steps": 24,
+     "gradNorm": 0.12172269736979924,
+     "stepMoveRel": 0.010910159582382097,
+     "probeKL": 0.001570897906113143
+    },
+    {
+     "u": 52,
+     "steps": 24,
+     "gradNorm": 0.12809602671032677,
+     "stepMoveRel": 0.011384927609699051,
+     "probeKL": 0.0016840712853143666
+    },
+    {
+     "u": 53,
+     "steps": 24,
+     "gradNorm": 0.11703583635026187,
+     "stepMoveRel": 0.010625326559228812,
+     "probeKL": 0.0020170887387108236
+    },
+    {
+     "u": 54,
+     "steps": 24,
+     "gradNorm": 0.10944690698934824,
+     "stepMoveRel": 0.00972145993104066,
+     "probeKL": 0.0011176610627339724
+    },
+    {
+     "u": 55,
+     "steps": 24,
+     "gradNorm": 0.11657363082864285,
+     "stepMoveRel": 0.010154517981161768,
+     "probeKL": 0.0006698443952851151
+    },
+    {
+     "u": 56,
+     "steps": 24,
+     "gradNorm": 0.13053029529374233,
+     "stepMoveRel": 0.010350492720886936,
+     "probeKL": 0.0005209288134128628
+    },
+    {
+     "u": 57,
+     "steps": 24,
+     "gradNorm": 0.15195411778701307,
+     "stepMoveRel": 0.010805217186728161,
+     "probeKL": 0.0004925545025058504
+    },
+    {
+     "u": 58,
+     "steps": 24,
+     "gradNorm": 0.13029037852223932,
+     "stepMoveRel": 0.010266704053253512,
+     "probeKL": 0.00038426068140912247
+    },
+    {
+     "u": 59,
+     "steps": 24,
+     "gradNorm": 0.11424284561644493,
+     "stepMoveRel": 0.010492650448397945,
+     "probeKL": 0.0012264103820260987
+    }
+   ]
+  },
+  "aux:replay": {
+   "optimizer": "optAux",
+   "lr": 0.0003,
+   "callsPerUpdate": {
+    "mean": 22,
+    "min": 24,
+    "max": 24
+   },
+   "gradNorm": {
+    "mean": 0.06338801683962321,
+    "p90": 0.07475559915825178
+   },
+   "stepMoveRelPerCall": 0.000413162567438032,
+   "probeActionChangePerCall": 0.0017462357397249662,
+   "probeKLPerCall": 0.00014233795670036585,
+   "cumulative": {
+    "share": 0.21553666491443518,
+    "netMoveRel": 0.0776776820540736
+   },
+   "perUpdate": [
+    {
+     "u": 5,
+     "steps": 24,
+     "gradNorm": 0.09953751454159816,
+     "stepMoveRel": 0.014804909934563671,
+     "probeKL": 0.0019480681520559946
+    },
+    {
+     "u": 6,
+     "steps": 24,
+     "gradNorm": 0.06182503625392082,
+     "stepMoveRel": 0.009650508892701637,
+     "probeKL": 0.0005887022778025383
+    },
+    {
+     "u": 7,
+     "steps": 24,
+     "gradNorm": 0.06213218326505233,
+     "stepMoveRel": 0.008820874182857142,
+     "probeKL": 0.00026888089356920603
+    },
+    {
+     "u": 8,
+     "steps": 24,
+     "gradNorm": 0.06270050177689898,
+     "stepMoveRel": 0.008333057758442034,
+     "probeKL": 0.0010850042831788687
+    },
+    {
+     "u": 9,
+     "steps": 24,
+     "gradNorm": 0.06449442554203585,
+     "stepMoveRel": 0.008325837182710192,
+     "probeKL": 0.00061350708669699
+    },
+    {
+     "u": 10,
+     "steps": 24,
+     "gradNorm": 0.06640082452218542,
+     "stepMoveRel": 0.01589459833915242,
+     "probeKL": 0.000608244690737992
+    },
+    {
+     "u": 11,
+     "steps": 24,
+     "gradNorm": 0.048714144536436965,
+     "stepMoveRel": 0.011256432085571507,
+     "probeKL": 0.00039451395563693177
+    },
+    {
+     "u": 12,
+     "steps": 24,
+     "gradNorm": 0.06202646766760009,
+     "stepMoveRel": 0.011550932104510227,
+     "probeKL": 0.0006912800824075609
+    },
+    {
+     "u": 13,
+     "steps": 24,
+     "gradNorm": 0.07668132681318063,
+     "stepMoveRel": 0.009984107933334645,
+     "probeKL": 0.0005267370353419906
+    },
+    {
+     "u": 14,
+     "steps": 24,
+     "gradNorm": 0.06372782978706522,
+     "stepMoveRel": 0.008781377977913124,
+     "probeKL": 0.0005210783708376003
+    },
+    {
+     "u": 15,
+     "steps": 24,
+     "gradNorm": 0.06991234725096013,
+     "stepMoveRel": 0.012995079964121494,
+     "probeKL": 0.0009425830514251843
+    },
+    {
+     "u": 16,
+     "steps": 24,
+     "gradNorm": 0.0649988242120984,
+     "stepMoveRel": 0.010838202409247174,
+     "probeKL": 0.0014531365488550567
+    },
+    {
+     "u": 17,
+     "steps": 24,
+     "gradNorm": 0.059458109340618286,
+     "stepMoveRel": 0.009649879814259741,
+     "probeKL": 0.0009573481736426528
+    },
+    {
+     "u": 18,
+     "steps": 24,
+     "gradNorm": 0.06355563635334972,
+     "stepMoveRel": 0.009510382426839367,
+     "probeKL": 0.0011715793244283625
+    },
+    {
+     "u": 19,
+     "steps": 24,
+     "gradNorm": 0.05404344068067927,
+     "stepMoveRel": 0.008900679822942641,
+     "probeKL": 0.0005049736161791755
+    },
+    {
+     "u": 20,
+     "steps": 24,
+     "gradNorm": 0.06056310984008362,
+     "stepMoveRel": 0.009634242458889712,
+     "probeKL": 0.001254090525353815
+    },
+    {
+     "u": 21,
+     "steps": 24,
+     "gradNorm": 0.05930611789043344,
+     "stepMoveRel": 0.008079021448955497,
+     "probeKL": 0.0010608621481189074
+    },
+    {
+     "u": 22,
+     "steps": 24,
+     "gradNorm": 0.0658373937001785,
+     "stepMoveRel": 0.007965550280017261,
+     "probeKL": 0.0006507415625655745
+    },
+    {
+     "u": 23,
+     "steps": 24,
+     "gradNorm": 0.059504609521521167,
+     "stepMoveRel": 0.009192423572542442,
+     "probeKL": 0.0011738770484035373
+    },
+    {
+     "u": 24,
+     "steps": 24,
+     "gradNorm": 0.07161163513578135,
+     "stepMoveRel": 0.010314423265027324,
+     "probeKL": 0.0014051092213182592
+    },
+    {
+     "u": 25,
+     "steps": 24,
+     "gradNorm": 0.0489245873893048,
+     "stepMoveRel": 0.012707901475384746,
+     "probeKL": 0.0004421465310435709
+    },
+    {
+     "u": 26,
+     "steps": 24,
+     "gradNorm": 0.05383779714790768,
+     "stepMoveRel": 0.009640611635171794,
+     "probeKL": 0.0006985110442852302
+    },
+    {
+     "u": 27,
+     "steps": 24,
+     "gradNorm": 0.05522225413952756,
+     "stepMoveRel": 0.008692163799596713,
+     "probeKL": 0.0009020470174855972
+    },
+    {
+     "u": 28,
+     "steps": 24,
+     "gradNorm": 0.06909259150456128,
+     "stepMoveRel": 0.00932515984885881,
+     "probeKL": 0.0005228448815821317
+    },
+    {
+     "u": 29,
+     "steps": 24,
+     "gradNorm": 0.05639360703053384,
+     "stepMoveRel": 0.008858480837328112,
+     "probeKL": 0.0017450859192768226
+    },
+    {
+     "u": 30,
+     "steps": 24,
+     "gradNorm": 0.07582506713800068,
+     "stepMoveRel": 0.01051861680729615,
+     "probeKL": 0.0012943395340377704
+    },
+    {
+     "u": 31,
+     "steps": 24,
+     "gradNorm": 0.07723681482302493,
+     "stepMoveRel": 0.009382130122566645,
+     "probeKL": 0.001002708195103582
+    },
+    {
+     "u": 32,
+     "steps": 24,
+     "gradNorm": 0.07475559915825178,
+     "stepMoveRel": 0.010270918660087305,
+     "probeKL": 0.000478315879857281
+    },
+    {
+     "u": 33,
+     "steps": 24,
+     "gradNorm": 0.056739088328051294,
+     "stepMoveRel": 0.009389661459896422,
+     "probeKL": 0.0005034973409808355
+    },
+    {
+     "u": 34,
+     "steps": 24,
+     "gradNorm": 0.06362872504919038,
+     "stepMoveRel": 0.009063870018529502,
+     "probeKL": 0.0011284368927765777
+    },
+    {
+     "u": 35,
+     "steps": 24,
+     "gradNorm": 0.05562389789504205,
+     "stepMoveRel": 0.009527010111994071,
+     "probeKL": 0.00038334264361847173
+    },
+    {
+     "u": 36,
+     "steps": 24,
+     "gradNorm": 0.06099929311340472,
+     "stepMoveRel": 0.009666302168588383,
+     "probeKL": 0.0006154438161701638
+    },
+    {
+     "u": 37,
+     "steps": 24,
+     "gradNorm": 0.07227187415695363,
+     "stepMoveRel": 0.009840492597159125,
+     "probeKL": 0.0008743185659635081
+    },
+    {
+     "u": 38,
+     "steps": 24,
+     "gradNorm": 0.05512814814539747,
+     "stepMoveRel": 0.008838057660100623,
+     "probeKL": 0.0007535208772306463
+    },
+    {
+     "u": 39,
+     "steps": 24,
+     "gradNorm": 0.07118305233509081,
+     "stepMoveRel": 0.010604741796609281,
+     "probeKL": 0.0006855916767797448
+    },
+    {
+     "u": 40,
+     "steps": 24,
+     "gradNorm": 0.06429590524188487,
+     "stepMoveRel": 0.011092475881571627,
+     "probeKL": 0.00047161247024975986
+    },
+    {
+     "u": 41,
+     "steps": 24,
+     "gradNorm": 0.06559483104725693,
+     "stepMoveRel": 0.009888955289071787,
+     "probeKL": 0.00045776777419005406
+    },
+    {
+     "u": 42,
+     "steps": 24,
+     "gradNorm": 0.06873040686640364,
+     "stepMoveRel": 0.009268929068600676,
+     "probeKL": 0.00045108420151348605
+    },
+    {
+     "u": 43,
+     "steps": 24,
+     "gradNorm": 0.05935795082561005,
+     "stepMoveRel": 0.009831146816673275,
+     "probeKL": 0.0007407856410365588
+    },
+    {
+     "u": 44,
+     "steps": 24,
+     "gradNorm": 0.0679467775360907,
+     "stepMoveRel": 0.009159444545582538,
+     "probeKL": 0.0004487375907771577
+    },
+    {
+     "u": 45,
+     "steps": 24,
+     "gradNorm": 0.07814194981642275,
+     "stepMoveRel": 0.011024996802532033,
+     "probeKL": 0.0009152927174142247
+    },
+    {
+     "u": 46,
+     "steps": 24,
+     "gradNorm": 0.06657433526990751,
+     "stepMoveRel": 0.011854383769983592,
+     "probeKL": 0.0007637373932764782
+    },
+    {
+     "u": 47,
+     "steps": 24,
+     "gradNorm": 0.07392956127095918,
+     "stepMoveRel": 0.009419638790084254,
+     "probeKL": 0.0011777708444869347
+    },
+    {
+     "u": 48,
+     "steps": 24,
+     "gradNorm": 0.06277823310418444,
+     "stepMoveRel": 0.009229644386738853,
+     "probeKL": 0.0006885159966997783
+    },
+    {
+     "u": 49,
+     "steps": 24,
+     "gradNorm": 0.07747119771875625,
+     "stepMoveRel": 0.009029467209466787,
+     "probeKL": 0.0017095607694480623
+    },
+    {
+     "u": 50,
+     "steps": 24,
+     "gradNorm": 0.056919729543805225,
+     "stepMoveRel": 0.009701734616105235,
+     "probeKL": 0.0018525768311769444
+    },
+    {
+     "u": 51,
+     "steps": 24,
+     "gradNorm": 0.05074107026477606,
+     "stepMoveRel": 0.009805898051805196,
+     "probeKL": 0.0010280334395355365
+    },
+    {
+     "u": 52,
+     "steps": 24,
+     "gradNorm": 0.05359644662964183,
+     "stepMoveRel": 0.010233124006350677,
+     "probeKL": 0.0012615142901184727
+    },
+    {
+     "u": 53,
+     "steps": 24,
+     "gradNorm": 0.05955697540608379,
+     "stepMoveRel": 0.009529995182525754,
+     "probeKL": 0.001308169562666583
+    },
+    {
+     "u": 54,
+     "steps": 24,
+     "gradNorm": 0.062448068463580635,
+     "stepMoveRel": 0.00873249912021247,
+     "probeKL": 0.0008411506101131661
+    },
+    {
+     "u": 55,
+     "steps": 24,
+     "gradNorm": 0.05784536372141475,
+     "stepMoveRel": 0.009112019261804695,
+     "probeKL": 0.0006438428853305464
+    },
+    {
+     "u": 56,
+     "steps": 24,
+     "gradNorm": 0.05229832586862008,
+     "stepMoveRel": 0.009300892321316595,
+     "probeKL": 0.0005256020580062322
+    },
+    {
+     "u": 57,
+     "steps": 24,
+     "gradNorm": 0.059169768879313606,
+     "stepMoveRel": 0.009702141891080814,
+     "probeKL": 0.00048571326373381715
+    },
+    {
+     "u": 58,
+     "steps": 24,
+     "gradNorm": 0.05871905087439582,
+     "stepMoveRel": 0.00920917695298628,
+     "probeKL": 0.0003880300960997652
+    },
+    {
+     "u": 59,
+     "steps": 24,
+     "gradNorm": 0.04633110184424735,
+     "stepMoveRel": 0.009439384199942035,
+     "probeKL": 0.000961558410499037
+    }
+   ]
+  },
+  "aux:distill": {
+   "optimizer": "optAux",
+   "lr": 0.0003,
+   "callsPerUpdate": {
+    "mean": 22,
+    "min": 24,
+    "max": 24
+   },
+   "gradNorm": {
+    "mean": 2.643911418345289,
+    "p90": 3.191560605855537
+   },
+   "stepMoveRelPerCall": 0.00043195676106527715,
+   "probeActionChangePerCall": 0.002568668561382069,
+   "probeKLPerCall": 0.0003367731762048138,
+   "cumulative": {
+    "share": 0.19886773472821098,
+    "netMoveRel": 0.07332999580978608
+   },
+   "perUpdate": [
+    {
+     "u": 5,
+     "steps": 24,
+     "gradNorm": 2.76879522586719,
+     "stepMoveRel": 0.014315989620151834,
+     "probeKL": 0.003425772529309652
+    },
+    {
+     "u": 6,
+     "steps": 24,
+     "gradNorm": 1.7196047363971685,
+     "stepMoveRel": 0.009678371314729413,
+     "probeKL": 0.000917625197343685
+    },
+    {
+     "u": 7,
+     "steps": 24,
+     "gradNorm": 2.6463019069599194,
+     "stepMoveRel": 0.008828902327489941,
+     "probeKL": 0.0023195881956277614
+    },
+    {
+     "u": 8,
+     "steps": 24,
+     "gradNorm": 2.375024960481498,
+     "stepMoveRel": 0.008778948914010713,
+     "probeKL": 0.0014080392232091276
+    },
+    {
+     "u": 9,
+     "steps": 24,
+     "gradNorm": 2.645488286671284,
+     "stepMoveRel": 0.00907793097072449,
+     "probeKL": 0.003245006328446148
+    },
+    {
+     "u": 10,
+     "steps": 24,
+     "gradNorm": 2.171315386215031,
+     "stepMoveRel": 0.015108205269542365,
+     "probeKL": 0.0022652875436585266
+    },
+    {
+     "u": 11,
+     "steps": 24,
+     "gradNorm": 2.4301641476760016,
+     "stepMoveRel": 0.012036658360206213,
+     "probeKL": 0.0026040077744567945
+    },
+    {
+     "u": 12,
+     "steps": 24,
+     "gradNorm": 2.1441518835111197,
+     "stepMoveRel": 0.013477603205388385,
+     "probeKL": 0.00149522107905804
+    },
+    {
+     "u": 13,
+     "steps": 24,
+     "gradNorm": 2.333092009192453,
+     "stepMoveRel": 0.01079865477659242,
+     "probeKL": 0.0018966019501266585
+    },
+    {
+     "u": 14,
+     "steps": 24,
+     "gradNorm": 2.676834169497073,
+     "stepMoveRel": 0.009210078037211711,
+     "probeKL": 0.0031142872771786866
+    },
+    {
+     "u": 15,
+     "steps": 24,
+     "gradNorm": 2.0224166073882466,
+     "stepMoveRel": 0.014132745995129108,
+     "probeKL": 0.0028271048381109873
+    },
+    {
+     "u": 16,
+     "steps": 24,
+     "gradNorm": 2.8916124306677595,
+     "stepMoveRel": 0.012155876793345937,
+     "probeKL": 0.0009490092116236297
+    },
+    {
+     "u": 17,
+     "steps": 24,
+     "gradNorm": 2.55524069298732,
+     "stepMoveRel": 0.010454906213751268,
+     "probeKL": 0.0008231770780525109
+    },
+    {
+     "u": 18,
+     "steps": 24,
+     "gradNorm": 2.2230361789591457,
+     "stepMoveRel": 0.010299823231197085,
+     "probeKL": 0.001459833099077734
+    },
+    {
+     "u": 19,
+     "steps": 24,
+     "gradNorm": 2.3952275802902827,
+     "stepMoveRel": 0.009585077146330629,
+     "probeKL": 0.001306567198158696
+    },
+    {
+     "u": 20,
+     "steps": 24,
+     "gradNorm": 2.9337454238765073,
+     "stepMoveRel": 0.009740107627491607,
+     "probeKL": 0.0008123982780150131
+    },
+    {
+     "u": 21,
+     "steps": 24,
+     "gradNorm": 2.617363641599103,
+     "stepMoveRel": 0.008306767103500576,
+     "probeKL": 0.0007830732858819731
+    },
+    {
+     "u": 22,
+     "steps": 24,
+     "gradNorm": 2.7947262301583495,
+     "stepMoveRel": 0.008092674449737535,
+     "probeKL": 0.0026634229068925146
+    },
+    {
+     "u": 23,
+     "steps": 24,
+     "gradNorm": 2.1746051619388225,
+     "stepMoveRel": 0.010341027163846194,
+     "probeKL": 0.002347986441272078
+    },
+    {
+     "u": 24,
+     "steps": 24,
+     "gradNorm": 2.568431696043167,
+     "stepMoveRel": 0.01226084297105684,
+     "probeKL": 0.0012434264747952476
+    },
+    {
+     "u": 25,
+     "steps": 24,
+     "gradNorm": 1.7879230505777286,
+     "stepMoveRel": 0.014337997533125844,
+     "probeKL": 0.0011647031091573897
+    },
+    {
+     "u": 26,
+     "steps": 24,
+     "gradNorm": 2.471047505144891,
+     "stepMoveRel": 0.01028020784710954,
+     "probeKL": 0.0005244587349963301
+    },
+    {
+     "u": 27,
+     "steps": 24,
+     "gradNorm": 2.6880115972983387,
+     "stepMoveRel": 0.00900055636732453,
+     "probeKL": 0.00040000805129662784
+    },
+    {
+     "u": 28,
+     "steps": 24,
+     "gradNorm": 2.5519652102422565,
+     "stepMoveRel": 0.010053099231071857,
+     "probeKL": 0.0010793816870809498
+    },
+    {
+     "u": 29,
+     "steps": 24,
+     "gradNorm": 3.5332516427909293,
+     "stepMoveRel": 0.009344509651407425,
+     "probeKL": 0.0008409559937463033
+    },
+    {
+     "u": 30,
+     "steps": 24,
+     "gradNorm": 1.8915511103585523,
+     "stepMoveRel": 0.010583543435642592,
+     "probeKL": 0.0014900364805773292
+    },
+    {
+     "u": 31,
+     "steps": 24,
+     "gradNorm": 3.754213565751956,
+     "stepMoveRel": 0.0096620423882315,
+     "probeKL": 0.00444773048127316
+    },
+    {
+     "u": 32,
+     "steps": 24,
+     "gradNorm": 2.299780046831366,
+     "stepMoveRel": 0.011396488727183197,
+     "probeKL": 0.002438465100232847
+    },
+    {
+     "u": 33,
+     "steps": 24,
+     "gradNorm": 1.6332517845595982,
+     "stepMoveRel": 0.01007586456082821,
+     "probeKL": 0.0029960591608118713
+    },
+    {
+     "u": 34,
+     "steps": 24,
+     "gradNorm": 3.1432910883843217,
+     "stepMoveRel": 0.009304158030472248,
+     "probeKL": 0.00140560399673998
+    },
+    {
+     "u": 35,
+     "steps": 24,
+     "gradNorm": 3.068152765786174,
+     "stepMoveRel": 0.009351704199273838,
+     "probeKL": 0.0035706602405784
+    },
+    {
+     "u": 36,
+     "steps": 24,
+     "gradNorm": 3.1025751912989197,
+     "stepMoveRel": 0.010279365787474862,
+     "probeKL": 0.0033395831971362363
+    },
+    {
+     "u": 37,
+     "steps": 24,
+     "gradNorm": 2.1955593031190888,
+     "stepMoveRel": 0.010413331803298783,
+     "probeKL": 0.0024281247466187757
+    },
+    {
+     "u": 38,
+     "steps": 24,
+     "gradNorm": 2.0603697847803355,
+     "stepMoveRel": 0.008922871614439535,
+     "probeKL": 0.0013832175444634558
+    },
+    {
+     "u": 39,
+     "steps": 24,
+     "gradNorm": 3.303987129857081,
+     "stepMoveRel": 0.011599119277486448,
+     "probeKL": 0.00399810934907737
+    },
+    {
+     "u": 40,
+     "steps": 24,
+     "gradNorm": 2.7941829987246813,
+     "stepMoveRel": 0.011545806917571849,
+     "probeKL": 0.0037255099899142444
+    },
+    {
+     "u": 41,
+     "steps": 24,
+     "gradNorm": 2.827872795454103,
+     "stepMoveRel": 0.010065806192732927,
+     "probeKL": 0.003230711617512389
+    },
+    {
+     "u": 42,
+     "steps": 24,
+     "gradNorm": 3.2277097800571055,
+     "stepMoveRel": 0.009357164522451967,
+     "probeKL": 0.0037308550967310437
+    },
+    {
+     "u": 43,
+     "steps": 24,
+     "gradNorm": 1.5284200033600657,
+     "stepMoveRel": 0.010601632327159898,
+     "probeKL": 0.0025659175611003086
+    },
+    {
+     "u": 44,
+     "steps": 24,
+     "gradNorm": 3.4417008610163933,
+     "stepMoveRel": 0.009402524215457475,
+     "probeKL": 0.003016184072373302
+    },
+    {
+     "u": 45,
+     "steps": 24,
+     "gradNorm": 3.409516501006617,
+     "stepMoveRel": 0.011893165837572306,
+     "probeKL": 0.002276852676806943
+    },
+    {
+     "u": 46,
+     "steps": 24,
+     "gradNorm": 2.885293501182586,
+     "stepMoveRel": 0.013330914375709975,
+     "probeKL": 0.0012291295914747926
+    },
+    {
+     "u": 47,
+     "steps": 24,
+     "gradNorm": 2.666781596951766,
+     "stepMoveRel": 0.009211706286152659,
+     "probeKL": 0.0004942572244215568
+    },
+    {
+     "u": 48,
+     "steps": 24,
+     "gradNorm": 2.6465837307071105,
+     "stepMoveRel": 0.00938630400332586,
+     "probeKL": 0.002490520032266589
+    },
+    {
+     "u": 49,
+     "steps": 24,
+     "gradNorm": 3.1564914336480556,
+     "stepMoveRel": 0.009275502931104527,
+     "probeKL": 0.0005295500494327846
+    },
+    {
+     "u": 50,
+     "steps": 24,
+     "gradNorm": 3.191560605855537,
+     "stepMoveRel": 0.009887428165189298,
+     "probeKL": 0.0005456406976242448
+    },
+    {
+     "u": 51,
+     "steps": 24,
+     "gradNorm": 2.643096635317384,
+     "stepMoveRel": 0.009603870374333775,
+     "probeKL": 0.0007557804460922579
+    },
+    {
+     "u": 52,
+     "steps": 24,
+     "gradNorm": 2.7675510169107125,
+     "stepMoveRel": 0.01053009066812472,
+     "probeKL": 0.0010585130701488016
+    },
+    {
+     "u": 53,
+     "steps": 24,
+     "gradNorm": 3.005470967169609,
+     "stepMoveRel": 0.009813296260629059,
+     "probeKL": 0.0003897538489229882
+    },
+    {
+     "u": 54,
+     "steps": 24,
+     "gradNorm": 3.00795690328149,
+     "stepMoveRel": 0.008607017646397196,
+     "probeKL": 0.00249714582433439
+    },
+    {
+     "u": 55,
+     "steps": 24,
+     "gradNorm": 2.856537602103056,
+     "stepMoveRel": 0.009067288986303143,
+     "probeKL": 0.002622759443224546
+    },
+    {
+     "u": 56,
+     "steps": 24,
+     "gradNorm": 2.5006081489297465,
+     "stepMoveRel": 0.009017468111308644,
+     "probeKL": 0.002100771614395417
+    },
+    {
+     "u": 57,
+     "steps": 24,
+     "gradNorm": 3.1065868485748624,
+     "stepMoveRel": 0.009526179226790417,
+     "probeKL": 0.003562020910063588
+    },
+    {
+     "u": 58,
+     "steps": 24,
+     "gradNorm": 3.0128326983049334,
+     "stepMoveRel": 0.009083238895370157,
+     "probeKL": 0.0037561643464498404
+    },
+    {
+     "u": 59,
+     "steps": 24,
+     "gradNorm": 2.1662642472760347,
+     "stepMoveRel": 0.009690466716675276,
+     "probeKL": 0.0011425762502160317
+    }
+   ]
+  }
+ },
+ "global": {
+  "klToRefOnProbe": [
+   [
+    0,
+    null
+   ],
+   [
+    1,
+    null
+   ],
+   [
+    2,
+    null
+   ],
+   [
+    3,
+    null
+   ],
+   [
+    4,
+    null
+   ],
+   [
+    5,
+    null
+   ],
+   [
+    6,
+    null
+   ],
+   [
+    7,
+    null
+   ],
+   [
+    8,
+    null
+   ],
+   [
+    9,
+    null
+   ],
+   [
+    10,
+    null
+   ],
+   [
+    11,
+    null
+   ],
+   [
+    12,
+    null
+   ],
+   [
+    13,
+    null
+   ],
+   [
+    14,
+    null
+   ],
+   [
+    15,
+    null
+   ],
+   [
+    16,
+    null
+   ],
+   [
+    17,
+    null
+   ],
+   [
+    18,
+    null
+   ],
+   [
+    19,
+    null
+   ],
+   [
+    20,
+    null
+   ],
+   [
+    21,
+    null
+   ],
+   [
+    22,
+    null
+   ],
+   [
+    23,
+    null
+   ],
+   [
+    24,
+    null
+   ],
+   [
+    25,
+    null
+   ],
+   [
+    26,
+    null
+   ],
+   [
+    27,
+    null
+   ],
+   [
+    28,
+    null
+   ],
+   [
+    29,
+    null
+   ],
+   [
+    30,
+    null
+   ],
+   [
+    31,
+    null
+   ],
+   [
+    32,
+    null
+   ],
+   [
+    33,
+    null
+   ],
+   [
+    34,
+    null
+   ],
+   [
+    35,
+    null
+   ],
+   [
+    36,
+    null
+   ],
+   [
+    37,
+    null
+   ],
+   [
+    38,
+    null
+   ],
+   [
+    39,
+    null
+   ],
+   [
+    40,
+    null
+   ],
+   [
+    41,
+    null
+   ],
+   [
+    42,
+    null
+   ],
+   [
+    43,
+    null
+   ],
+   [
+    44,
+    null
+   ],
+   [
+    45,
+    null
+   ],
+   [
+    46,
+    null
+   ],
+   [
+    47,
+    null
+   ],
+   [
+    48,
+    null
+   ],
+   [
+    49,
+    null
+   ],
+   [
+    50,
+    null
+   ],
+   [
+    51,
+    null
+   ],
+   [
+    52,
+    null
+   ],
+   [
+    53,
+    null
+   ],
+   [
+    54,
+    null
+   ],
+   [
+    55,
+    null
+   ],
+   [
+    56,
+    null
+   ],
+   [
+    57,
+    null
+   ],
+   [
+    58,
+    null
+   ],
+   [
+    59,
+    null
+   ]
+  ],
+  "totalRelChange": [
+   [
+    0,
+    0.1023599335583305
+   ],
+   [
+    1,
+    0.1023599335583305
+   ],
+   [
+    2,
+    0.1023599335583305
+   ],
+   [
+    3,
+    0.1023599335583305
+   ],
+   [
+    4,
+    0.1023599335583305
+   ],
+   [
+    5,
+    0.11405944787212113
+   ],
+   [
+    6,
+    0.1251311540058709
+   ],
+   [
+    7,
+    0.1347013004254332
+   ],
+   [
+    8,
+    0.1422596229527686
+   ],
+   [
+    9,
+    0.14889926501259296
+   ],
+   [
+    10,
+    0.15728037779881615
+   ],
+   [
+    11,
+    0.16641408970197988
+   ],
+   [
+    12,
+    0.17563233078788018
+   ],
+   [
+    13,
+    0.1827068961759971
+   ],
+   [
+    14,
+    0.18913048462248594
+   ],
+   [
+    15,
+    0.19355812105859463
+   ],
+   [
+    16,
+    0.19933618348643808
+   ],
+   [
+    17,
+    0.20424490554369304
+   ],
+   [
+    18,
+    0.20898008823923597
+   ],
+   [
+    19,
+    0.21396873071270425
+   ],
+   [
+    20,
+    0.21604207194662686
+   ],
+   [
+    21,
+    0.2189320028345948
+   ],
+   [
+    22,
+    0.22193733470205124
+   ],
+   [
+    23,
+    0.22550563599467044
+   ],
+   [
+    24,
+    0.22983130290449413
+   ],
+   [
+    25,
+    0.23481954189472928
+   ],
+   [
+    26,
+    0.23825077765677646
+   ],
+   [
+    27,
+    0.24140777662408516
+   ],
+   [
+    28,
+    0.24524498324208335
+   ],
+   [
+    29,
+    0.24843511628198897
+   ],
+   [
+    30,
+    0.25135128029185144
+   ],
+   [
+    31,
+    0.254727273160184
+   ],
+   [
+    32,
+    0.25797093965591505
+   ],
+   [
+    33,
+    0.2608867711762878
+   ],
+   [
+    34,
+    0.2638273192149271
+   ],
+   [
+    35,
+    0.2672369433286145
+   ],
+   [
+    36,
+    0.2702476498315981
+   ],
+   [
+    37,
+    0.27440495621897193
+   ],
+   [
+    38,
+    0.2774705062291155
+   ],
+   [
+    39,
+    0.2802419137864645
+   ],
+   [
+    40,
+    0.2830894011532509
+   ],
+   [
+    41,
+    0.28550888504740546
+   ],
+   [
+    42,
+    0.28796766137351576
+   ],
+   [
+    43,
+    0.29069079301499623
+   ],
+   [
+    44,
+    0.29372333782303633
+   ],
+   [
+    45,
+    0.29768297551776507
+   ],
+   [
+    46,
+    0.300851689129525
+   ],
+   [
+    47,
+    0.30329511463192116
+   ],
+   [
+    48,
+    0.3057344349836426
+   ],
+   [
+    49,
+    0.30795757344632047
+   ],
+   [
+    50,
+    0.31010193947475345
+   ],
+   [
+    51,
+    0.31335199052077756
+   ],
+   [
+    52,
+    0.3162419801145162
+   ],
+   [
+    53,
+    0.3189355878010819
+   ],
+   [
+    54,
+    0.3213459830812897
+   ],
+   [
+    55,
+    0.3239891437848087
+   ],
+   [
+    56,
+    0.32674645983082257
+   ],
+   [
+    57,
+    0.32906779289840793
+   ],
+   [
+    58,
+    0.33186883797800504
+   ],
+   [
+    59,
+    0.3343243330401819
+   ]
+  ],
+  "probeAction": [
+   [
+    0,
+    {
+     "byPPO": {
+      "steer": 0,
+      "accel": 0
+     },
+     "byAux": {
+      "steer": 0,
+      "accel": 0
+     },
+     "vsStart": {
+      "steer": 0.009692050811835884,
+      "accel": 0.019997360766460304
+     }
+    }
+   ],
+   [
+    1,
+    {
+     "byPPO": {
+      "steer": 0,
+      "accel": 0
+     },
+     "byAux": {
+      "steer": 0,
+      "accel": 0
+     },
+     "vsStart": {
+      "steer": 0.009692050811835884,
+      "accel": 0.019997360766460304
+     }
+    }
+   ],
+   [
+    2,
+    {
+     "byPPO": {
+      "steer": 0,
+      "accel": 0
+     },
+     "byAux": {
+      "steer": 0,
+      "accel": 0
+     },
+     "vsStart": {
+      "steer": 0.009692050811835884,
+      "accel": 0.019997360766460304
+     }
+    }
+   ],
+   [
+    3,
+    {
+     "byPPO": {
+      "steer": 0,
+      "accel": 0
+     },
+     "byAux": {
+      "steer": 0,
+      "accel": 0
+     },
+     "vsStart": {
+      "steer": 0.009692050811835884,
+      "accel": 0.019997360766460304
+     }
+    }
+   ],
+   [
+    4,
+    {
+     "byPPO": {
+      "steer": 0,
+      "accel": 0
+     },
+     "byAux": {
+      "steer": 0,
+      "accel": 0
+     },
+     "vsStart": {
+      "steer": 0.009692050811835884,
+      "accel": 0.019997360766460304
+     }
+    }
+   ],
+   [
+    5,
+    {
+     "byPPO": {
+      "steer": 0.012145025723839353,
+      "accel": 0.017595453937616412
+     },
+     "byAux": {
+      "steer": 0.027729751753469145,
+      "accel": 0.0691488448658717
+     },
+     "vsStart": {
+      "steer": 0.03684361667139058,
+      "accel": 0.056822343394372865
+     }
+    }
+   ],
+   [
+    6,
+    {
+     "byPPO": {
+      "steer": 0.008364542464121882,
+      "accel": 0.015701800548363565
+     },
+     "byAux": {
+      "steer": 0.012706227641541057,
+      "accel": 0.020866989844717132
+     },
+     "vsStart": {
+      "steer": 0.037699827649209317,
+      "accel": 0.05984309218839723
+     }
+    }
+   ],
+   [
+    7,
+    {
+     "byPPO": {
+      "steer": 0.005770114780500046,
+      "accel": 0.013938927697405568
+     },
+     "byAux": {
+      "steer": 0.012407333998240233,
+      "accel": 0.016229710661853858
+     },
+     "vsStart": {
+      "steer": 0.04251749156843232,
+      "accel": 0.053516842212580684
+     }
+    }
+   ],
+   [
+    8,
+    {
+     "byPPO": {
+      "steer": 0.005841624475550589,
+      "accel": 0.01702248094282055
+     },
+     "byAux": {
+      "steer": 0.01300835560385849,
+      "accel": 0.04361463181102465
+     },
+     "vsStart": {
+      "steer": 0.03887249996945741,
+      "accel": 0.061611396961311016
+     }
+    }
+   ],
+   [
+    9,
+    {
+     "byPPO": {
+      "steer": 0.011559811592235292,
+      "accel": 0.008153421098384683
+     },
+     "byAux": {
+      "steer": 0.021178254426914123,
+      "accel": 0.027581123433066068
+     },
+     "vsStart": {
+      "steer": 0.042784692961532755,
+      "accel": 0.049034765422504734
+     }
+    }
+   ],
+   [
+    10,
+    {
+     "byPPO": {
+      "steer": 0.012726561914828238,
+      "accel": 0.013491771273379527
+     },
+     "byAux": {
+      "steer": 0.026231370152725475,
+      "accel": 0.024690761561416252
+     },
+     "vsStart": {
+      "steer": 0.03920182346767831,
+      "accel": 0.0521273726210012
+     }
+    }
+   ],
+   [
+    11,
+    {
+     "byPPO": {
+      "steer": 0.007057078389401283,
+      "accel": 0.009801081351454854
+     },
+     "byAux": {
+      "steer": 0.01392863393332533,
+      "accel": 0.02076173471327536
+     },
+     "vsStart": {
+      "steer": 0.04237096157052633,
+      "accel": 0.05509907190021579
+     }
+    }
+   ],
+   [
+    12,
+    {
+     "byPPO": {
+      "steer": 0.009865071469121744,
+      "accel": 0.015533412650839296
+     },
+     "byAux": {
+      "steer": 0.013521832495548836,
+      "accel": 0.026467192198197154
+     },
+     "vsStart": {
+      "steer": 0.046968706553350614,
+      "accel": 0.06114460727764026
+     }
+    }
+   ],
+   [
+    13,
+    {
+     "byPPO": {
+      "steer": 0.010581320361517044,
+      "accel": 0.008557223056527619
+     },
+     "byAux": {
+      "steer": 0.012637279962099512,
+      "accel": 0.019676709880513954
+     },
+     "vsStart": {
+      "steer": 0.0468548073134869,
+      "accel": 0.06228617541825088
+     }
+    }
+   ],
+   [
+    14,
+    {
+     "byPPO": {
+      "steer": 0.006874138478416114,
+      "accel": 0.01071545997548995
+     },
+     "byAux": {
+      "steer": 0.0131043231753587,
+      "accel": 0.03827006458495319
+     },
+     "vsStart": {
+      "steer": 0.042169285065195794,
+      "accel": 0.07441725734435067
+     }
+    }
+   ],
+   [
+    15,
+    {
+     "byPPO": {
+      "steer": 0.008482246480784994,
+      "accel": 0.013223191750626029
+     },
+     "byAux": {
+      "steer": 0.03293785573550423,
+      "accel": 0.029747323291985595
+     },
+     "vsStart": {
+      "steer": 0.03926255003143808,
+      "accel": 0.05996108157711433
+     }
+    }
+   ],
+   [
+    16,
+    {
+     "byPPO": {
+      "steer": 0.00737101660891426,
+      "accel": 0.021522874921025448
+     },
+     "byAux": {
+      "steer": 0.021263470447685506,
+      "accel": 0.03080480119728435
+     },
+     "vsStart": {
+      "steer": 0.04621220330701448,
+      "accel": 0.05261653983458814
+     }
+    }
+   ],
+   [
+    17,
+    {
+     "byPPO": {
+      "steer": 0.006998253087331818,
+      "accel": 0.016113180960385165
+     },
+     "byAux": {
+      "steer": 0.010217343726921513,
+      "accel": 0.023494451399468375
+     },
+     "vsStart": {
+      "steer": 0.04390611021387514,
+      "accel": 0.05529154806055203
+     }
+    }
+   ],
+   [
+    18,
+    {
+     "byPPO": {
+      "steer": 0.010057587878158358,
+      "accel": 0.011867736421571351
+     },
+     "byAux": {
+      "steer": 0.016714606881862437,
+      "accel": 0.02370703178150535
+     },
+     "vsStart": {
+      "steer": 0.038634678271520784,
+      "accel": 0.05596260338309378
+     }
+    }
+   ],
+   [
+    19,
+    {
+     "byPPO": {
+      "steer": 0.010061503995232313,
+      "accel": 0.006411292360084531
+     },
+     "byAux": {
+      "steer": 0.011129337727212585,
+      "accel": 0.011872586399931606
+     },
+     "vsStart": {
+      "steer": 0.03847580642825221,
+      "accel": 0.05438078796549917
+     }
+    }
+   ],
+   [
+    20,
+    {
+     "byPPO": {
+      "steer": 0.005858745249881281,
+      "accel": 0.015704241480008818
+     },
+     "byAux": {
+      "steer": 0.017087861565769913,
+      "accel": 0.0194946213502476
+     },
+     "vsStart": {
+      "steer": 0.034418798361755876,
+      "accel": 0.051061156199622815
+     }
+    }
+   ],
+   [
+    21,
+    {
+     "byPPO": {
+      "steer": 0.008162431575208018,
+      "accel": 0.01303620766552882
+     },
+     "byAux": {
+      "steer": 0.010394561486000597,
+      "accel": 0.012175099768519715
+     },
+     "vsStart": {
+      "steer": 0.03727206811742967,
+      "accel": 0.04921456222831466
+     }
+    }
+   ],
+   [
+    22,
+    {
+     "byPPO": {
+      "steer": 0.010488837519508465,
+      "accel": 0.012248271853621873
+     },
+     "byAux": {
+      "steer": 0.016305628453498144,
+      "accel": 0.014965703421836452
+     },
+     "vsStart": {
+      "steer": 0.0362120501576122,
+      "accel": 0.05003116792164519
+     }
+    }
+   ],
+   [
+    23,
+    {
+     "byPPO": {
+      "steer": 0.011371185860600264,
+      "accel": 0.013731257924852969
+     },
+     "byAux": {
+      "steer": 0.010007239016660563,
+      "accel": 0.023238213775421457
+     },
+     "vsStart": {
+      "steer": 0.03848174977439278,
+      "accel": 0.04598767702088935
+     }
+    }
+   ],
+   [
+    24,
+    {
+     "byPPO": {
+      "steer": 0.00589383863905546,
+      "accel": 0.01392885603047489
+     },
+     "byAux": {
+      "steer": 0.01777373773397528,
+      "accel": 0.026401934701681284
+     },
+     "vsStart": {
+      "steer": 0.03765088587473997,
+      "accel": 0.04721290987558291
+     }
+    }
+   ],
+   [
+    25,
+    {
+     "byPPO": {
+      "steer": 0.0051655193466189075,
+      "accel": 0.011063546290870363
+     },
+     "byAux": {
+      "steer": 0.011955342347818032,
+      "accel": 0.02201465753085685
+     },
+     "vsStart": {
+      "steer": 0.03794352138113766,
+      "accel": 0.046420774378102436
+     }
+    }
+   ],
+   [
+    26,
+    {
+     "byPPO": {
+      "steer": 0.00828395345070021,
+      "accel": 0.005240168154987401
+     },
+     "byAux": {
+      "steer": 0.013911365786411167,
+      "accel": 0.014353261961005614
+     },
+     "vsStart": {
+      "steer": 0.03635287860519831,
+      "accel": 0.046453484023558644
+     }
+    }
+   ],
+   [
+    27,
+    {
+     "byPPO": {
+      "steer": 0.006858237426806468,
+      "accel": 0.010210407743940664
+     },
+     "byAux": {
+      "steer": 0.011026117330374063,
+      "accel": 0.012345700907900437
+     },
+     "vsStart": {
+      "steer": 0.03838036943160006,
+      "accel": 0.0489088948785934
+     }
+    }
+   ],
+   [
+    28,
+    {
+     "byPPO": {
+      "steer": 0.0125179451368993,
+      "accel": 0.016062121851803113
+     },
+     "byAux": {
+      "steer": 0.023580579207013397,
+      "accel": 0.015268667748910225
+     },
+     "vsStart": {
+      "steer": 0.03963964540104614,
+      "accel": 0.04680575814502408
+     }
+    }
+   ],
+   [
+    29,
+    {
+     "byPPO": {
+      "steer": 0.009086048765710064,
+      "accel": 0.010413995024087574
+     },
+     "byAux": {
+      "steer": 0.012412668045058695,
+      "accel": 0.02163509374028183
+     },
+     "vsStart": {
+      "steer": 0.03777221483555593,
+      "accel": 0.05522915520931804
+     }
+    }
+   ],
+   [
+    30,
+    {
+     "byPPO": {
+      "steer": 0.009181087798992849,
+      "accel": 0.007250492891259341
+     },
+     "byAux": {
+      "steer": 0.011229378638484055,
+      "accel": 0.019122399806434487
+     },
+     "vsStart": {
+      "steer": 0.03826900063116612,
+      "accel": 0.05336123556733696
+     }
+    }
+   ],
+   [
+    31,
+    {
+     "byPPO": {
+      "steer": 0.006429550294774211,
+      "accel": 0.012606897367858139
+     },
+     "byAux": {
+      "steer": 0.008372980547221687,
+      "accel": 0.024571577191130345
+     },
+     "vsStart": {
+      "steer": 0.039332555033112726,
+      "accel": 0.05522279652009132
+     }
+    }
+   ],
+   [
+    32,
+    {
+     "byPPO": {
+      "steer": 0.0073870711784636,
+      "accel": 0.00745251895304655
+     },
+     "byAux": {
+      "steer": 0.021427025935274457,
+      "accel": 0.020317147365298993
+     },
+     "vsStart": {
+      "steer": 0.03757139052041225,
+      "accel": 0.05555715499809821
+     }
+    }
+   ],
+   [
+    33,
+    {
+     "byPPO": {
+      "steer": 0.004947333773529294,
+      "accel": 0.01463318276628911
+     },
+     "byAux": {
+      "steer": 0.0170663480165274,
+      "accel": 0.015704987028740902
+     },
+     "vsStart": {
+      "steer": 0.040669450309039235,
+      "accel": 0.05107436552832212
+     }
+    }
+   ],
+   [
+    34,
+    {
+     "byPPO": {
+      "steer": 0.01982063479957219,
+      "accel": 0.010641254918127174
+     },
+     "byAux": {
+      "steer": 0.02637541773214025,
+      "accel": 0.01612049636268864
+     },
+     "vsStart": {
+      "steer": 0.03679514730119138,
+      "accel": 0.05783481701890025
+     }
+    }
+   ],
+   [
+    35,
+    {
+     "byPPO": {
+      "steer": 0.008081665793042703,
+      "accel": 0.01303896891691636
+     },
+     "byAux": {
+      "steer": 0.012426116339156579,
+      "accel": 0.021251769147170307
+     },
+     "vsStart": {
+      "steer": 0.03882641064321035,
+      "accel": 0.046370337656014726
+     }
+    }
+   ],
+   [
+    36,
+    {
+     "byPPO": {
+      "steer": 0.01114771629477218,
+      "accel": 0.01673229168343937
+     },
+     "byAux": {
+      "steer": 0.02450925620812061,
+      "accel": 0.024639932436091527
+     },
+     "vsStart": {
+      "steer": 0.03948561499321013,
+      "accel": 0.04851975237951578
+     }
+    }
+   ],
+   [
+    37,
+    {
+     "byPPO": {
+      "steer": 0.008835980881401362,
+      "accel": 0.01187092967030523
+     },
+     "byAux": {
+      "steer": 0.015318506472256743,
+      "accel": 0.017676956542246103
+     },
+     "vsStart": {
+      "steer": 0.03958644201394179,
+      "accel": 0.051126723927303885
+     }
+    }
+   ],
+   [
+    38,
+    {
+     "byPPO": {
+      "steer": 0.009651599023499102,
+      "accel": 0.010135890463018882
+     },
+     "byAux": {
+      "steer": 0.017297917457021583,
+      "accel": 0.012270187530155852
+     },
+     "vsStart": {
+      "steer": 0.04072986540941059,
+      "accel": 0.0518406741333024
+     }
+    }
+   ],
+   [
+    39,
+    {
+     "byPPO": {
+      "steer": 0.005615005240876769,
+      "accel": 0.015275802984646702
+     },
+     "byAux": {
+      "steer": 0.022430720565566276,
+      "accel": 0.02488751690772517
+     },
+     "vsStart": {
+      "steer": 0.0372418554683378,
+      "accel": 0.05791325147819748
+     }
+    }
+   ],
+   [
+    40,
+    {
+     "byPPO": {
+      "steer": 0.010467712128964024,
+      "accel": 0.015464829354215226
+     },
+     "byAux": {
+      "steer": 0.029607566226614423,
+      "accel": 0.014802608830677855
+     },
+     "vsStart": {
+      "steer": 0.04614555105509588,
+      "accel": 0.0532338594419457
+     }
+    }
+   ],
+   [
+    41,
+    {
+     "byPPO": {
+      "steer": 0.00768593853671895,
+      "accel": 0.009404377388115392
+     },
+     "byAux": {
+      "steer": 0.011657266361723373,
+      "accel": 0.02152403298621408
+     },
+     "vsStart": {
+      "steer": 0.04653816326708693,
+      "accel": 0.05712703990246837
+     }
+    }
+   ],
+   [
+    42,
+    {
+     "byPPO": {
+      "steer": 0.013195033024771874,
+      "accel": 0.017356606517793693
+     },
+     "byAux": {
+      "steer": 0.011858991822862208,
+      "accel": 0.034991728807661104
+     },
+     "vsStart": {
+      "steer": 0.04663922679193888,
+      "accel": 0.05381581057840634
+     }
+    }
+   ],
+   [
+    43,
+    {
+     "byPPO": {
+      "steer": 0.008814010504162084,
+      "accel": 0.009062285586956875
+     },
+     "byAux": {
+      "steer": 0.02083735780379037,
+      "accel": 0.019652730495593573
+     },
+     "vsStart": {
+      "steer": 0.044825627201991125,
+      "accel": 0.055153936375418766
+     }
+    }
+   ],
+   [
+    44,
+    {
+     "byPPO": {
+      "steer": 0.00971797536833563,
+      "accel": 0.007287234537830756
+     },
+     "byAux": {
+      "steer": 0.01657346926771197,
+      "accel": 0.014766981045998051
+     },
+     "vsStart": {
+      "steer": 0.042537478859813405,
+      "accel": 0.05169670045933117
+     }
+    }
+   ],
+   [
+    45,
+    {
+     "byPPO": {
+      "steer": 0.009720676546578488,
+      "accel": 0.007330029918222181
+     },
+     "byAux": {
+      "steer": 0.01762548603355413,
+      "accel": 0.012652161340213297
+     },
+     "vsStart": {
+      "steer": 0.042712109700050294,
+      "accel": 0.054642217315716834
+     }
+    }
+   ],
+   [
+    46,
+    {
+     "byPPO": {
+      "steer": 0.005980490329422997,
+      "accel": 0.011106669903050204
+     },
+     "byAux": {
+      "steer": 0.009948511112064296,
+      "accel": 0.014642240879986446
+     },
+     "vsStart": {
+      "steer": 0.04403508189083283,
+      "accel": 0.05228879606221426
+     }
+    }
+   ],
+   [
+    47,
+    {
+     "byPPO": {
+      "steer": 0.015282278200153598,
+      "accel": 0.006305024362632139
+     },
+     "byAux": {
+      "steer": 0.020347354896500747,
+      "accel": 0.01594560849666493
+     },
+     "vsStart": {
+      "steer": 0.04224219317184463,
+      "accel": 0.05548416020418756
+     }
+    }
+   ],
+   [
+    48,
+    {
+     "byPPO": {
+      "steer": 0.010151283269919986,
+      "accel": 0.003902830556384629
+     },
+     "byAux": {
+      "steer": 0.012714369334787534,
+      "accel": 0.01412467409789997
+     },
+     "vsStart": {
+      "steer": 0.040484662934673565,
+      "accel": 0.05477719608410325
+     }
+    }
+   ],
+   [
+    49,
+    {
+     "byPPO": {
+      "steer": 0.007484007017588112,
+      "accel": 0.016182095101875404
+     },
+     "byAux": {
+      "steer": 0.009812619481692764,
+      "accel": 0.012440872488461707
+     },
+     "vsStart": {
+      "steer": 0.04160177558572542,
+      "accel": 0.05234759439935033
+     }
+    }
+   ],
+   [
+    50,
+    {
+     "byPPO": {
+      "steer": 0.017616116242955115,
+      "accel": 0.013966996414183086
+     },
+     "byAux": {
+      "steer": 0.0216527864931777,
+      "accel": 0.018898597896914282
+     },
+     "vsStart": {
+      "steer": 0.04152072986629207,
+      "accel": 0.05212172275323468
+     }
+    }
+   ],
+   [
+    51,
+    {
+     "byPPO": {
+      "steer": 0.006959380936706339,
+      "accel": 0.014722261116332902
+     },
+     "byAux": {
+      "steer": 0.016086660435803424,
+      "accel": 0.01033303213160508
+     },
+     "vsStart": {
+      "steer": 0.04495245752393373,
+      "accel": 0.04894750241069801
+     }
+    }
+   ],
+   [
+    52,
+    {
+     "byPPO": {
+      "steer": 0.006994068104305029,
+      "accel": 0.009527336133174913
+     },
+     "byAux": {
+      "steer": 0.013536906195028564,
+      "accel": 0.021450865076168668
+     },
+     "vsStart": {
+      "steer": 0.04064252288459613,
+      "accel": 0.05665792875678477
+     }
+    }
+   ],
+   [
+    53,
+    {
+     "byPPO": {
+      "steer": 0.006889697179019549,
+      "accel": 0.006173050702606986
+     },
+     "byAux": {
+      "steer": 0.012894289760254196,
+      "accel": 0.01273716207765574
+     },
+     "vsStart": {
+      "steer": 0.04257581904970209,
+      "accel": 0.0526012393634403
+     }
+    }
+   ],
+   [
+    54,
+    {
+     "byPPO": {
+      "steer": 0.012941076081375513,
+      "accel": 0.01623334973162116
+     },
+     "byAux": {
+      "steer": 0.015359507455286803,
+      "accel": 0.01889740835492404
+     },
+     "vsStart": {
+      "steer": 0.045604276317490644,
+      "accel": 0.05198335843703461
+     }
+    }
+   ],
+   [
+    55,
+    {
+     "byPPO": {
+      "steer": 0.01058971187843838,
+      "accel": 0.009008390862831561
+     },
+     "byAux": {
+      "steer": 0.010856256192099067,
+      "accel": 0.013935413468857405
+     },
+     "vsStart": {
+      "steer": 0.04552360300472458,
+      "accel": 0.05460480047322136
+     }
+    }
+   ],
+   [
+    56,
+    {
+     "byPPO": {
+      "steer": 0.004399886441099454,
+      "accel": 0.013051204899497293
+     },
+     "byAux": {
+      "steer": 0.0175249496664307,
+      "accel": 0.015815541769136132
+     },
+     "vsStart": {
+      "steer": 0.03884365956028546,
+      "accel": 0.059143998171393264
+     }
+    }
+   ],
+   [
+    57,
+    {
+     "byPPO": {
+      "steer": 0.005235677693292473,
+      "accel": 0.013445797705955442
+     },
+     "byAux": {
+      "steer": 0.008205196451044117,
+      "accel": 0.013038429212684832
+     },
+     "vsStart": {
+      "steer": 0.03776114411978426,
+      "accel": 0.05535538851211186
+     }
+    }
+   ],
+   [
+    58,
+    {
+     "byPPO": {
+      "steer": 0.009979695572759795,
+      "accel": 0.015069972329811776
+     },
+     "byAux": {
+      "steer": 0.01247165276972595,
+      "accel": 0.020497140767552935
+     },
+     "vsStart": {
+      "steer": 0.0415950779075871,
+      "accel": 0.05368077277714889
+     }
+    }
+   ],
+   [
+    59,
+    {
+     "byPPO": {
+      "steer": 0.007758712714924343,
+      "accel": 0.009742323619256865
+     },
+     "byAux": {
+      "steer": 0.01177088743390442,
+      "accel": 0.022507894436287756
+     },
+     "vsStart": {
+      "steer": 0.04289206933442813,
+      "accel": 0.05240317682313389
+     }
+    }
+   ]
+  ]
+ }
+}
