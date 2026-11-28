@@ -1,0 +1,30 @@
+{
+ "eval": {
+  "public/models/ppo-champion.json": {
+   "evalIdentical": true,
+   "valIdentical": true
+  },
+  "public/models/ppo-l3-candidate.json": {
+   "evalIdentical": true,
+   "valIdentical": true
+  }
+ },
+ "evalVsP9Cache": {
+  "public/models/ppo-champion.json": {
+   "2": true,
+   "3": true,
+   "5": true
+  },
+  "public/models/ppo-l3-candidate.json": {
+   "2": true,
+   "3": true,
+   "5": true
+  }
+ },
+ "bench": {
+  "expert": true,
+  "public/models/ppo-champion.json": true,
+  "public/models/ppo-l3-candidate.json": true
+ },
+ "allIdentical": true
+}

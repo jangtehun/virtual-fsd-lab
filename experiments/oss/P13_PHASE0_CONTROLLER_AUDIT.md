@@ -135,7 +135,15 @@
 
 ## 8. 회귀 검증 결과
 
-(실행 결과 기록)
+`experiments/oss/P13/phase0/regression.json`
+
+- 기존 테스트 10종 전부 통과: rl-unit · sensor-trace · scenarios · import-trajectories · rlstats · rlstats-ext · instrument · p10-regression · p13-expert-parity · evo-unit.
+- `eval-suite`(챔피언·L3 후보):
+  - P0 기준선과 eval(L1·L2·L3·L5)·val(L3·L5) 완전 동일.
+  - P9 캐시와 도로별 결과까지 동일.
+  - `expert.js` 변경 뒤에도 환경의 정체 판정(전문가 출발 의도)이 바뀌지 않았음을 뜻한다.
+- 시나리오 벤치(전문가·챔피언·L3 후보): P3 기준선과 완전 동일(118 · 34 · 68 / 120).
+- 모델 해시 4/4 OK.
 
 ## 부록: 파일
 
