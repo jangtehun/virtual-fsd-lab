@@ -1,0 +1,33 @@
+{
+ "def": "스크립트 머리말",
+ "drivingPolicy": "public/models/ppo-l3-candidate.json (결정론 μ)",
+ "seeds": "L3·L5 × 1000~1029 (학습 범위)",
+ "steps": 30846,
+ "tally": {
+  "reason:curve": 4975,
+  "reason:red light": 10631,
+  "light:invisible": 847,
+  "light:visible": 9784,
+  "reason:cruise": 10767,
+  "reason:pedestrian": 777,
+  "obj:pedestrian:radarObs": 777,
+  "reason:hazard": 2471,
+  "obj:hazard:invisible": 138,
+  "obj:hazard:radarRangeNotTop2": 330,
+  "obj:hazard:lidarOnly": 55,
+  "obj:hazard:radarObs": 1948,
+  "reason:turn": 1210,
+  "reason:emergency": 15,
+  "obj:emergency:radarObs": 8,
+  "obj:emergency:lidarOnly": 7
+ },
+ "lightInvisibleWhy": {
+  "outside_hfov": 847,
+  "visible": 9784
+ },
+ "lightInvisibleStopDist": {
+  "p10": 29.2,
+  "p50": 55,
+  "p90": 67.5
+ }
+}

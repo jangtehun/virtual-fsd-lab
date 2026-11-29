@@ -1,0 +1,64 @@
+{
+ "checks": {
+  "A_warmstart_mlp": {
+   "pass": true,
+   "detail": {
+    "maxAbsDiff_vs_candidate(clipped to action space)": 2.384185791015625e-07,
+    "note": "SB3 predict는 행동 공간 [-1,1]로 클립 — env도 같은 클램프"
+   }
+  },
+  "B_lstm_state_reset": {
+   "pass": true,
+   "detail": {
+    "hiddenNormAfter5Steps": 98.92465209960938,
+    "resetReproducesFirstAction": true
+   }
+  },
+  "C_small_training": {
+   "pass": true,
+   "detail": {
+    "ppo_mlp_steps_per_s(incl. updates, 8 envs)": 3364.9,
+    "recurrent_ppo_steps_per_s": 1269.7,
+    "episodes": 49,
+    "trainSeedsUsedAllInTrainRange": true,
+    "recentReasons": [
+     "offroad",
+     "offroad",
+     "departure",
+     "wrongway",
+     "offroad",
+     "wrongway",
+     "offroad",
+     "wrongway",
+     "wrongway",
+     "offroad",
+     "wrongway",
+     "departure",
+     "wrongway",
+     "offroad",
+     "redlight",
+     "offroad",
+     "redlight",
+     "redlight",
+     "offroad",
+     "departure"
+    ]
+   }
+  },
+  "D_checkpoint_resume": {
+   "pass": true,
+   "detail": {
+    "bitIdenticalToUninterrupted": true,
+    "maxAbsDiff": 0.0,
+    "num_timesteps": 512
+   }
+  }
+ },
+ "fails": 0,
+ "versions": {
+  "torch": "2.15.0+cu132",
+  "sb3": "2.9.2",
+  "sb3_contrib": "2.9.2",
+  "numpy": "2.5.5"
+ }
+}

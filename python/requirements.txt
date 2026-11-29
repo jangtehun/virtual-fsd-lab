@@ -1,0 +1,7 @@
+# 검증한 버전 (2026-11-29, Python 3.13.18, CPU). torch는 PyPI 휠(download.pytorch.org는 이 환경 네트워크 정책에서 차단)
+torch==2.15.0
+stable_baselines3==2.9.2
+sb3_contrib==2.9.2
+gymnasium==1.4.0
+numpy==2.5.5
+tensorboard==2.21.0

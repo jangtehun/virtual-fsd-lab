@@ -1,0 +1,130 @@
+{
+ "checks": {
+  "1_determinism_L3": {
+   "pass": true,
+   "detail": {
+    "steps": 44,
+    "end": [
+     true,
+     false,
+     "departure"
+    ]
+   }
+  },
+  "2_transfer_L3": {
+   "pass": true,
+   "detail": {
+    "steps": 44,
+    "obsHashEqual": true,
+    "rewardEqual": true
+   }
+  },
+  "1_determinism_L5": {
+   "pass": true,
+   "detail": {
+    "steps": 75,
+    "end": [
+     true,
+     false,
+     "wrongway"
+    ]
+   }
+  },
+  "2_transfer_L5": {
+   "pass": true,
+   "detail": {
+    "steps": 75,
+    "obsHashEqual": true,
+    "rewardEqual": true
+   }
+  },
+  "1_determinism_L2": {
+   "pass": true,
+   "detail": {
+    "steps": 64,
+    "end": [
+     true,
+     false,
+     "wrongway"
+    ]
+   }
+  },
+  "2_transfer_L2": {
+   "pass": true,
+   "detail": {
+    "steps": 64,
+    "obsHashEqual": true,
+    "rewardEqual": true
+   }
+  },
+  "3_action_clamp_units": {
+   "pass": true,
+   "detail": {
+    "accelScale_m_s2": 7,
+    "note": "종방향 1.0 = +7 m/s² 요청(페달 변환·한계는 env 내부)"
+   }
+  },
+  "4_normalization": {
+   "pass": true,
+   "detail": {
+    "steps": 200
+   }
+  },
+  "5_policy_forward": {
+   "pass": true,
+   "detail": {
+    "jsExactReplica_bitEqual": true,
+    "float32MatmulMaxAbsErr": 3.8836151361465454e-07
+   }
+  },
+  "6_episode_L3": {
+   "pass": true,
+   "detail": {
+    "steps": 835,
+    "end": "redlight",
+    "jsEnd": "redlight",
+    "t": 55.66666666666607
+   }
+  },
+  "6_episode_L5": {
+   "pass": true,
+   "detail": {
+    "steps": 667,
+    "end": "departure",
+    "jsEnd": "departure",
+    "t": 44.466666666666704
+   }
+  },
+  "6_episode_L2": {
+   "pass": true,
+   "detail": {
+    "steps": 901,
+    "end": "truncated",
+    "jsEnd": "truncated",
+    "t": 60.06666666666582
+   }
+  },
+  "6_timing": {
+   "pass": true,
+   "detail": {
+    "dt": 0.03333333333333333,
+    "sub": 2,
+    "decisionHz": 15
+   }
+  },
+  "7_throughput": {
+   "pass": true,
+   "detail": {
+    "bridge_steps_per_s(workers x envs)": {
+     "1x1": 1524.8,
+     "1x8": 2863.6,
+     "2x8": 2562.7,
+     "4x8": 2842.8
+    },
+    "js_inprocess_single_env_steps_per_s": 4294.8,
+    "note": "순차 워커 루프(동기). 비동기 병렬 시 증가 여지"
+   }
+  }
+ },
+ "fails": 0
+}
