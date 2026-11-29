@@ -36,3 +36,22 @@ def forward_f32(layers, x):
         if act == 'tanh':
             h = np.tanh(h)
     return h
+
+
+def save_actor_json(path, layers, log_std, obs_norm, meta=None):
+    """기존 웹·JS 형식(모델 JSON)으로 저장: layers [(W[in,out] float32, b float32, act)], logStd, obsNorm{mean,std,count}.
+    공식 챔피언·L3 후보 경로에는 쓰지 않는다(호출 측 책임) — 경로가 public/models/ppo-champion.json·ppo-l3-candidate.json이면 거부."""
+    import os
+    if os.path.basename(path) in ('ppo-champion.json', 'ppo-l3-candidate.json'):
+        raise ValueError('공식 모델 파일에는 쓸 수 없습니다: ' + path)
+    enc = lambda a: base64.b64encode(np.ascontiguousarray(a, dtype=np.float32).tobytes()).decode()
+    o = {'format': 'vfsd-ppo-actor-v1', 'layers': [{'in': int(W.shape[0]), 'out': int(W.shape[1]), 'W': enc(W), 'b': enc(b), 'act': act} for W, b, act in layers],
+         'logStd': [float(x) for x in log_std], 'obsNorm': obs_norm, 'obs': {'frame': 45, 'stack': 3}}
+    o.update(meta or {})
+    json.dump(o, open(path, 'w'))
+    return path
+
+
+def layers_from_torch_mlp(linears, acts):
+    """torch.nn.Linear 목록 → [(W[in,out], b, act)] (torch weight[out,in]의 전치)"""
+    return [(lin.weight.detach().cpu().numpy().T.astype(np.float32), lin.bias.detach().cpu().numpy().astype(np.float32), a) for lin, a in zip(linears, acts)]

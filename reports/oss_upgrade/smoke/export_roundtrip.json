@@ -1,0 +1,6 @@
+{
+ "pass": true,
+ "jsEqualsPythonExactReplica": true,
+ "torchVsJsMaxAbsDiff": 4.172325134277344e-07,
+ "officialFileGuard": true
+}
