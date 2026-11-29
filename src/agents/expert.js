@@ -17,6 +17,7 @@ const COMFORT_DEC = 2.2;
 // 차량 전방 코리도(목표 차선 진행 구간, 회전 예정이면 회전 경로까지) 안의 장애물 목록
 // kind: car(고장 차량 포함) | ped | light(정지선) | box(교차로 건너편 정체 → 정지선 대기) | yield(비보호 좌회전 양보 지점) | cap(비켜 가는 정지 물체: 속도 상한)
 // opts.lightDecision(sig, car) → 'stop' | 'go' | null (평가 전용 판단 주입; 없거나 null이면 기존 규칙 그대로 — 기본 경로 불변)
+// opts.objectFilter(obj) → false면 그 차량·보행자를 판단에서 뺀다 · opts.pedPredictSec(기본 2.0) — 둘 다 정보 비대칭 반사실 측정 전용(기본값이면 기존과 같음)
 export function scanObstacles(world, car, range = 70, opts = null) {
   const net = world.network;
   const P = routePath(world, car);
@@ -32,8 +33,10 @@ export function scanObstacles(world, car, range = 70, opts = null) {
   const out = [];
   const range2 = (range + 5) * (range + 5);
 
+  const keep = opts && opts.objectFilter ? opts.objectFilter : null, predT = opts && opts.pedPredictSec !== undefined ? opts.pedPredictSec : 2.0;
   for (const o of world.cars) {
     if (o === car || !o.alive) continue;
+    if (keep && !keep(o)) continue;
     const dx = o.x - car.x, dz = o.z - car.z;
     if (dx * dx + dz * dz > range2) continue;
     for (const g of segs) {
@@ -65,6 +68,7 @@ export function scanObstacles(world, car, range = 70, opts = null) {
   }
 
   for (const p of world.peds) {
+    if (keep && !keep(p)) continue;
     const dx = p.x - car.x, dz = p.z - car.z;
     if (dx * dx + dz * dz > 50 * 50) continue;
     if (p.state !== 'cross' && Math.abs(p.d) > net.edge + 0.3) continue;
@@ -75,7 +79,7 @@ export function scanObstacles(world, car, range = 70, opts = null) {
       // 2초 후 예측 위치까지의 횡방향 구간이 코리도와 겹치면 장애물
       const pp = g.P.pointAt(pr.s);
       const vn = -p.vx * pp.tz + p.vz * pp.tx;
-      const d1 = pr.d, d2 = pr.d + vn * 2.0;
+      const d1 = pr.d, d2 = pr.d + vn * predT;
       const pmin = Math.min(d1, d2) - 0.6, pmax = Math.max(d1, d2) + 0.6;
       if (pmax < g.lo - car.hw - 0.3 || pmin > g.hi + car.hw + 0.3) continue;
       out.push({ kind: 'ped', gap: g.base + a - car.hl - 0.6, v: 0, s0: 2.5, ref: p });
@@ -152,9 +156,10 @@ export function nextSignal(world, car) {
 }
 
 // 커브(회전 경로 포함)를 고려한 목표 속도
-function curveSpeed(world, car, vCruise) {
+// look: 지도 곡률을 미리 보는 거리(m, 기본 60) — opts.curveLookahead로 반사실 측정 시에만 바꾼다
+function curveSpeed(world, car, vCruise, look = 60) {
   let v = vCruise;
-  for (let x = 0; x <= 60; x += 2) {
+  for (let x = 0; x <= look; x += 2) {
     const k = Math.abs(routeCurvature(world, car, x)) + 1e-4;
     const vc = Math.sqrt(LAT_ACC / k);
     v = Math.min(v, Math.sqrt(vc * vc + 2 * COMFORT_DEC * x));
@@ -192,7 +197,7 @@ export function purePursuitSteer(world, car, offset) {
 export function expertAction(world, car, opts = null) {
   const steer = purePursuitSteer(world, car, car.refOffset);
   const vCruise = Math.min(car.cruise, V.maxSpeed);
-  const v0 = Math.max(0.5, curveSpeed(world, car, vCruise));
+  const v0 = Math.max(0.5, curveSpeed(world, car, vCruise, opts && opts.curveLookahead !== undefined ? opts.curveLookahead : 60));
   const v = car.v;
   let a = IDM.amax * (1 - Math.pow(v / v0, IDM.delta));
   const pt = pendingTurn(world, car);

@@ -1,0 +1,242 @@
+{
+ "pool": 12,
+ "poolNote": "P13 대조 M 6 + 처리 M+R1 6 (같은 M 계열 절차)",
+ "sims": 120,
+ "bootReps": 600,
+ "rates": {
+  "completionL35": 0.2483,
+  "redL35": 0.1258,
+  "departureL35": 0.345,
+  "stallL35": 0.1217
+ },
+ "seedSD": {
+  "completionL35": 0.0455,
+  "redL35": 0.0478,
+  "departureL35": 0.0726,
+  "stallL35": 0.0432
+ },
+ "results": {
+  "completionL35": {
+   "6": {
+    "ciHalfWidthMedian": 0.0709,
+    "ciHalfWidthP90": 0.0817,
+    "falsePositiveRate": 0.008,
+    "power": {
+     "0.05": 0.183,
+     "0.08": 0.558,
+     "0.1": 0.792,
+     "0.15": 0.975
+    }
+   },
+   "8": {
+    "ciHalfWidthMedian": 0.0638,
+    "ciHalfWidthP90": 0.0719,
+    "falsePositiveRate": 0.008,
+    "power": {
+     "0.05": 0.225,
+     "0.08": 0.717,
+     "0.1": 0.892,
+     "0.15": 1
+    }
+   },
+   "10": {
+    "ciHalfWidthMedian": 0.057,
+    "ciHalfWidthP90": 0.0631,
+    "falsePositiveRate": 0,
+    "power": {
+     "0.05": 0.333,
+     "0.08": 0.817,
+     "0.1": 0.975,
+     "0.15": 1
+    }
+   },
+   "12": {
+    "ciHalfWidthMedian": 0.0529,
+    "ciHalfWidthP90": 0.0584,
+    "falsePositiveRate": 0,
+    "power": {
+     "0.05": 0.433,
+     "0.08": 0.858,
+     "0.1": 0.975,
+     "0.15": 1
+    }
+   },
+   "16": {
+    "ciHalfWidthMedian": 0.0463,
+    "ciHalfWidthP90": 0.0513,
+    "falsePositiveRate": 0,
+    "power": {
+     "0.05": 0.5,
+     "0.08": 0.95,
+     "0.1": 1,
+     "0.15": 1
+    }
+   }
+  },
+  "redL35": {
+   "6": {
+    "ciHalfWidthMedian": 0.0617,
+    "ciHalfWidthP90": 0.07,
+    "falsePositiveRate": 0.017,
+    "power": {
+     "0.03": 0.192,
+     "0.05": 0.367,
+     "0.08": 0.7
+    }
+   },
+   "8": {
+    "ciHalfWidthMedian": 0.055,
+    "ciHalfWidthP90": 0.0613,
+    "falsePositiveRate": 0.033,
+    "power": {
+     "0.03": 0.142,
+     "0.05": 0.433,
+     "0.08": 0.833
+    }
+   },
+   "10": {
+    "ciHalfWidthMedian": 0.0495,
+    "ciHalfWidthP90": 0.055,
+    "falsePositiveRate": 0.025,
+    "power": {
+     "0.03": 0.167,
+     "0.05": 0.525,
+     "0.08": 0.867
+    }
+   },
+   "12": {
+    "ciHalfWidthMedian": 0.0454,
+    "ciHalfWidthP90": 0.0508,
+    "falsePositiveRate": 0.025,
+    "power": {
+     "0.03": 0.25,
+     "0.05": 0.625,
+     "0.08": 0.958
+    }
+   },
+   "16": {
+    "ciHalfWidthMedian": 0.0397,
+    "ciHalfWidthP90": 0.0432,
+    "falsePositiveRate": 0.017,
+    "power": {
+     "0.03": 0.317,
+     "0.05": 0.683,
+     "0.08": 0.992
+    }
+   }
+  },
+  "departureL35": {
+   "6": {
+    "ciHalfWidthMedian": 0.0942,
+    "ciHalfWidthP90": 0.1084,
+    "falsePositiveRate": 0.017,
+    "power": {
+     "0.05": 0.142,
+     "0.08": 0.317,
+     "0.1": 0.5,
+     "0.15": 0.833
+    }
+   },
+   "8": {
+    "ciHalfWidthMedian": 0.0831,
+    "ciHalfWidthP90": 0.0963,
+    "falsePositiveRate": 0,
+    "power": {
+     "0.05": 0.142,
+     "0.08": 0.467,
+     "0.1": 0.692,
+     "0.15": 0.958
+    }
+   },
+   "10": {
+    "ciHalfWidthMedian": 0.0755,
+    "ciHalfWidthP90": 0.0851,
+    "falsePositiveRate": 0.033,
+    "power": {
+     "0.05": 0.233,
+     "0.08": 0.475,
+     "0.1": 0.725,
+     "0.15": 0.942
+    }
+   },
+   "12": {
+    "ciHalfWidthMedian": 0.0688,
+    "ciHalfWidthP90": 0.0767,
+    "falsePositiveRate": 0.025,
+    "power": {
+     "0.05": 0.25,
+     "0.08": 0.675,
+     "0.1": 0.858,
+     "0.15": 1
+    }
+   },
+   "16": {
+    "ciHalfWidthMedian": 0.0603,
+    "ciHalfWidthP90": 0.0669,
+    "falsePositiveRate": 0.008,
+    "power": {
+     "0.05": 0.35,
+     "0.08": 0.742,
+     "0.1": 0.942,
+     "0.15": 1
+    }
+   }
+  },
+  "stallL35": {
+   "6": {
+    "ciHalfWidthMedian": 0.06,
+    "ciHalfWidthP90": 0.0717,
+    "falsePositiveRate": 0.017,
+    "power": {
+     "0.03": 0.1,
+     "0.05": 0.358,
+     "0.08": 0.775
+    }
+   },
+   "8": {
+    "ciHalfWidthMedian": 0.0537,
+    "ciHalfWidthP90": 0.0631,
+    "falsePositiveRate": 0.008,
+    "power": {
+     "0.03": 0.125,
+     "0.05": 0.492,
+     "0.08": 0.933
+    }
+   },
+   "10": {
+    "ciHalfWidthMedian": 0.049,
+    "ciHalfWidthP90": 0.0545,
+    "falsePositiveRate": 0.017,
+    "power": {
+     "0.03": 0.15,
+     "0.05": 0.467,
+     "0.08": 0.875
+    }
+   },
+   "12": {
+    "ciHalfWidthMedian": 0.0442,
+    "ciHalfWidthP90": 0.0513,
+    "falsePositiveRate": 0.008,
+    "power": {
+     "0.03": 0.183,
+     "0.05": 0.617,
+     "0.08": 0.95
+    }
+   },
+   "16": {
+    "ciHalfWidthMedian": 0.0388,
+    "ciHalfWidthP90": 0.0434,
+    "falsePositiveRate": 0,
+    "power": {
+     "0.03": 0.258,
+     "0.05": 0.742,
+     "0.08": 0.992
+    }
+   }
+  }
+ },
+ "speed": {
+  "meanKmh": 20.86,
+  "seedSDKmh": 0.869
+ }
+}

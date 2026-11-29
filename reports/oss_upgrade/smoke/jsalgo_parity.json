@@ -1,0 +1,43 @@
+{
+ "pass": true,
+ "tolerance": 1e-05,
+ "result": {
+  "tfjs": {
+   "bc": {
+    "maxAbsDiff": 3.725290298461914e-07,
+    "maxRelToUpdate": 0.0007450662669725716
+   },
+   "aux_mse": {
+    "maxAbsDiff": 3.725290298461914e-07,
+    "maxRelToUpdate": 0.0004656669625546783
+   },
+   "aux_kl": {
+    "maxAbsDiff": 3.725290298461914e-07,
+    "maxRelToUpdate": 0.0003409734054002911
+   },
+   "ppo": {
+    "maxAbsDiff": 3.725290298461914e-07,
+    "maxRelToUpdate": 0.00031689394381828606
+   }
+  },
+  "torch": {
+   "bc": {
+    "maxAbsDiff": 3.725290298461914e-07,
+    "maxRelToUpdate": 0.0007450662669725716
+   },
+   "aux_mse": {
+    "maxAbsDiff": 3.725290298461914e-07,
+    "maxRelToUpdate": 0.0004656669625546783
+   },
+   "aux_kl": {
+    "maxAbsDiff": 7.677078247070312e-05,
+    "maxRelToUpdate": 0.07026780396699905
+   },
+   "ppo": {
+    "maxAbsDiff": 7.677078247070312e-05,
+    "maxRelToUpdate": 0.06530550122261047
+   }
+  }
+ },
+ "note": "maxRelToUpdate = \ucd5c\ub300 \uc624\ucc28 / \ucd08\uae30 \ub300\ube44 \ucd5c\ub300 \uac00\uc911\uce58 \uc774\ub3d9\ub7c9"
+}

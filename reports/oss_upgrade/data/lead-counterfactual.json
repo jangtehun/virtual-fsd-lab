@@ -1,0 +1,78 @@
+{
+ "def": "스크립트 머리말",
+ "steps": 30846,
+ "policy": "L3 후보 결정론 주행",
+ "seeds": "L3·L5 × 1000~1029 (학습 범위)",
+ "variants": {
+  "VIS": {
+   "infoUsedSteps": 21223,
+   "infoUsedFrac": 0.688,
+   "labelChanged_gt005": 235,
+   "labelChangedFrac": 0.0076,
+   "labelChangedWhenUsedFrac": 0.0111,
+   "brakeAccelSignFlip": 15,
+   "meanAbsDeltaAccel": 0.00197,
+   "meanAbsDeltaSteer": 0,
+   "changedByBaseReason": {
+    "hazard": 235
+   }
+  },
+  "VIS_ALLR": {
+   "infoUsedSteps": 19188,
+   "infoUsedFrac": 0.6221,
+   "labelChanged_gt005": 67,
+   "labelChangedFrac": 0.0022,
+   "labelChangedWhenUsedFrac": 0.0035,
+   "brakeAccelSignFlip": 5,
+   "meanAbsDeltaAccel": 0.0005,
+   "meanAbsDeltaSteer": 0,
+   "changedByBaseReason": {
+    "hazard": 67
+   }
+  },
+  "CURVE15": {
+   "infoUsedSteps": 30846,
+   "infoUsedFrac": 1,
+   "labelChanged_gt005": 383,
+   "labelChangedFrac": 0.0124,
+   "labelChangedWhenUsedFrac": 0.0124,
+   "brakeAccelSignFlip": 29,
+   "meanAbsDeltaAccel": 0.0019,
+   "meanAbsDeltaSteer": 0,
+   "changedByBaseReason": {
+    "cruise": 5,
+    "turn": 143,
+    "curve": 153,
+    "red light": 58,
+    "hazard": 11,
+    "pedestrian": 13
+   }
+  },
+  "LIGHTMEM": {
+   "infoUsedSteps": 1134,
+   "infoUsedFrac": 0.0368,
+   "labelChanged_gt005": 448,
+   "labelChangedFrac": 0.0145,
+   "labelChangedWhenUsedFrac": 0.3951,
+   "brakeAccelSignFlip": 7,
+   "meanAbsDeltaAccel": 0.00166,
+   "meanAbsDeltaSteer": 0,
+   "changedByBaseReason": {
+    "red light": 448
+   }
+  },
+  "PED0": {
+   "infoUsedSteps": 23118,
+   "infoUsedFrac": 0.7495,
+   "labelChanged_gt005": 108,
+   "labelChangedFrac": 0.0035,
+   "labelChangedWhenUsedFrac": 0.0047,
+   "brakeAccelSignFlip": 31,
+   "meanAbsDeltaAccel": 0.00118,
+   "meanAbsDeltaSteer": 0,
+   "changedByBaseReason": {
+    "pedestrian": 108
+   }
+  }
+ }
+}

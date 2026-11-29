@@ -27,6 +27,7 @@ for (const drive of ['expert', 'cand']) for (const mk of makers) {
     const s1 = NEW.scanObstacles(w, e), s0 = OLD.scanObstacles(w, e), s60n = NEW.scanObstacles(w, e, 60), s60o = OLD.scanObstacles(w, e, 60);
     if (strip(s1) !== strip(s0) || strip(s60n) !== strip(s60o)) eqS = false;
     const an = NEW.expertAction(w, e, { lightDecision: () => null }); if (strip(an) !== strip(a0)) eqNull = false;
+    const idn = NEW.expertAction(w, e, { objectFilter: () => true, pedPredictSec: 2.0, curveLookahead: 60 }); if (strip(idn) !== strip(a0)) eqNull = false;
     const ag = NEW.expertAction(w, e, { lightDecision: () => 'go' }), as = NEW.expertAction(w, e, { lightDecision: () => 'stop' }); if (strip(ag) !== strip(as)) diffGoStop++;
     nStates++;
     const act = drive === 'expert' ? env.expertAct() : Array.from(pi.forward(norm.apply(o, nb)));
@@ -35,7 +36,7 @@ for (const drive of ['expert', 'cand']) for (const mk of makers) {
 }
 ok(eqA, `expertAction(기본값) 출력 ${nStates}개 상태에서 P12 커밋과 동일`);
 ok(eqS, 'scanObstacles(기본값·range 60) 출력 동일');
-ok(eqNull, 'lightDecision이 null을 돌려주면 기본 규칙과 동일');
+ok(eqNull, 'lightDecision → null, objectFilter → 전부 통과, pedPredictSec 2.0, curveLookahead 60 이면 기본 규칙과 동일');
 ok(diffGoStop > 0, `lightDecision 'go'/'stop' 주입 시 출력이 달라지는 상태 ${diffGoStop}개 (주입 경로가 실제로 작동)`);
 // 2) 주행 궤적: P3 기준선과 같은 시나리오 벤치 일부 + L3·L5 전문가 주행이 결정론적으로 같은 결과
 { const run = () => { const tr = []; for (const mk of makers) { const env = new DrivingEnv(); mk(env); let r; do { r = env.step(env.expertAct()); tr.push(r.reward, env.ego.x, env.ego.v); } while (!r.done && !r.truncated); tr.push(r.info.reason || 'ok'); } return tr; };

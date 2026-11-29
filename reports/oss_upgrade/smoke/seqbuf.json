@@ -1,0 +1,35 @@
+{
+ "pass": true,
+ "checks": {
+  "chunk_within_episode": {
+   "pass": true,
+   "detail": "표본 구간이 에피소드 경계를 넘지 않음"
+  },
+  "chunk_contiguous_order": {
+   "pass": true,
+   "detail": "구간 안 시간 인덱스가 1씩 증가(순서 보존)"
+  },
+  "padding_mask": {
+   "pass": true,
+   "detail": "꼬리 패딩 마스크 = 남은 길이"
+  },
+  "burnin_context": {
+   "pass": true,
+   "detail": "burn-in = 같은 에피소드의 직전 문맥(왼쪽 패딩), 에피소드 시작이면 비어 있음"
+  },
+  "hidden_burnin_exact": {
+   "pass": true,
+   "detail": {
+    "burnFromEpisodeStart_maxDiff": 0.0
+   }
+  },
+  "hidden_short_burnin_is_approx": {
+   "pass": true,
+   "detail": {
+    "burn8_maxDiff": 0.69633948802948,
+    "zeroInit_maxDiff": 0.981063187122345,
+    "note": "무작위 LSTM 기준. 학습된 망의 기억 길이에 따라 필요한 burn-in이 달라짐"
+   }
+  }
+ }
+}
