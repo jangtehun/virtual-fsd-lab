@@ -1,0 +1,117 @@
+{
+ "design": "within-run split: even-index initial agents trait=0.9, odd-index=0.1; other traits unchanged; 5 seeds × 15000 ticks",
+ "results": {
+  "A": {
+   "initiatedPer1k": {
+    "high": 0.47,
+    "low": 0,
+    "nHigh": 100,
+    "nLow": 99,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   },
+   "contestsPer1k": {
+    "high": 0.121,
+    "low": 0.029,
+    "nHigh": 100,
+    "nLow": 99,
+    "mw_p": 0.00007939786500799073,
+    "seedsHighGreater": "5/5"
+   },
+   "compete": {
+    "high": 0.011,
+    "low": 0,
+    "nHigh": 100,
+    "nLow": 99,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   }
+  },
+  "C": {
+   "cellsExplored": {
+    "high": 99.39,
+    "low": 24.72,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   },
+   "distPer1k": {
+    "high": 57.369,
+    "low": 39.966,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   },
+   "explore": {
+    "high": 0.602,
+    "low": 0.038,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   }
+  },
+  "F": {
+   "escape": {
+    "high": 0.013,
+    "low": 0.004,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 5.0945936358459676e-9,
+    "seedsHighGreater": "5/5"
+   },
+   "compete": {
+    "high": 0.002,
+    "low": 0.009,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0.0014601542666832223,
+    "seedsHighGreater": "0/5"
+   },
+   "initiatedPer1k": {
+    "high": 0.068,
+    "low": 0.398,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0.001041772755309811,
+    "seedsHighGreater": "0/5"
+   }
+  },
+  "S": {
+   "follow": {
+    "high": 0.408,
+    "low": 0.024,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   },
+   "socialize": {
+    "high": 0.077,
+    "low": 0.005,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 0,
+    "seedsHighGreater": "5/5"
+   },
+   "sharesGivenPer1k": {
+    "high": 0.22,
+    "low": 0.007,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 1.5543122344752192e-15,
+    "seedsHighGreater": "5/5"
+   },
+   "inGroup": {
+    "high": 0.602,
+    "low": 0.159,
+    "nHigh": 100,
+    "nLow": 100,
+    "mw_p": 1.7763568394002505e-15,
+    "seedsHighGreater": "5/5"
+   }
+  }
+ }
+}

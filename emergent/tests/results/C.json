@@ -1,0 +1,267 @@
+{
+ "shareEvents": 1001,
+ "withFollowUp": 949,
+ "lagTicks": 500,
+ "behaviourWindow": 1500,
+ "immediateTrustGain": 0.144,
+ "immediateFriendGain": 0.038,
+ "trustDelta": {
+  "giver": 0.143,
+  "control": 0,
+  "mw": {
+   "U": 823681.5,
+   "z": 31.276211602873794,
+   "p": 0,
+   "effect": 0.9145909231724149
+  }
+ },
+ "friendDelta": {
+  "giver": 0.04,
+  "control": 0.039,
+  "mw": {
+   "U": 445548.5,
+   "z": -0.3980506708612818,
+   "p": 0.6905927492540731,
+   "effect": 0.4947235235137425
+  }
+ },
+ "trustLevelAfterLag": {
+  "giver": 0.828,
+  "control": 0.396
+ },
+ "behaviourWithin1500": {
+  "followRate": {
+   "giver": 0.865,
+   "control": 0.394
+  },
+  "shareBackRate": {
+   "giver": 0.288,
+   "control": 0.098
+  },
+  "competeRate": {
+   "giver": 0,
+   "control": 0.005
+  },
+  "socializeRate": {
+   "giver": 0.715,
+   "control": 0.18
+  }
+ },
+ "sample": [
+  {
+   "seed": 11,
+   "t": 1751,
+   "r": 30,
+   "g": 43,
+   "c": 35,
+   "before": {
+    "trust": 0.5217217959790622,
+    "friend": 1
+   },
+   "after0": {
+    "trust": 0.7060572892493591,
+    "friend": 1
+   },
+   "ctrlBefore": {
+    "trust": 0.8761580688292332,
+    "friend": 1
+   },
+   "follow": {
+    "g": 10,
+    "c": 183
+   },
+   "shareBack": {
+    "g": 0,
+    "c": 0
+   },
+   "compete": {
+    "g": 0,
+    "c": 0
+   },
+   "social": {
+    "g": 2,
+    "c": 84
+   },
+   "later": {
+    "trust": 0.6923483826925075,
+    "friend": 1
+   },
+   "ctrlLater": {
+    "trust": 0.9970000000000002,
+    "friend": 1
+   }
+  },
+  {
+   "seed": 11,
+   "t": 2227,
+   "r": 46,
+   "g": 11,
+   "c": 20,
+   "before": {
+    "trust": 0.6945,
+    "friend": 0.6327691647080342
+   },
+   "after0": {
+    "trust": 0.8831259199999998,
+    "friend": 0.7842386047080341
+   },
+   "ctrlBefore": {
+    "trust": 0.6945,
+    "friend": 0.620783751592386
+   },
+   "follow": {
+    "g": 135,
+    "c": 90
+   },
+   "shareBack": {
+    "g": 0,
+    "c": 0
+   },
+   "compete": {
+    "g": 0,
+    "c": 0
+   },
+   "social": {
+    "g": 23,
+    "c": 0
+   },
+   "later": {
+    "trust": 0.9015244368517847,
+    "friend": 1
+   },
+   "ctrlLater": {
+    "trust": 0.6712101286705501,
+    "friend": 0.7172731436032378
+   }
+  },
+  {
+   "seed": 11,
+   "t": 2370,
+   "r": 31,
+   "g": 42,
+   "c": 18,
+   "before": {
+    "trust": 0.7114269071195322,
+    "friend": 0.985
+   },
+   "after0": {
+    "trust": 0.8714269071195322,
+    "friend": 1
+   },
+   "ctrlBefore": {
+    "trust": 0.37579145245693996,
+    "friend": 0.985
+   },
+   "follow": {
+    "g": 97,
+    "c": 99
+   },
+   "shareBack": {
+    "g": 2,
+    "c": 0
+   },
+   "compete": {
+    "g": 0,
+    "c": 0
+   },
+   "social": {
+    "g": 12,
+    "c": 0
+   },
+   "later": {
+    "trust": 0.9915,
+    "friend": 0.985
+   },
+   "ctrlLater": {
+    "trust": 0.36472542463901886,
+    "friend": 0.985
+   }
+  },
+  {
+   "seed": 11,
+   "t": 2674,
+   "r": 42,
+   "g": 31,
+   "c": 18,
+   "before": {
+    "trust": 0.988035,
+    "friend": 0.9925348641954128
+   },
+   "after0": {
+    "trust": 1,
+    "friend": 1
+   },
+   "ctrlBefore": {
+    "trust": 0.6566377574554647,
+    "friend": 0.9925348641954128
+   },
+   "follow": {
+    "g": 182,
+    "c": 45
+   },
+   "shareBack": {
+    "g": 2,
+    "c": 0
+   },
+   "compete": {
+    "g": 0,
+    "c": 0
+   },
+   "social": {
+    "g": 46,
+    "c": 0
+   },
+   "later": {
+    "trust": 0.9915,
+    "friend": 1
+   },
+   "ctrlLater": {
+    "trust": 0.6544273992787276,
+    "friend": 0.9925348641954128
+   }
+  },
+  {
+   "seed": 11,
+   "t": 2679,
+   "r": 30,
+   "g": 43,
+   "c": 35,
+   "before": {
+    "trust": 0.6706194105199321,
+    "friend": 0.9915668750246988
+   },
+   "after0": {
+    "trust": 0.8563441091739931,
+    "friend": 1
+   },
+   "ctrlBefore": {
+    "trust": 0.9915,
+    "friend": 0.9915668750246988
+   },
+   "follow": {
+    "g": 39,
+    "c": 167
+   },
+   "shareBack": {
+    "g": 0,
+    "c": 0
+   },
+   "compete": {
+    "g": 0,
+    "c": 0
+   },
+   "social": {
+    "g": 29,
+    "c": 30
+   },
+   "later": {
+    "trust": 0.8918847081289472,
+    "friend": 0.9915668750246988
+   },
+   "ctrlLater": {
+    "trust": 0.9865500000000003,
+    "friend": 0.9915668750246988
+   }
+  }
+ ]
+}

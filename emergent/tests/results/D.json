@@ -1,0 +1,228 @@
+{
+ "start": 8000,
+ "duration": 3000,
+ "region": "west half (x<32), regrowth×0.03, standing food×0.2",
+ "mean": {
+  "westFracStart": {
+   "control": 0.5,
+   "drought": 0.5
+  },
+  "westFracEnd": {
+   "control": 0.551,
+   "drought": 0.08
+  },
+  "westSurvivors": {
+   "control": 28.2,
+   "drought": 7.8
+  },
+  "migratedEast": {
+   "control": 5.8,
+   "drought": 6
+  },
+  "migratedRate": {
+   "control": 0.203,
+   "drought": 0.774
+  },
+  "migratedWithGroupmates": {
+   "control": 2.2,
+   "drought": 2.4
+  },
+  "fights": {
+   "control": 5.2,
+   "drought": 33
+  },
+  "fightsPer1000AgentTicks": {
+   "control": 0.026,
+   "drought": 0.212
+  },
+  "fightsEast": {
+   "control": 3.6,
+   "drought": 2.8
+  },
+  "deaths": {
+   "control": 7.6,
+   "drought": 31
+  },
+  "followShare": {
+   "control": 0.427,
+   "drought": 0.313
+  },
+  "meanGroupCentroidMove": {
+   "control": 7.813,
+   "drought": 10.198
+  },
+  "groupsTracked": {
+   "control": 6.4,
+   "drought": 2.6
+  }
+ },
+ "seedsWithMoreFights": 5,
+ "seedsWithMoreMigration": 5,
+ "perSeed": [
+  {
+   "seed": 11,
+   "control": {
+    "westFracStart": 0.439,
+    "westFracEnd": 0.591,
+    "westSurvivors": 25,
+    "migratedEast": 1,
+    "migratedRate": 0.04,
+    "migratedWithGroupmates": 0,
+    "fights": 0,
+    "fightsPer1000AgentTicks": 0,
+    "fightsEast": 0,
+    "deaths": 3,
+    "followShare": 0.434,
+    "meanGroupCentroidMove": 4.011,
+    "groupsTracked": 7
+   },
+   "drought": {
+    "westFracStart": 0.439,
+    "westFracEnd": 0.024,
+    "westSurvivors": 5,
+    "migratedEast": 4,
+    "migratedRate": 0.8,
+    "migratedWithGroupmates": 0,
+    "fights": 6,
+    "fightsPer1000AgentTicks": 0.039,
+    "fightsEast": 0,
+    "deaths": 22,
+    "followShare": 0.342,
+    "meanGroupCentroidMove": 5.539,
+    "groupsTracked": 4
+   }
+  },
+  {
+   "seed": 22,
+   "control": {
+    "westFracStart": 0.5,
+    "westFracEnd": 0.382,
+    "westSurvivors": 26,
+    "migratedEast": 12,
+    "migratedRate": 0.462,
+    "migratedWithGroupmates": 8,
+    "fights": 15,
+    "fightsPer1000AgentTicks": 0.077,
+    "fightsEast": 11,
+    "deaths": 19,
+    "followShare": 0.387,
+    "meanGroupCentroidMove": 9.418,
+    "groupsTracked": 5
+   },
+   "drought": {
+    "westFracStart": 0.5,
+    "westFracEnd": 0.057,
+    "westSurvivors": 11,
+    "migratedEast": 9,
+    "migratedRate": 0.818,
+    "migratedWithGroupmates": 4,
+    "fights": 30,
+    "fightsPer1000AgentTicks": 0.191,
+    "fightsEast": 2,
+    "deaths": 35,
+    "followShare": 0.274,
+    "meanGroupCentroidMove": 8.233,
+    "groupsTracked": 2
+   }
+  },
+  {
+   "seed": 33,
+   "control": {
+    "westFracStart": 0.556,
+    "westFracEnd": 0.753,
+    "westSurvivors": 39,
+    "migratedEast": 8,
+    "migratedRate": 0.205,
+    "migratedWithGroupmates": 0,
+    "fights": 5,
+    "fightsPer1000AgentTicks": 0.022,
+    "fightsEast": 3,
+    "deaths": 2,
+    "followShare": 0.461,
+    "meanGroupCentroidMove": 8.25,
+    "groupsTracked": 8
+   },
+   "drought": {
+    "westFracStart": 0.556,
+    "westFracEnd": 0.114,
+    "westSurvivors": 9,
+    "migratedEast": 6,
+    "migratedRate": 0.667,
+    "migratedWithGroupmates": 3,
+    "fights": 70,
+    "fightsPer1000AgentTicks": 0.42,
+    "fightsEast": 3,
+    "deaths": 41,
+    "followShare": 0.306,
+    "meanGroupCentroidMove": 5.294,
+    "groupsTracked": 3
+   }
+  },
+  {
+   "seed": 44,
+   "control": {
+    "westFracStart": 0.419,
+    "westFracEnd": 0.606,
+    "westSurvivors": 25,
+    "migratedEast": 1,
+    "migratedRate": 0.04,
+    "migratedWithGroupmates": 0,
+    "fights": 4,
+    "fightsPer1000AgentTicks": 0.02,
+    "fightsEast": 3,
+    "deaths": 4,
+    "followShare": 0.47,
+    "meanGroupCentroidMove": 8.543,
+    "groupsTracked": 7
+   },
+   "drought": {
+    "westFracStart": 0.419,
+    "westFracEnd": 0.136,
+    "westSurvivors": 8,
+    "migratedEast": 6,
+    "migratedRate": 0.75,
+    "migratedWithGroupmates": 5,
+    "fights": 26,
+    "fightsPer1000AgentTicks": 0.152,
+    "fightsEast": 9,
+    "deaths": 27,
+    "followShare": 0.334,
+    "meanGroupCentroidMove": 27.161,
+    "groupsTracked": 2
+   }
+  },
+  {
+   "seed": 55,
+   "control": {
+    "westFracStart": 0.586,
+    "westFracEnd": 0.423,
+    "westSurvivors": 26,
+    "migratedEast": 7,
+    "migratedRate": 0.269,
+    "migratedWithGroupmates": 3,
+    "fights": 2,
+    "fightsPer1000AgentTicks": 0.011,
+    "fightsEast": 1,
+    "deaths": 10,
+    "followShare": 0.385,
+    "meanGroupCentroidMove": 8.843,
+    "groupsTracked": 5
+   },
+   "drought": {
+    "westFracStart": 0.586,
+    "westFracEnd": 0.071,
+    "westSurvivors": 6,
+    "migratedEast": 5,
+    "migratedRate": 0.833,
+    "migratedWithGroupmates": 0,
+    "fights": 33,
+    "fightsPer1000AgentTicks": 0.258,
+    "fightsEast": 0,
+    "deaths": 30,
+    "followShare": 0.311,
+    "meanGroupCentroidMove": 4.765,
+    "groupsTracked": 2
+   }
+  }
+ ]
+}

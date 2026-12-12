@@ -1,0 +1,378 @@
+{
+ "B1": {
+  "n": 66,
+  "spearman_S_vs_socialActions": 0.484,
+  "p_social": 0.0004997501249375312,
+  "spearman_S_vs_follow": 0.442,
+  "p_follow": 0.0004997501249375312,
+  "spearman_S_vs_inGroup": 0.386,
+  "p_inGroup": 0.0009995002498750624,
+  "spearman_S_vs_neighbors3": 0.453,
+  "p_neighbors": 0.0004997501249375312,
+  "quartiles": [
+   {
+    "S_range": "0.075-0.256",
+    "n": 16,
+    "social": 0.063,
+    "inGroup": 0.184,
+    "nbr": 1.043
+   },
+   {
+    "S_range": "0.3-0.509",
+    "n": 17,
+    "social": 0.065,
+    "inGroup": 0.116,
+    "nbr": 0.851
+   },
+   {
+    "S_range": "0.541-0.711",
+    "n": 16,
+    "social": 0.282,
+    "inGroup": 0.388,
+    "nbr": 2.33
+   },
+   {
+    "S_range": "0.722-0.941",
+    "n": 17,
+    "social": 0.453,
+    "inGroup": 0.551,
+    "nbr": 3.227
+   }
+  ]
+ },
+ "B2": {
+  "followDecisions": 309275,
+  "chosenLeaderMeanTrust": 0.724,
+  "otherCandidatesMeanTrust": 0.291,
+  "chosenIsMaxTrustRate": 0.783,
+  "chanceRate": 0.186,
+  "escapeDecisions": 2703,
+  "threatHasHigherFearRivalryRate": 0.943
+ },
+ "B3": {
+  "S=0.1": {
+   "mean": {
+    "pop": 18.8,
+    "groups": 0.173,
+    "inGroup": 0.023,
+    "nearestNbr": 5.202,
+    "shares": 1.4,
+    "fights": 11.6,
+    "follow": 0.008,
+    "social": 0.003,
+    "formed": 0.6,
+    "births": 1.6
+   },
+   "perSeed": [
+    {
+     "seed": 11,
+     "pop": 16,
+     "groups": 0,
+     "inGroup": 0,
+     "nearestNbr": 4.939364018026804,
+     "shares": 0,
+     "fights": 3,
+     "follow": 0,
+     "social": 0.003446151080012511,
+     "formed": 0,
+     "births": 0
+    },
+    {
+     "seed": 22,
+     "pop": 19,
+     "groups": 0.13333333333333333,
+     "inGroup": 0.016477834612105714,
+     "nearestNbr": 5.120580061644023,
+     "shares": 1,
+     "fights": 28,
+     "follow": 0.008663228966978142,
+     "social": 0.0037249062659319696,
+     "formed": 2,
+     "births": 2
+    },
+    {
+     "seed": 33,
+     "pop": 16,
+     "groups": 0,
+     "inGroup": 0,
+     "nearestNbr": 5.394076556148083,
+     "shares": 0,
+     "fights": 8,
+     "follow": 0,
+     "social": 0.002189866002376513,
+     "formed": 0,
+     "births": 0
+    },
+    {
+     "seed": 44,
+     "pop": 20,
+     "groups": 0.7333333333333333,
+     "inGroup": 0.09941793545368052,
+     "nearestNbr": 5.085023249872306,
+     "shares": 6,
+     "fights": 12,
+     "follow": 0.029452114233803738,
+     "social": 0.006351656508324547,
+     "formed": 1,
+     "births": 6
+    },
+    {
+     "seed": 55,
+     "pop": 23,
+     "groups": 0,
+     "inGroup": 0,
+     "nearestNbr": 5.4703091308555605,
+     "shares": 0,
+     "fights": 7,
+     "follow": 0,
+     "social": 0.0008123169925380183,
+     "formed": 0,
+     "births": 0
+    }
+   ]
+  },
+  "S=0.9": {
+   "mean": {
+    "pop": 66,
+    "groups": 9.733,
+    "inGroup": 0.886,
+    "nearestNbr": 1.178,
+    "shares": 266,
+    "fights": 19.8,
+    "follow": 0.565,
+    "social": 0.079,
+    "formed": 15.2,
+    "births": 80.6
+   },
+   "perSeed": [
+    {
+     "seed": 11,
+     "pop": 82,
+     "groups": 11.483333333333333,
+     "inGroup": 0.9134288804748711,
+     "nearestNbr": 0.9431327104905715,
+     "shares": 304,
+     "fights": 11,
+     "follow": 0.5853216295923817,
+     "social": 0.07602813008697057,
+     "formed": 18,
+     "births": 105
+    },
+    {
+     "seed": 22,
+     "pop": 49,
+     "groups": 7.683333333333334,
+     "inGroup": 0.843538114981087,
+     "nearestNbr": 1.3983563768499438,
+     "shares": 259,
+     "fights": 21,
+     "follow": 0.5092667460093939,
+     "social": 0.08044693879405111,
+     "formed": 12,
+     "births": 61
+    },
+    {
+     "seed": 33,
+     "pop": 70,
+     "groups": 9.15,
+     "inGroup": 0.8797971070890986,
+     "nearestNbr": 1.2521819533684473,
+     "shares": 237,
+     "fights": 23,
+     "follow": 0.5500764361324892,
+     "social": 0.08004202673951301,
+     "formed": 15,
+     "births": 83
+    },
+    {
+     "seed": 44,
+     "pop": 71,
+     "groups": 10.483333333333333,
+     "inGroup": 0.8734354402362907,
+     "nearestNbr": 1.284355623791033,
+     "shares": 211,
+     "fights": 31,
+     "follow": 0.579458030479751,
+     "social": 0.07532847222758626,
+     "formed": 18,
+     "births": 87
+    },
+    {
+     "seed": 55,
+     "pop": 58,
+     "groups": 9.866666666666667,
+     "inGroup": 0.9181469508298288,
+     "nearestNbr": 1.0130486584187661,
+     "shares": 319,
+     "fights": 13,
+     "follow": 0.6002417402117064,
+     "social": 0.08555855496163342,
+     "formed": 13,
+     "births": 67
+    }
+   ]
+  },
+  "baseline": {
+   "mean": {
+    "pop": 55.4,
+    "groups": 7.397,
+    "inGroup": 0.674,
+    "nearestNbr": 2.293,
+    "shares": 144,
+    "fights": 21.6,
+    "follow": 0.367,
+    "social": 0.044,
+    "formed": 17.2,
+    "births": 63.6
+   },
+   "perSeed": [
+    {
+     "seed": 11,
+     "pop": 62,
+     "groups": 7.516666666666667,
+     "inGroup": 0.6741668861029387,
+     "nearestNbr": 2.2401020060253405,
+     "shares": 161,
+     "fights": 5,
+     "follow": 0.37009434194039753,
+     "social": 0.04950372208436724,
+     "formed": 16,
+     "births": 68
+    },
+    {
+     "seed": 22,
+     "pop": 42,
+     "groups": 7.183333333333334,
+     "inGroup": 0.6570667954614764,
+     "nearestNbr": 2.299845135641028,
+     "shares": 131,
+     "fights": 33,
+     "follow": 0.3440921232570326,
+     "social": 0.042736091407538056,
+     "formed": 17,
+     "births": 52
+    },
+    {
+     "seed": 33,
+     "pop": 66,
+     "groups": 7.983333333333333,
+     "inGroup": 0.6804312508858453,
+     "nearestNbr": 2.0908471899563335,
+     "shares": 159,
+     "fights": 31,
+     "follow": 0.3894906025108011,
+     "social": 0.042047197880408504,
+     "formed": 14,
+     "births": 73
+    },
+    {
+     "seed": 44,
+     "pop": 55,
+     "groups": 7.55,
+     "inGroup": 0.70581120900757,
+     "nearestNbr": 2.3092944403456763,
+     "shares": 133,
+     "fights": 27,
+     "follow": 0.37986251778036356,
+     "social": 0.0402266642478054,
+     "formed": 22,
+     "births": 75
+    },
+    {
+     "seed": 55,
+     "pop": 52,
+     "groups": 6.75,
+     "inGroup": 0.6542896058192075,
+     "nearestNbr": 2.5269146449332127,
+     "shares": 136,
+     "fights": 12,
+     "follow": 0.3508252816268064,
+     "social": 0.04729047479877528,
+     "formed": 17,
+     "births": 50
+    }
+   ]
+  },
+  "ablateRel": {
+   "mean": {
+    "pop": 127.8,
+    "groups": 8.04,
+    "inGroup": 0.309,
+    "nearestNbr": 2.577,
+    "shares": 1.4,
+    "fights": 160.2,
+    "follow": 0,
+    "social": 0.036,
+    "formed": 287.8,
+    "births": 172.2
+   },
+   "perSeed": [
+    {
+     "seed": 11,
+     "pop": 138,
+     "groups": 10.116666666666667,
+     "inGroup": 0.3372268244754795,
+     "nearestNbr": 2.2798504643308033,
+     "shares": 1,
+     "fights": 149,
+     "follow": 0,
+     "social": 0.03482046743362007,
+     "formed": 331,
+     "births": 193
+    },
+    {
+     "seed": 22,
+     "pop": 103,
+     "groups": 6.616666666666666,
+     "inGroup": 0.29596626564025175,
+     "nearestNbr": 2.7982174694561412,
+     "shares": 1,
+     "fights": 139,
+     "follow": 0,
+     "social": 0.025078120862242467,
+     "formed": 238,
+     "births": 136
+    },
+    {
+     "seed": 33,
+     "pop": 133,
+     "groups": 8.6,
+     "inGroup": 0.3333831543889588,
+     "nearestNbr": 2.572744999960387,
+     "shares": 1,
+     "fights": 152,
+     "follow": 0,
+     "social": 0.04576677211496696,
+     "formed": 299,
+     "births": 187
+    },
+    {
+     "seed": 44,
+     "pop": 135,
+     "groups": 8.416666666666666,
+     "inGroup": 0.3144059099371734,
+     "nearestNbr": 2.5001284853618477,
+     "shares": 2,
+     "fights": 224,
+     "follow": 0,
+     "social": 0.04640034896866295,
+     "formed": 315,
+     "births": 192
+    },
+    {
+     "seed": 55,
+     "pop": 130,
+     "groups": 6.45,
+     "inGroup": 0.2639084077311103,
+     "nearestNbr": 2.734479745808473,
+     "shares": 2,
+     "fights": 137,
+     "follow": 0,
+     "social": 0.0257023372556425,
+     "formed": 256,
+     "births": 153
+    }
+   ]
+  }
+ }
+}

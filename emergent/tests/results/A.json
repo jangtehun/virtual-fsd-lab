@@ -1,0 +1,518 @@
+{
+ "seed": 20261212,
+ "ticks": 30000,
+ "days": 50,
+ "initialAgents": 40,
+ "finalPop": 38,
+ "minPop": 38,
+ "maxGen": 10,
+ "births": 129,
+ "deaths": 131,
+ "deathsBy": {
+  "starvation": 91,
+  "age": 39,
+  "fight": 1,
+  "exhaustion": 0
+ },
+ "shares": 319,
+ "fights": 45,
+ "initialCohortAlive": [
+  {
+   "t": 1000,
+   "alive": 40
+  },
+  {
+   "t": 2000,
+   "alive": 40
+  },
+  {
+   "t": 3000,
+   "alive": 40
+  },
+  {
+   "t": 4000,
+   "alive": 40
+  },
+  {
+   "t": 5000,
+   "alive": 38
+  },
+  {
+   "t": 6000,
+   "alive": 31
+  },
+  {
+   "t": 7000,
+   "alive": 30
+  },
+  {
+   "t": 8000,
+   "alive": 30
+  },
+  {
+   "t": 9000,
+   "alive": 26
+  },
+  {
+   "t": 10000,
+   "alive": 24
+  },
+  {
+   "t": 11000,
+   "alive": 22
+  },
+  {
+   "t": 12000,
+   "alive": 20
+  },
+  {
+   "t": 13000,
+   "alive": 17
+  },
+  {
+   "t": 14000,
+   "alive": 15
+  },
+  {
+   "t": 15000,
+   "alive": 15
+  },
+  {
+   "t": 16000,
+   "alive": 11
+  },
+  {
+   "t": 17000,
+   "alive": 6
+  },
+  {
+   "t": 18000,
+   "alive": 3
+  },
+  {
+   "t": 19000,
+   "alive": 2
+  },
+  {
+   "t": 20000,
+   "alive": 0
+  },
+  {
+   "t": 21000,
+   "alive": 0
+  },
+  {
+   "t": 22000,
+   "alive": 0
+  },
+  {
+   "t": 23000,
+   "alive": 0
+  },
+  {
+   "t": 24000,
+   "alive": 0
+  },
+  {
+   "t": 25000,
+   "alive": 0
+  },
+  {
+   "t": 26000,
+   "alive": 0
+  },
+  {
+   "t": 27000,
+   "alive": 0
+  },
+  {
+   "t": 28000,
+   "alive": 0
+  },
+  {
+   "t": 29000,
+   "alive": 0
+  },
+  {
+   "t": 30000,
+   "alive": 0
+  }
+ ],
+ "curve": [
+  {
+   "t": 1000,
+   "pop": 40,
+   "groups": 0,
+   "births": 0,
+   "deaths": 0,
+   "avgH": 0.157,
+   "avgE": 0.743
+  },
+  {
+   "t": 2000,
+   "pop": 43,
+   "groups": 3,
+   "births": 3,
+   "deaths": 0,
+   "avgH": 0.163,
+   "avgE": 0.78
+  },
+  {
+   "t": 3000,
+   "pop": 44,
+   "groups": 4,
+   "births": 4,
+   "deaths": 0,
+   "avgH": 0.155,
+   "avgE": 0.772
+  },
+  {
+   "t": 4000,
+   "pop": 50,
+   "groups": 6,
+   "births": 10,
+   "deaths": 0,
+   "avgH": 0.335,
+   "avgE": 0.697
+  },
+  {
+   "t": 5000,
+   "pop": 49,
+   "groups": 5,
+   "births": 11,
+   "deaths": 2,
+   "avgH": 0.415,
+   "avgE": 0.675
+  },
+  {
+   "t": 6000,
+   "pop": 41,
+   "groups": 4,
+   "births": 14,
+   "deaths": 13,
+   "avgH": 0.261,
+   "avgE": 0.735
+  },
+  {
+   "t": 7000,
+   "pop": 41,
+   "groups": 4,
+   "births": 15,
+   "deaths": 14,
+   "avgH": 0.213,
+   "avgE": 0.763
+  },
+  {
+   "t": 8000,
+   "pop": 46,
+   "groups": 5,
+   "births": 20,
+   "deaths": 14,
+   "avgH": 0.249,
+   "avgE": 0.742
+  },
+  {
+   "t": 9000,
+   "pop": 45,
+   "groups": 5,
+   "births": 23,
+   "deaths": 18,
+   "avgH": 0.2,
+   "avgE": 0.774
+  },
+  {
+   "t": 10000,
+   "pop": 49,
+   "groups": 9,
+   "births": 29,
+   "deaths": 20,
+   "avgH": 0.27,
+   "avgE": 0.774
+  },
+  {
+   "t": 11000,
+   "pop": 49,
+   "groups": 9,
+   "births": 32,
+   "deaths": 23,
+   "avgH": 0.321,
+   "avgE": 0.791
+  },
+  {
+   "t": 12000,
+   "pop": 50,
+   "groups": 9,
+   "births": 36,
+   "deaths": 26,
+   "avgH": 0.48,
+   "avgE": 0.628
+  },
+  {
+   "t": 13000,
+   "pop": 50,
+   "groups": 8,
+   "births": 40,
+   "deaths": 30,
+   "avgH": 0.264,
+   "avgE": 0.768
+  },
+  {
+   "t": 14000,
+   "pop": 54,
+   "groups": 10,
+   "births": 47,
+   "deaths": 33,
+   "avgH": 0.226,
+   "avgE": 0.807
+  },
+  {
+   "t": 15000,
+   "pop": 62,
+   "groups": 10,
+   "births": 55,
+   "deaths": 33,
+   "avgH": 0.21,
+   "avgE": 0.829
+  },
+  {
+   "t": 16000,
+   "pop": 63,
+   "groups": 10,
+   "births": 61,
+   "deaths": 38,
+   "avgH": 0.243,
+   "avgE": 0.788
+  },
+  {
+   "t": 17000,
+   "pop": 64,
+   "groups": 11,
+   "births": 67,
+   "deaths": 43,
+   "avgH": 0.477,
+   "avgE": 0.625
+  },
+  {
+   "t": 18000,
+   "pop": 61,
+   "groups": 11,
+   "births": 73,
+   "deaths": 52,
+   "avgH": 0.536,
+   "avgE": 0.618
+  },
+  {
+   "t": 19000,
+   "pop": 55,
+   "groups": 9,
+   "births": 76,
+   "deaths": 61,
+   "avgH": 0.222,
+   "avgE": 0.786
+  },
+  {
+   "t": 20000,
+   "pop": 64,
+   "groups": 9,
+   "births": 87,
+   "deaths": 63,
+   "avgH": 0.224,
+   "avgE": 0.832
+  },
+  {
+   "t": 21000,
+   "pop": 65,
+   "groups": 9,
+   "births": 89,
+   "deaths": 64,
+   "avgH": 0.232,
+   "avgE": 0.843
+  },
+  {
+   "t": 22000,
+   "pop": 69,
+   "groups": 7,
+   "births": 93,
+   "deaths": 64,
+   "avgH": 0.385,
+   "avgE": 0.679
+  },
+  {
+   "t": 23000,
+   "pop": 60,
+   "groups": 8,
+   "births": 95,
+   "deaths": 75,
+   "avgH": 0.501,
+   "avgE": 0.61
+  },
+  {
+   "t": 24000,
+   "pop": 47,
+   "groups": 8,
+   "births": 98,
+   "deaths": 91,
+   "avgH": 0.488,
+   "avgE": 0.645
+  },
+  {
+   "t": 25000,
+   "pop": 44,
+   "groups": 8,
+   "births": 102,
+   "deaths": 98,
+   "avgH": 0.215,
+   "avgE": 0.841
+  },
+  {
+   "t": 26000,
+   "pop": 53,
+   "groups": 9,
+   "births": 112,
+   "deaths": 99,
+   "avgH": 0.244,
+   "avgE": 0.818
+  },
+  {
+   "t": 27000,
+   "pop": 56,
+   "groups": 10,
+   "births": 116,
+   "deaths": 100,
+   "avgH": 0.35,
+   "avgE": 0.737
+  },
+  {
+   "t": 28000,
+   "pop": 54,
+   "groups": 8,
+   "births": 124,
+   "deaths": 110,
+   "avgH": 0.416,
+   "avgE": 0.702
+  },
+  {
+   "t": 29000,
+   "pop": 54,
+   "groups": 8,
+   "births": 127,
+   "deaths": 113,
+   "avgH": 0.689,
+   "avgE": 0.478
+  },
+  {
+   "t": 30000,
+   "pop": 38,
+   "groups": 6,
+   "births": 129,
+   "deaths": 131,
+   "avgH": 0.504,
+   "avgE": 0.634
+  }
+ ],
+ "actionShare": {
+  "Explore": 0.169,
+  "SearchFood": 0.224,
+  "Eat": 0.074,
+  "Follow": 0.387,
+  "Socialize": 0.052,
+  "ShareFood": 0.001,
+  "Escape": 0.011,
+  "Compete": 0.003,
+  "Rest": 0.077,
+  "Reproduce": 0.001
+ },
+ "multiSeed": [
+  {
+   "seed": 1,
+   "finalPop": 87,
+   "minPop": 40,
+   "births": 176,
+   "deaths": 129,
+   "maxGen": 11,
+   "extinct": false
+  },
+  {
+   "seed": 2,
+   "finalPop": 58,
+   "minPop": 40,
+   "births": 177,
+   "deaths": 159,
+   "maxGen": 11,
+   "extinct": false
+  },
+  {
+   "seed": 3,
+   "finalPop": 81,
+   "minPop": 40,
+   "births": 154,
+   "deaths": 113,
+   "maxGen": 12,
+   "extinct": false
+  },
+  {
+   "seed": 4,
+   "finalPop": 53,
+   "minPop": 40,
+   "births": 147,
+   "deaths": 134,
+   "maxGen": 12,
+   "extinct": false
+  },
+  {
+   "seed": 5,
+   "finalPop": 60,
+   "minPop": 33,
+   "births": 133,
+   "deaths": 113,
+   "maxGen": 10,
+   "extinct": false
+  },
+  {
+   "seed": 6,
+   "finalPop": 84,
+   "minPop": 40,
+   "births": 173,
+   "deaths": 129,
+   "maxGen": 11,
+   "extinct": false
+  },
+  {
+   "seed": 7,
+   "finalPop": 35,
+   "minPop": 33,
+   "births": 121,
+   "deaths": 126,
+   "maxGen": 11,
+   "extinct": false
+  },
+  {
+   "seed": 8,
+   "finalPop": 82,
+   "minPop": 40,
+   "births": 224,
+   "deaths": 182,
+   "maxGen": 12,
+   "extinct": false
+  },
+  {
+   "seed": 9,
+   "finalPop": 57,
+   "minPop": 40,
+   "births": 121,
+   "deaths": 104,
+   "maxGen": 10,
+   "extinct": false
+  },
+  {
+   "seed": 10,
+   "finalPop": 41,
+   "minPop": 29,
+   "births": 105,
+   "deaths": 104,
+   "maxGen": 9,
+   "extinct": false
+  }
+ ],
+ "extinctions": 0
+}

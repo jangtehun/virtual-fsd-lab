@@ -1,0 +1,60 @@
+{
+ "iphone13": {
+  "errors": [],
+  "tick1": 14,
+  "perf20x": {
+   "fps": 60.13745704467521,
+   "worstFrameMs": 16.800000000000182,
+   "ticksPerSec": 200.39159274355228
+  },
+  "selectedPanel": "#1 탐험 Explore\n    세대 0 · 나이 6.5일 · 무리 없음 · 부모 최초 개체 · 추종자 0",
+  "selectedOk": true,
+  "saveRestore": {
+   "saved": {
+    "tick": 1018,
+    "hash": "58ec7470",
+    "size": 74861
+   },
+   "restored": {
+    "tick": 1018,
+    "hash": "58ec7470"
+   },
+   "ok": true
+  },
+  "visibility": {
+   "autoSavedOnHide": true,
+   "ticksAfter3sStall": 50,
+   "naiveCatchUpWouldBe": 600
+  },
+  "errorsCount": 0
+ },
+ "desktop": {
+  "errors": [],
+  "tick1": 15,
+  "perf20x": {
+   "fps": 60.13145014683206,
+   "worstFrameMs": 16.800000000000182,
+   "ticksPerSec": 200.57134866252287
+  },
+  "selectedPanel": "#1 탐험 Explore\n    세대 0 · 나이 6.5일 · 무리 없음 · 부모 최초 개체 · 추종자 0",
+  "selectedOk": true,
+  "saveRestore": {
+   "saved": {
+    "tick": 1019,
+    "hash": "e8a855f6",
+    "size": 74869
+   },
+   "restored": {
+    "tick": 1019,
+    "hash": "e8a855f6"
+   },
+   "ok": true
+  },
+  "visibility": {
+   "autoSavedOnHide": true,
+   "ticksAfter3sStall": 50,
+   "naiveCatchUpWouldBe": 600
+  },
+  "errorsCount": 0
+ }
+}

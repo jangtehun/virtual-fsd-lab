@@ -1,0 +1,69 @@
+{
+ "checkpoints": [
+  1000,
+  5000,
+  10000,
+  15000,
+  20000
+ ],
+ "run1": {
+  "1000": "8f58c5df",
+  "5000": "6cda401e",
+  "10000": "655bc2c7",
+  "15000": "bcc3f6a7",
+  "20000": "5ed539ec"
+ },
+ "run2": {
+  "1000": "8f58c5df",
+  "5000": "6cda401e",
+  "10000": "655bc2c7",
+  "15000": "bcc3f6a7",
+  "20000": "5ed539ec"
+ },
+ "otherSeed": {
+  "1000": "2f7e5466",
+  "5000": "16a2320f",
+  "10000": "53291890",
+  "15000": "f61182f6",
+  "20000": "66cbaaf9"
+ },
+ "restoredFrom7000": {
+  "10000": "655bc2c7",
+  "15000": "bcc3f6a7",
+  "20000": "5ed539ec"
+ },
+ "sameSeedIdentical": true,
+ "saveRestoreIdentical": true,
+ "differentSeedDiffers": true,
+ "saveSizeKB": 108.242,
+ "summaryRun1": {
+  "tick": 20000,
+  "day": 33.333333333333336,
+  "season": "Summer",
+  "total": 127,
+  "alive": 64,
+  "avgEnergy": 0.8324640624998972,
+  "avgHunger": 0.22423199790501708,
+  "groups": 9,
+  "bonds": 93,
+  "rels": 211,
+  "births": 87,
+  "deaths": 63,
+  "maxGen": 7
+ },
+ "summaryRun2": {
+  "tick": 20000,
+  "day": 33.333333333333336,
+  "season": "Summer",
+  "total": 127,
+  "alive": 64,
+  "avgEnergy": 0.8324640624998972,
+  "avgHunger": 0.22423199790501708,
+  "groups": 9,
+  "bonds": 93,
+  "rels": 211,
+  "births": 87,
+  "deaths": 63,
+  "maxGen": 7
+ }
+}
