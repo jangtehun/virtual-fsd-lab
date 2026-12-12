@@ -3,16 +3,16 @@
 const E = window.Emergent;
 const SAVE_KEY = 'emergent.v1.save', AUTO_KEY = 'emergent.v1.autosave';
 const TPS = 10; // ticks per second at 1x
-const ACT_COLORS = ['#4fc3f7', '#ffd54f', '#81c784', '#ce93d8', '#f48fb1', '#00e676', '#ff8a65', '#ff1744', '#78909c', '#ff80ab'];
-const ACT_KO = ['탐험', '먹이 탐색', '섭식', '추종', '교류', '먹이 공유', '도주', '경쟁', '휴식', '번식'];
-const MEM_KO = ['먹이를 줌 →', '먹이를 받음 ←', '공격당함 ←', '공격함 →', '경쟁 패배 ←', '방어 성공 ←', '협력 ↔', '따라감 →', '추종받음 ←', '위험 목격', '먹이 장소', '혈연'];
+const ACT_COLORS = ['#4fc3f7', '#ffd54f', '#81c784', '#ce93d8', '#f48fb1', '#00e676', '#ff8a65', '#ff1744', '#78909c', '#ff80ab', '#ffb300', '#26c6da'];
+const ACT_KO = ['탐험', '먹이 탐색', '섭식', '추종', '교류', '먹이 공유', '도주', '경쟁', '휴식', '번식', '저장고 기여', '저장고 인출'];
+const MEM_KO = ['먹이를 줌 →', '먹이를 받음 ←', '공격당함 ←', '공격함 →', '경쟁 패배 ←', '방어 성공 ←', '협력 ↔', '따라감 →', '추종받음 ←', '위험 목격', '먹이 장소', '혈연', '무임승차 의심 ⚠', '저장고 기여 목격'];
 const TILE_RGB = [[78, 118, 62], [36, 78, 46], [34, 70, 112], [128, 112, 86]];
 const $ = (id) => document.getElementById(id);
 const nm = E.nameOf;
 const lk = (id) => sim.idMap.has(id) ? `<a class="nm" data-sel="${id}">${nm(id)}</a>` : `<s>${nm(id)}</s>`;
-const ICON = { betrayal: '🗡️', repay: '🤝', revenge: '⚔️', rescue: '🍎', loss: '🕯️', era: '🏛️', group: '👥', gen: '🧬' };
+const ICON = { betrayal: '🗡️', repay: '🤝', revenge: '⚔️', rescue: '🍎', loss: '🕯️', era: '🏛️', group: '👥', gen: '🧬', hero: '🛡️', freeride: '🕵️', punish: '⚖️' };
 const cam = { on: true, active: false, settling: false, follow: null, tx: 32, ty: 32, tz: 1, until: 0, wide: false, manualUntil: 0 };
-let lastApDyn = '', lastApHead = '', seenN = 0, lastStoryKey = '', lastTension = '', lastTensionT = 0;
+let lastStoreHtml = '', lastApDyn = '', lastApHead = '', seenN = 0, lastStoryKey = '', lastTension = '', lastTensionT = 0;
 
 let sim = null, running = true, speed = 1, acc = 0, lastT = null, selected = -1, frameN = 0;
 let lastAutoSave = performance.now(), lastPanel = 0, lastStats = 0, lastChart = 0, lastLogKey = '';
@@ -234,6 +234,13 @@ function render(alpha) {
     ctx.fillStyle = groupColor(g.id, 0.95); ctx.font = `${Math.max(1.1, 11 / s)}px sans-serif`;
     ctx.fillText('G' + g.id, cx + r + 0.6, cy - r - 0.3);
   }
+  if (sim.cfg.storeOn) { // communal storehouse
+    const sx = sim.storeX, sy = sim.storeY, fl = sim.store / sim.cfg.storeCap;
+    ctx.fillStyle = '#3e2f1c'; ctx.fillRect(sx - 1.1, sy - 1.1, 2.2, 2.2);
+    ctx.fillStyle = fl > 0.5 ? '#ffd54f' : fl > 0.2 ? '#ffb74d' : '#ff8a65'; ctx.fillRect(sx - 0.9, sy + 0.9 - 1.8 * fl, 1.8, 1.8 * fl);
+    ctx.strokeStyle = '#d7b377'; ctx.lineWidth = 1.5 * lw; ctx.strokeRect(sx - 1.1, sy - 1.1, 2.2, 2.2);
+    if (view.zoom >= 1.5) { ctx.fillStyle = '#ffe0b2'; ctx.font = `${Math.max(0.9, 10 / s)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('저장고', sx, sy - 1.4); ctx.textAlign = 'left'; }
+  }
   // signals
   if ($('showSignals').checked) {
     for (const sg of sim.signals) {
@@ -319,6 +326,7 @@ function render(alpha) {
     ctx.lineWidth = 2 * lw;
     if (f.type === 'share') { ctx.strokeStyle = `rgba(0,230,118,${al})`; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); ctx.fillStyle = `rgba(0,230,118,${al})`; ctx.font = `${Math.max(1, 12 / s)}px sans-serif`; ctx.fillText('♥', (f.x + f.x2) / 2, (f.y + f.y2) / 2 - 0.4 - age); }
     else if (f.type === 'fight') { ctx.strokeStyle = `rgba(255,23,68,${al})`; const k = 0.6 + age; ctx.beginPath(); ctx.moveTo(f.x - k, f.y - k); ctx.lineTo(f.x + k, f.y + k); ctx.moveTo(f.x + k, f.y - k); ctx.lineTo(f.x - k, f.y + k); ctx.stroke(); }
+    else if (f.type === 'deposit' || f.type === 'withdraw') { ctx.strokeStyle = f.type === 'deposit' ? `rgba(255,193,7,${al})` : `rgba(38,198,218,${al})`; ctx.beginPath(); ctx.arc(f.x, f.y, 0.4 + age * 1.6, 0, 6.283); ctx.stroke(); }
     else if (f.type === 'birth') { ctx.strokeStyle = `rgba(255,128,171,${al})`; ctx.beginPath(); ctx.arc(f.x, f.y, 0.5 + age * 2, 0, 6.283); ctx.stroke(); }
     else if (f.type === 'death') { ctx.strokeStyle = `rgba(200,200,200,${al})`; ctx.beginPath(); ctx.moveTo(f.x - 0.4, f.y); ctx.lineTo(f.x + 0.4, f.y); ctx.moveTo(f.x, f.y - 0.6); ctx.lineTo(f.x, f.y + 0.6); ctx.stroke(); }
   }
@@ -382,7 +390,7 @@ function updateAgentPanel() {
   const rels = [...a.rel].map(([id, r]) => [id, r, r.friend + Math.abs(r.trust - sim.cfg.trust0) + r.fear + r.rival]).sort((p, q) => q[2] - p[2]).slice(0, 8);
   h += '<div class="sec">관계 (' + a.rel.size + '/' + sim.cfg.relCap + ') 신뢰/우정/공포/경쟁</div><div class="lst">' +
     (rels.length ? rels.map(([id, r]) => `<div>${lk(id)} · <span style="color:#8fd3ff">${r.trust.toFixed(2)}</span> / <span style="color:#69f0ae">${r.friend.toFixed(2)}</span> / <span style="color:#ff8a65">${r.fear.toFixed(2)}</span> / <span style="color:#ff5252">${r.rival.toFixed(2)}</span></div>`).join('') : '<div class="small">없음</div>') + '</div>';
-  h += `<div class="sec">개체 통계</div><div class="small">공유 ${a.st.gave}회 / 받음 ${a.st.got}회 · 경쟁 승 ${a.st.won} / 패 ${a.st.lost} · 자녀 ${a.kids} · 탐험 구역 ${E.visitedCount(a)}/256 · 이동 ${a.st.dist.toFixed(0)}</div>`;
+  h += `<div class="sec">개체 통계</div><div class="small">공유 ${a.st.gave}회 / 받음 ${a.st.got}회 · 경쟁 승 ${a.st.won} / 패 ${a.st.lost} · 자녀 ${a.kids} · 저장고 기여 ${a.contrib.toFixed(1)} / 인출 ${a.taken.toFixed(1)} · 탐험 구역 ${E.visitedCount(a)}/256 · 이동 ${a.st.dist.toFixed(0)}</div>`;
   const kids = sim.agents.filter(x => x.p1 === a.id || x.p2 === a.id);
   h += `<div class="sec">가계</div><div class="small">자녀 ${a.kids}명 (생존 ${kids.length}): ${kids.length ? kids.map(k => lk(k.id)).join(', ') : '없음'}</div>`;
   if (h !== lastApDyn) { lastApDyn = h; $('apDyn').innerHTML = h; }
@@ -404,6 +412,8 @@ function thought(a) {
     case E.EAT: return `먹는 중 (배고픔 ${f(a.hunger)})`;
     case E.SEARCH: return `먹이를 찾는 중 (배고픔 ${f(a.hunger)})`;
     case E.EXPLORE: return `탐험 중 (호기심 ${f(a.C)}, 에너지 ${f(a.energy)})`;
+    case E.CONTRIB: return `저장고에 먹이를 내러 가는 중 (휴대 ${a.carry.toFixed(2)}, 사회성 ${f(a.S)}, 누적 기여 ${f(a.contrib)})`;
+    case E.WITHDRAW: return `저장고에서 꺼내러 가는 중 (배고픔 ${f(a.hunger)}, 누적 기여 ${f(a.contrib)} / 인출 ${f(a.taken)})`;
     case E.REST: return `쉬는 중 (에너지 ${f(a.energy)})`;
     case E.REPRO: return `짝짓기: ${T} (${rs})`;
   }
@@ -436,11 +446,26 @@ function updateStory() {
   if (!L.length) return;
   $('story').innerHTML = L.slice(-12).reverse().map(e => `<div class="ev k${e.score}" data-focus="${e.n}">${ICON[e.kind] || '•'} <span class="t">${fmtTime(e.t)}</span>${e.text.replace(/</g, '&lt;')}</div>`).join('');
 }
+function updateStoreCard() {
+  const w = $('storeWrap'); if (!sim.cfg.storeOn) { w.style.display = 'none'; return; } w.style.display = '';
+  const st = sim.store, cap = sim.cfg.storeCap, S = sim.stats;
+  $('storeNum').textContent = `${st.toFixed(1)} / ${cap}`; $('storeBar').style.width = (st / cap * 100) + '%';
+  const ag = sim.agents, top = ag.filter(a => a.contrib > 0).sort((p, q) => q.contrib - p.contrib).slice(0, 3);
+  const fr = ag.filter(a => sim.tick - a.born >= sim.cfg.adultAge && a.taken >= 0.3 && a.contrib < 0.3 * a.taken).sort((p, q) => (q.taken - q.contrib) - (p.taken - p.contrib)).slice(0, 3);
+  const row = (a) => `<a class="nm" data-sel="${a.id}">${nm(a.id)}</a> (기여 ${a.contrib.toFixed(1)} / 인출 ${a.taken.toFixed(1)})`;
+  const html = `누적 기여 ${S.depositAmt.toFixed(0)} · 인출 ${S.withdrawAmt.toFixed(0)} · 부패 ${S.spoiled.toFixed(0)} · 의심 ${S.accusations}건 · 처벌 ${S.punishments}건<br>` +
+    `🛡️ 기여 순위: ${top.length ? top.map(row).join(', ') : '없음'}<br>🕵️ 무임승차 후보: ${fr.length ? fr.map(row).join(', ') : '없음'}`;
+  if (html !== lastStoreHtml) { lastStoreHtml = html; $('storeCard').innerHTML = html; }
+}
 function updateTension() {
   const chips = [], s = sim.season(), left = (sim.cfg.seasonLen - sim.tick % sim.cfg.seasonLen) / 600, n = sim.agents.length;
   if (s === 2) chips.push(['warn', `❄ 겨울까지 ${left.toFixed(1)}일`]);
   else if (s === 3) chips.push(['bad', `❄ 겨울 · 먹이 재생 ↓ · ${left.toFixed(1)}일 남음`]);
   else chips.push(['ok', `${['봄', '여름'][s]} · 다음 계절까지 ${left.toFixed(1)}일`]);
+  if (sim.cfg.storeOn) {
+    const st = sim.store, cap = sim.cfg.storeCap;
+    chips.push([s === 3 && st < 3 ? 'bad' : (s === 2 && st < 10) ? 'warn' : 'ok', `🏺 저장고 ${st.toFixed(1)}/${cap}${s === 3 && st < 3 ? ' · 바닥' : s === 2 && st < 10 ? ' · 겨울 대비 부족' : ''}`]);
+  }
   let hungry = 0, weak = null, fsum = 0;
   for (const a of sim.agents) { if (a.hunger > 0.75) hungry++; if (a.health < 0.3 && (!weak || a.health < weak.health)) weak = a; }
   for (let i = 0; i < E.NT; i++) fsum += sim.food[i];
@@ -507,7 +532,7 @@ function frame(now) {
   checkStoryCam(now); updateCamera(now, dt);
   if (frameN % 6 === 0) drawTerrain();
   render(alpha);
-  if (now - lastStats > 250) { lastStats = now; updateStats(); updateLog(); updateStory(); if (now - lastTensionT > 600) { lastTensionT = now; updateTension(); } }
+  if (now - lastStats > 250) { lastStats = now; updateStats(); updateLog(); updateStory(); if (now - lastTensionT > 600) { lastTensionT = now; updateTension(); updateStoreCard(); } }
   if (now - lastPanel > (speed > 1 ? 800 : 300)) { lastPanel = now; updateAgentPanel(); }
   if (now - lastChart > 1000) { lastChart = now; drawChart(); }
   if ($('autoSave').checked && now - lastAutoSave > 30000) { lastAutoSave = now; trySave(AUTO_KEY); }

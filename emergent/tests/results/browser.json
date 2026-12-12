@@ -3,27 +3,27 @@
   "errors": [],
   "tick1": 15,
   "perf20x": {
-   "fps": 59.995200383969284,
-   "worstFrameMs": 33.399999999999636,
-   "ticksPerSec": 200.58395328373732
+   "fps": 59.99640021598369,
+   "worstFrameMs": 33.30000000000018,
+   "ticksPerSec": 200.78795272282542
   },
-  "selectedPanel": "김민호 #1 탐험\n    온순한 · 대담한💭 탐험 중 (호기심 0.61, 에너지 0.72)\n    세대 0 · 나이 6.5일 · 무리 없음 ·",
+  "selectedPanel": "김민호 #1 탐험\n    온순한 · 대담한💭 탐험 중 (호기심 0.61, 에너지 0.71)\n    세대 0 · 나이 6.5일 · 무리 없음 ·",
   "selectedOk": true,
   "saveRestore": {
    "saved": {
     "tick": 1025,
-    "hash": "2607260e",
-    "size": 75218
+    "hash": "70db1408",
+    "size": 78578
    },
    "restored": {
     "tick": 1025,
-    "hash": "2607260e"
+    "hash": "70db1408"
    },
    "ok": true
   },
   "visibility": {
    "autoSavedOnHide": true,
-   "ticksAfter3sStall": 46,
+   "ticksAfter3sStall": 34,
    "naiveCatchUpWouldBe": 600
   },
   "errorsCount": 0
@@ -32,27 +32,27 @@
   "errors": [],
   "tick1": 15,
   "perf20x": {
-   "fps": 59.9580293794344,
-   "worstFrameMs": 33.399999999999636,
-   "ticksPerSec": 200.6595383231738
+   "fps": 59.952038369303445,
+   "worstFrameMs": 33.29999999999927,
+   "ticksPerSec": 200.63948840926886
   },
-  "selectedPanel": "김민호 #1 탐험\n    온순한 · 대담한💭 탐험 중 (호기심 0.61, 에너지 0.72)\n    세대 0 · 나이 6.5일 · 무리 없음 ·",
+  "selectedPanel": "김민호 #1 탐험\n    온순한 · 대담한💭 탐험 중 (호기심 0.61, 에너지 0.71)\n    세대 0 · 나이 6.5일 · 무리 없음 ·",
   "selectedOk": true,
   "saveRestore": {
    "saved": {
     "tick": 1025,
-    "hash": "2607260e",
-    "size": 75218
+    "hash": "70db1408",
+    "size": 78578
    },
    "restored": {
     "tick": 1025,
-    "hash": "2607260e"
+    "hash": "70db1408"
    },
    "ok": true
   },
   "visibility": {
    "autoSavedOnHide": true,
-   "ticksAfter3sStall": 33,
+   "ticksAfter3sStall": 50,
    "naiveCatchUpWouldBe": 600
   },
   "errorsCount": 0

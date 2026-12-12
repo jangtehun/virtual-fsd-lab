@@ -1,0 +1,157 @@
+{
+ "S1_storeVsNone": {
+  "design": "8 seeds × 40000 ticks (≈6.7 years), harsh winter (regrowth ×0.05)",
+  "store": {
+   "minPop": 35.625,
+   "meanPop": 64.833,
+   "starve": 120.25,
+   "winterStarve": 57.375
+  },
+  "noStore": {
+   "minPop": 25.625,
+   "meanPop": 50.694,
+   "starve": 122.125,
+   "winterStarve": 59
+  },
+  "mw_p": {
+   "minPop": 0.036,
+   "meanPop": 0.024,
+   "starve": 0.958,
+   "winterStarve": 0.753
+  },
+  "seedsStoreBetterMinPop": 6,
+  "seedsLessWinterStarve": 5,
+  "foodDepositedPerRun": 46.274,
+  "foodWithdrawnPerRun": 32.563
+ },
+ "S2_punishment": {
+  "punishOn": {
+   "depositPerAgentKTick": 0.018,
+   "freeRiderShareAmongTakers": 0.718,
+   "minPop": 35.625,
+   "winterStarve": 57.375,
+   "fights": 170.875,
+   "punishments": 27.25,
+   "accusations": 104.5
+  },
+  "punishOff": {
+   "depositPerAgentKTick": 0.02,
+   "freeRiderShareAmongTakers": 0.602,
+   "minPop": 37.875,
+   "winterStarve": 58.375,
+   "fights": 153.5,
+   "punishments": 0,
+   "accusations": 194.5
+  },
+  "mw_p": {
+   "deposit": 0.674,
+   "minPop": 0.793,
+   "winterStarve": 0.916
+  },
+  "seedsMoreDepositWithPunish": 3,
+  "accusationAccuracy": {
+   "events": 836,
+   "accusedHadContributed_0_3plus": 0.189,
+   "accusedWithZeroContribution": 0.809
+  },
+  "punishmentTargets": {
+   "events": 218,
+   "targetHadContributed_0_3plus": 0.271,
+   "targetContribLessThanHalfOfTaken": 0.743
+  }
+ },
+ "S3_personality": {
+  "n": 1834,
+  "S_vs_contribution": {
+   "rho": 0.378,
+   "p": 0.0004997501249375312
+  },
+  "A_vs_contribution": {
+   "rho": -0.146,
+   "p": 0.0004997501249375312
+  },
+  "S_vs_netTaking": {
+   "rho": -0.228,
+   "p": 0.0004997501249375312
+  },
+  "A_vs_netTaking": {
+   "rho": 0.031,
+   "p": 0.19490254872563717
+  },
+  "byS_quartile": [
+   {
+    "range": "0-0.422",
+    "n": 458,
+    "contribPerKTick": 0.001,
+    "takenPerKTick": 0.009,
+    "net": 0.008
+   },
+   {
+    "range": "0.422-0.577",
+    "n": 459,
+    "contribPerKTick": 0.012,
+    "takenPerKTick": 0.012,
+    "net": 0
+   },
+   {
+    "range": "0.577-0.709",
+    "n": 458,
+    "contribPerKTick": 0.02,
+    "takenPerKTick": 0.014,
+    "net": -0.006
+   },
+   {
+    "range": "0.709-1",
+    "n": 459,
+    "contribPerKTick": 0.041,
+    "takenPerKTick": 0.015,
+    "net": -0.026
+   }
+  ],
+  "byA_quartile": [
+   {
+    "range": "0-0.38",
+    "n": 458,
+    "contribPerKTick": 0.028,
+    "takenPerKTick": 0.018,
+    "net": -0.011
+   },
+   {
+    "range": "0.381-0.571",
+    "n": 459,
+    "contribPerKTick": 0.023,
+    "takenPerKTick": 0.013,
+    "net": -0.01
+   },
+   {
+    "range": "0.571-0.705",
+    "n": 458,
+    "contribPerKTick": 0.013,
+    "takenPerKTick": 0.012,
+    "net": -0.001
+   },
+   {
+    "range": "0.705-1",
+    "n": 459,
+    "contribPerKTick": 0.01,
+    "takenPerKTick": 0.008,
+    "net": -0.003
+   }
+  ]
+ },
+ "S4_determinism": {
+  "sameSeedIdentical": true,
+  "saveRestoreIdentical": true,
+  "hashes": {
+   "1000": "c0c8d95b",
+   "8000": "e8a68fe2",
+   "20000": "a77cceb8",
+   "30000": "b71912f3"
+  },
+  "v10RegressionStoreOff": {
+   "v10Hash": "5ed539ec",
+   "nowHash": "5ed539ec",
+   "identical": true
+  }
+ }
+}

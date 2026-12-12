@@ -1,0 +1,17 @@
+{
+ "S4_determinism": {
+  "sameSeedIdentical": true,
+  "saveRestoreIdentical": true,
+  "hashes": {
+   "1000": "c0c8d95b",
+   "8000": "e8a68fe2",
+   "20000": "a77cceb8",
+   "30000": "b71912f3"
+  },
+  "v10RegressionStoreOff": {
+   "v10Hash": "5ed539ec",
+   "nowHash": "5ed539ec",
+   "identical": true
+  }
+ }
+}

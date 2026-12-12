@@ -6,17 +6,17 @@ const W = 64, H = 64, NT = W * H;
 const GRASS = 0, FOREST = 1, WATER = 2, BARREN = 3;
 const TILE_NAMES = ['Grass', 'Forest', 'Water', 'Barren'];
 
-const EXPLORE = 0, SEARCH = 1, EAT = 2, FOLLOW = 3, SOCIAL = 4, SHARE = 5, ESCAPE = 6, COMPETE = 7, REST = 8, REPRO = 9, NACT = 10;
-const ACT_NAMES = ['Explore', 'SearchFood', 'Eat', 'Follow', 'Socialize', 'ShareFood', 'Escape', 'Compete', 'Rest', 'Reproduce'];
+const EXPLORE = 0, SEARCH = 1, EAT = 2, FOLLOW = 3, SOCIAL = 4, SHARE = 5, ESCAPE = 6, COMPETE = 7, REST = 8, REPRO = 9, CONTRIB = 10, WITHDRAW = 11, NACT = 12;
+const ACT_NAMES = ['Explore', 'SearchFood', 'Eat', 'Follow', 'Socialize', 'ShareFood', 'Escape', 'Compete', 'Rest', 'Reproduce', 'Contribute', 'Withdraw'];
 
 // memory types
 const M_GAVE = 0, M_RECEIVED = 1, M_ATTACKED_BY = 2, M_ATTACKED = 3, M_CONTEST_LOST = 4, M_CONTEST_WON = 5,
-  M_COOP = 6, M_FOLLOWED = 7, M_LED = 8, M_DANGER = 9, M_FOOD = 10, M_KIN = 11;
+  M_COOP = 6, M_FOLLOWED = 7, M_LED = 8, M_DANGER = 9, M_FOOD = 10, M_KIN = 11, M_FREERIDE = 12, M_CONTRIB = 13;
 const MEM_NAMES = ['GaveFood', 'ReceivedFood', 'AttackedBy', 'Attacked', 'LostContest', 'DefendedContest',
-  'Cooperated', 'Followed', 'WasFollowed', 'Danger', 'FoodSpot', 'Kin'];
-const MEM_TAU = [3000, 3500, 4000, 3000, 2500, 2500, 2000, 1500, 1500, 2000, 1500, 8000];
-const MEM_POS = [1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1]; // contributes to positive social memory
-const MEM_NEG = [0, 0, 1, 0, 0.5, 0, 0, 0, 0, 0.6, 0, 0];
+  'Cooperated', 'Followed', 'WasFollowed', 'Danger', 'FoodSpot', 'Kin', 'FreeRider', 'SawContribute'];
+const MEM_TAU = [3000, 3500, 4000, 3000, 2500, 2500, 2000, 1500, 1500, 2000, 1500, 8000, 4000, 3000];
+const MEM_POS = [1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1]; // contributes to positive social memory
+const MEM_NEG = [0, 0, 1, 0, 0.5, 0, 0, 0, 0, 0.6, 0, 0, 0.8, 0];
 
 const SIG_FOOD = 0, SIG_ALARM = 1, SIG_CALL = 2;
 const SIG_NAMES = ['FOOD', 'ALARM', 'CALL'];
@@ -34,9 +34,12 @@ const DEFAULT_CFG = {
   mutation: 0.06,
   memCap: 24, relCap: 24, trust0: 0.15,
   nPatches: 24, regrow: 0.0035, grassCap: 0.1, forestCap: 0.18, barrenCap: 0.01,
-  seasonLen: 1500, seasonMul: [1.0, 1.3, 0.6, 0.25], patchMove: 0.2,
+  seasonLen: 1500, seasonMul: [1.0, 1.3, 0.6, 0.05], patchMove: 0.2,
   groupEvery: 50, groupBond: 0.3, groupDist: 10, groupMin: 3,
   noise: 0.1, commit: 0.1,
+  // --- communal storehouse (stage 2a) ---
+  storeOn: true, storeCap: 30, storeDecay: 0.00002, storeTake: 0.5, storeSeason: [0.5, 0.8, 1.0, 0.1],
+  punish: true, // contributors may confront suspected free-riders
   ablateRel: false, // experiment switch: decisions ignore relationships & social memory
   seriesEvery: 100, seriesCap: 1000, logCap: 300,
 };
@@ -123,6 +126,11 @@ function Sim(seed, cfgOverrides) {
   this.cfg = Object.assign({}, DEFAULT_CFG, this.cfgOverrides);
   const terr = genTerrain(this.seed);
   this.type = terr.type; this.fert = terr.fert;
+  { // storehouse sits on the land tile closest to the map centre (deterministic)
+    let bd = 1e9, bx = 32, by = 32;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.type[y * W + x] !== WATER) { const d = (x - 31.5) ** 2 + (y - 31.5) ** 2; if (d < bd) { bd = d; bx = x; by = y; } }
+    this.storeX = bx + 0.5; this.storeY = by + 0.5; this.store = 0;
+  }
   this.food = new Float32Array(NT);
   this.cap = new Float32Array(NT);
   this.occ = new Uint8Array(NT);
@@ -148,6 +156,7 @@ function Sim(seed, cfgOverrides) {
     groupFormed: 0, groupDissolved: 0, groupSplit: 0, groupMerged: 0, leaves: 0, joins: 0,
     followEpisodes: 0, coops: 0, actTicks: new Array(NACT).fill(0), series: [],
     totalEver: 0, maxGen: 0, bonds: 0, sigRels: 0,
+    deposits: 0, depositAmt: 0, withdraws: 0, withdrawAmt: 0, accusations: 0, punishments: 0, spoiled: 0, storeEmpty: 0,
   };
   this.grid = []; for (let i = 0; i < 256; i++) this.grid.push([]);
 }
@@ -231,9 +240,9 @@ Sim.prototype.makeAgent = function (x, y, tr, gen, parents) {
     nextDecide: this.tick + (this.nextId % cfg.decideEvery),
     lastSocial: this.tick, lastFoodT: this.tick, reproCD: this.tick + cfg.reproCD * 0.5, competeCD: 0,
     followT: 0, socialT: 0, lastHitT: -9999, lastSigT: -9999, lastCallT: -9999, lastHitBy: -1,
-    moved: 0, followers: 0, group: -1, kids: 0,
+    moved: 0, followers: 0, group: -1, kids: 0, contrib: 0, taken: 0, hero: false, punishFor: -1,
     memory: [], rel: new Map(),
-    st: { act: new Array(NACT).fill(0), gave: 0, got: 0, won: 0, lost: 0, initiated: 0, dist: 0, decisions: 0 },
+    st: { act: new Array(NACT).fill(0), gave: 0, got: 0, won: 0, lost: 0, initiated: 0, dist: 0, decisions: 0, deposits: 0, withdraws: 0 },
     visited: new Uint8Array(32),
     scores: new Float32Array(NACT),
     alive: true,
@@ -331,7 +340,7 @@ Sim.prototype.relOf = function (a, id) {
   return r;
 };
 function bondVal(r) { return 0.6 * r.friend + 0.4 * r.trust - r.rival - 0.8 * r.fear; }
-const POS_KO = { [M_GAVE]: '먹이를 나눔', [M_RECEIVED]: '먹이를 받음', [M_COOP]: '협력', [M_FOLLOWED]: '따라감', [M_LED]: '이끎', [M_KIN]: '혈연' };
+const POS_KO = { [M_GAVE]: '먹이를 나눔', [M_RECEIVED]: '먹이를 받음', [M_COOP]: '협력', [M_FOLLOWED]: '따라감', [M_LED]: '이끎', [M_KIN]: '혈연', [M_CONTRIB]: '저장고 기여' };
 // strongest positive memory `owner` holds about `id` → [strength, label]
 function posMemory(owner, id, now) {
   let sum = 0, bestE = 0, label = '';
@@ -363,7 +372,8 @@ Sim.prototype.rebuildGrid = function () {
     if (a.action === FOLLOW) { const b = this.idMap.get(a.target); if (b) b.followers++; }
   }
 };
-Sim.prototype.neighbors = function (x, y, R, self) {
+Sim.prototype.neighbors = function (x, y, R, self, cap) {
+  const lim = cap || 512;
   const g = this.grid, R2 = R * R;
   const c0 = Math.max(0, ((x - R) | 0) >> 2), c1 = Math.min(15, ((x + R) | 0) >> 2);
   const r0 = Math.max(0, ((y - R) | 0) >> 2), r1 = Math.min(15, ((y + R) | 0) >> 2);
@@ -374,7 +384,7 @@ Sim.prototype.neighbors = function (x, y, R, self) {
       const b = cell[k];
       if (b === self || !b.alive) continue;
       const dx = b.x - x, dy = b.y - y, d2 = dx * dx + dy * dy;
-      if (d2 > R2 || n >= 512) continue;
+      if (d2 > R2 || n >= lim) continue;
       NB[n] = b; ND[n] = Math.sqrt(d2); n++;
     }
   }
@@ -423,6 +433,45 @@ Sim.prototype.envStep = function () {
   }
 };
 
+// ---------------- Storehouse ----------------
+Sim.prototype.deposit = function (a) {
+  const cfg = this.cfg, now = this.tick;
+  const amt = Math.min(a.carry, cfg.storeCap - this.store);
+  if (amt < 0.03) { a.nextDecide = now; return; }
+  this.store += amt; a.carry -= amt; a.contrib += amt; a.st.deposits++;
+  this.stats.deposits++; this.stats.depositAmt += amt;
+  const n = this.neighbors(a.x, a.y, cfg.senseR, a);
+  for (let i = 0; i < n; i++) { // witnesses remember who paid in
+    const w = NB[i]; this.remember(w, M_CONTRIB, a.id, a.x, a.y, 0.3 + amt);
+    relAdd(this.relOf(w, a.id), 0.03, 0.015, 0, 0, now);
+  }
+  this.pushFx('deposit', a.x, a.y, 0, 0);
+  if (!a.hero && a.contrib >= 2) { a.hero = true; this.highlight('hero', `저장고의 기둥: ${nameOf(a.id)} (누적 기여 ${a.contrib.toFixed(1)}, 인출 ${a.taken.toFixed(1)})`, [a.id], a.x, a.y, 2, 'hero' + a.id); }
+  this.emit('deposit', { id: a.id, amt });
+};
+Sim.prototype.withdraw = function (a) {
+  const cfg = this.cfg, now = this.tick;
+  const take = Math.min(this.store, Math.max(0, a.hunger - 0.05), cfg.storeTake);
+  if (take < 0.03) { a.nextDecide = now; if (this.store < 0.15) { this.stats.storeEmpty++; } return; }
+  this.store -= take; a.hunger -= take; a.taken += take; a.lastFoodT = now; a.st.withdraws++;
+  this.stats.withdraws++; this.stats.withdrawAmt += take;
+  const low = 1 - this.store / cfg.storeCap;
+  const n = this.neighbors(a.x, a.y, cfg.senseR, a);
+  for (let i = 0; i < n; i++) {
+    const w = NB[i];
+    if (this.isJuv(a) || w.contrib < 0.2 || low < 0.4) continue; // children cannot contribute, so they are never suspected; only people who paid in, and only while the commons is running low
+    let seen = 0; for (const m of w.memory) if (m.other === a.id && m.type === M_CONTRIB) seen += memEff(m, now);
+    if (seen >= 0.15) continue; // they remember seeing this one contribute
+    this.remember(w, M_FREERIDE, a.id, a.x, a.y, 0.4 + 0.5 * low);
+    relAdd(this.relOf(w, a.id), -0.1, -0.04, 0, 0.1, now);
+    this.stats.accusations++;
+    this.highlight('freeride', `무임승차 의심: ${nameOf(w.id)} → ${nameOf(a.id)} (${nameOf(w.id)}는 기여자, ${nameOf(a.id)}의 기여를 본 적 없음 · 저장고 ${this.store.toFixed(1)}/${cfg.storeCap})`, [w.id, a.id], a.x, a.y, 2, 'fr' + a.id);
+    this.emit('accuse', { w: w.id, a: a.id, aContrib: a.contrib, aTaken: a.taken });
+  }
+  this.pushFx('withdraw', a.x, a.y, 0, 0);
+  this.emit('withdraw', { id: a.id, amt: take });
+};
+
 // ---------------- Signals ----------------
 Sim.prototype.signal = function (a, type, strength) {
   this.signals.push({ type, x: a.x, y: a.y, from: a.id, t: this.tick, s: strength });
@@ -444,7 +493,7 @@ Sim.prototype.decide = function (a) {
   const cfg = this.cfg, rng = this.rng, now = this.tick, food = this.food;
   a.st.decisions++;
   const juv = this.isJuv(a), abl = cfg.ablateRel;
-  const n = this.neighbors(a.x, a.y, cfg.senseR, a);
+  const n = this.neighbors(a.x, a.y, cfg.senseR, a, 24);
   // --- food perception ---
   const cx = a.x | 0, cy = a.y | 0, FR = cfg.foodR;
   let bestV = 0, bfx = -1, bfy = -1, localFood = 0, richF = 0, rx = 0, ry = 0;
@@ -501,6 +550,7 @@ Sim.prototype.decide = function (a) {
     shareBest = 0, shareId = -1, compBest = 0, compId = -1, mateBest = 0, mateId = -1, friends = 0, exposure = 0;
   const elig = this.canRepro(a) && n <= cfg.reproDensity && localFood >= cfg.reproFood;
   const carryOK = a.carry > 0.08;
+  let punBest = 0, punId = -1, punishing = false;
   for (let i = 0; i < n; i++) {
     const b = NB[i], d = ND[i];
     const r = abl ? null : a.rel.get(b.id);
@@ -531,6 +581,11 @@ Sim.prototype.decide = function (a) {
       const kin = !abl && (b.p1 === a.id || b.p2 === a.id || a.p1 === b.id || a.p2 === b.id) ? 0.3 : 0;
       const sh = b.hunger * (0.05 + fr + 0.5 * tr + 0.6 * Math.min(1, recip) + kin) * (1 - rv) * (1 - 0.5 * fe);
       if (sh > shareBest) { shareBest = sh; shareId = b.id; }
+    }
+    // punish suspected free-riders (only contributors do, and only if the rule is on)
+    if (cfg.punish && cfg.storeOn && !juv && !this.isJuv(b) && a.contrib > 0.2 && d < cfg.compR * 1.5 && a.memory.length) {
+      let fm = 0; for (const m of a.memory) if (m.other === b.id && m.type === M_FREERIDE) fm += memEff(m, now);
+      if (fm > 0.35 && fm > punBest) { punBest = fm; punId = b.id; }
     }
     // compete over food
     if (!juv && d < cfg.compR) {
@@ -585,6 +640,20 @@ Sim.prototype.decide = function (a) {
   SC[COMPETE] = compId >= 0 && h > 0.35 && now >= a.competeCD ? (foodHere < 0.3 ? 1 : 0.3) * (0.1 + 2.0 * A) * Math.min(1, compBest) * (0.4 + h) * (1 - 0.5 * F) * (0.4 + 0.6 * hp) * (0.6 + scarcity) : 0;
   SC[REPRO] = mateId >= 0 ? 0.9 * Math.min(1, mateBest) * (1 - h) * e * (0.6 + 0.4 * hp) : 0;
 
+  SC[CONTRIB] = 0; SC[WITHDRAW] = 0;
+  if (cfg.storeOn) {
+    const dSt = Math.hypot(this.storeX - a.x, this.storeY - a.y);
+    if (a.carry > 0.08 && !juv) SC[CONTRIB] = 2.0 * Math.min(1, a.carry * 2.5) * (0.05 + 0.95 * S * S) * cfg.storeSeason[this.season()] * (1 - this.store / cfg.storeCap) * (1 - 0.8 * h) * (1 - 0.6 * A) * (1 - 0.6 * danger) / (1 + 0.05 * dSt);
+    if (this.store > 0.15 && h > 0.4) {
+      const guilt = Math.min(0.9, Math.max(0, a.taken - a.contrib - 0.3) * S * 2.5);
+      const wildOK = Math.min(1, foodV * 3); // how promising the known wild food is
+      SC[WITHDRAW] = ((h - 0.2) * 2.8 * Math.min(1, this.store / 2) * (0.25 + 0.75 * scarcity) * (1 - 0.7 * wildOK) + Math.max(0, h - 0.7) * 3) * (1 - guilt) * (1 - Math.min(0.7, this.dangerNear(a, this.storeX, this.storeY))) / (1 + 0.006 * dSt);
+    }
+    if (punId >= 0 && now >= a.competeCD && h < 0.8) {
+      const pv = Math.min(1, punBest) * (0.3 + 1.3 * A) * (0.4 + 0.6 * hp) * (1 - 0.5 * F);
+      if (pv > SC[COMPETE]) { SC[COMPETE] = pv; compId = punId; punishing = true; }
+    }
+  }
   // choose: commitment bonus + bounded stochastic noise
   let best = 0, bestS = -1;
   for (let k = 0; k < NACT; k++) {
@@ -597,12 +666,12 @@ Sim.prototype.decide = function (a) {
   }
   const prev = a.action, prevTarget = a.target;
   a.action = best;
-  a.target = -1;
+  a.target = -1; a.punishFor = -1;
   switch (best) {
     case FOLLOW: a.target = leaderId; break;
     case SOCIAL: a.target = socialId; break;
     case SHARE: a.target = shareId; break;
-    case COMPETE: a.target = compId; a.st.initiated++; break;
+    case COMPETE: a.target = compId; a.st.initiated++; if (punishing && compId === punId) a.punishFor = punId; break;
     case REPRO: a.target = mateId; break;
     case SEARCH:
       if (foodTx >= 0) { a.tx = foodTx; a.ty = foodTy; }
@@ -766,6 +835,14 @@ Sim.prototype.act = function (a) {
       this.contest(a, b);
       break;
     }
+    case CONTRIB: {
+      if (Math.hypot(this.storeX - a.x, this.storeY - a.y) > 1.0) { this.moveTo(a, this.storeX, this.storeY, 1.0); break; }
+      this.deposit(a); a.nextDecide = now + 1; break;
+    }
+    case WITHDRAW: {
+      if (Math.hypot(this.storeX - a.x, this.storeY - a.y) > 1.0) { this.moveTo(a, this.storeX, this.storeY, 1.1); break; }
+      this.withdraw(a); a.nextDecide = now + 1; break;
+    }
     case REST: {
       a.energy = Math.min(1, a.energy + cfg.restGain);
       break;
@@ -850,6 +927,12 @@ Sim.prototype.contest = function (a, b) {
   lose.alarm = 1; lose.threatId = win.id; lose.dangerX = win.x; lose.dangerY = win.y;
   lose.nextDecide = now + 1; win.nextDecide = now + 1;
   a.competeCD = now + 60;
+  if (a.punishFor === b.id) {
+    this.stats.punishments++;
+    let fm = 0; for (const m of a.memory) if (m.other === b.id && m.type === M_FREERIDE) fm += memEff(m, now);
+    this.highlight('punish', `처벌: ${nameOf(a.id)} ⚔ ${nameOf(b.id)} (무임승차 의심 기억 ${fm.toFixed(2)}, ${nameOf(a.id)} 기여 ${a.contrib.toFixed(1)} / ${nameOf(b.id)} 기여 ${b.contrib.toFixed(1)}·인출 ${b.taken.toFixed(1)}) → 승자 ${nameOf(win.id)}`, [a.id, b.id], a.x, a.y, 3, 'pn' + a.id + '_' + b.id);
+    this.emit('punish', { a: a.id, b: b.id, win: win.id, bContrib: b.contrib, bTaken: b.taken });
+  }
   this.signal(lose, SIG_ALARM, 1);
   // witnesses: social learning of fear
   const n = this.neighbors(lose.x, lose.y, 5, null);
@@ -1016,6 +1099,7 @@ Sim.prototype.detectGroups = function () {
 Sim.prototype.step = function () {
   const cfg = this.cfg;
   this.envStep();
+  if (cfg.storeOn && this.store > 0) { const sp = this.store * cfg.storeDecay; this.store -= sp; this.stats.spoiled += sp; }
   this.rebuildGrid();
   const ag = this.agents;
   for (let i = 0; i < ag.length; i++) {
@@ -1071,7 +1155,7 @@ Sim.prototype.sample = function () {
   for (const g of this.groups) { largest = Math.max(largest, g.members.length); inGroup += g.members.length; }
   const s = this.stats;
   s.series.push({
-    t: this.tick, pop: ag.length, e: e / n, h: h / n, hp: hp / n, groups: this.groups.length, inGroup, largest,
+    t: this.tick, store: this.store, pop: ag.length, e: e / n, h: h / n, hp: hp / n, groups: this.groups.length, inGroup, largest,
     bonds: s.bonds, rels: s.sigRels, food: fs, fights: s.fights, shares: s.shares, births: s.births, deaths: s.deaths, act,
   });
   if (s.series.length > this.cfg.seriesCap) s.series = s.series.filter((_, i) => i % 2 === 0);
@@ -1096,8 +1180,10 @@ Sim.prototype.stateHash = function () {
   const mix = (v) => { h ^= v >>> 0; h = Math.imul(h, 16777619) >>> 0; };
   const mixF = (v) => { _f64[0] = v; mix(_u32[0]); mix(_u32[1]); };
   mix(this.tick); mix(this.rng.s); mix(this.agents.length);
+  if (this.cfg.storeOn) mixF(this.store);
   for (const a of this.agents) {
     mix(a.id); mixF(a.x); mixF(a.y); mixF(a.hunger); mixF(a.energy); mixF(a.health); mixF(a.carry);
+    if (this.cfg.storeOn) { mixF(a.contrib); mixF(a.taken); }
     mix(a.action); mix(a.target + 1); mix(a.rel.size); mix(a.memory.length); mix(a.group + 1);
     for (const [id, r] of a.rel) { mix(id); mixF(r.trust); mixF(r.friend); mixF(r.fear); mixF(r.rival); }
   }
@@ -1126,7 +1212,7 @@ Sim.prototype.serialize = function () {
   });
   return {
     format: 'emergent-v1', seed: this.seed, cfg: this.cfgOverrides, tick: this.tick, rng: this.rng.s,
-    nextId: this.nextId, nextGroupId: this.nextGroupId,
+    nextId: this.nextId, nextGroupId: this.nextGroupId, store: this.store,
     food: f32ToB64(this.food), patches: this.patches, droughts: this.droughts, signals: this.signals,
     groups: this.groups, log: this.log, story: this.story, storyN: this.storyN, stats: this.stats, agents,
   };
@@ -1134,7 +1220,7 @@ Sim.prototype.serialize = function () {
 function deserialize(o) {
   if (!o || o.format !== 'emergent-v1') throw new Error('Unknown save format');
   const sim = new Sim(o.seed, o.cfg);
-  sim.tick = o.tick; sim.rng.s = o.rng; sim.nextId = o.nextId; sim.nextGroupId = o.nextGroupId;
+  sim.tick = o.tick; sim.rng.s = o.rng; sim.nextId = o.nextId; sim.nextGroupId = o.nextGroupId; sim.store = o.store || 0;
   sim.food = new Float32Array(b64ToU8(o.food).buffer);
   sim.patches = o.patches; sim.recomputeCap();
   sim.droughts = o.droughts; sim.signals = o.signals; sim.groups = o.groups; sim.log = o.log; sim.stats = o.stats; sim.story = o.story || []; sim.storyN = o.storyN || 0;
@@ -1153,8 +1239,8 @@ function createSim(seed, cfg) { return new Sim(seed, cfg).init(); }
 
 root.Emergent = {
   W, H, NT, GRASS, FOREST, WATER, BARREN, TILE_NAMES, ACT_NAMES, MEM_NAMES, SIG_NAMES, SEASON_NAMES, MEM_TAU,
-  EXPLORE, SEARCH, EAT, FOLLOW, SOCIAL, SHARE, ESCAPE, COMPETE, REST, REPRO, NACT,
-  M_GAVE, M_RECEIVED, M_ATTACKED_BY, M_ATTACKED, M_CONTEST_LOST, M_CONTEST_WON, M_COOP, M_FOLLOWED, M_LED, M_DANGER, M_FOOD, M_KIN,
+  EXPLORE, SEARCH, EAT, FOLLOW, SOCIAL, SHARE, ESCAPE, COMPETE, REST, REPRO, CONTRIB, WITHDRAW, NACT,
+  M_GAVE, M_RECEIVED, M_ATTACKED_BY, M_ATTACKED, M_CONTEST_LOST, M_CONTEST_WON, M_COOP, M_FOLLOWED, M_LED, M_DANGER, M_FOOD, M_KIN, M_FREERIDE, M_CONTRIB,
   DEFAULT_CFG, nameOf, epithet, RNG, Sim, createSim, deserialize, memEff, visitedCount, bondVal,
 };
 })(typeof window !== 'undefined' ? window : globalThis);

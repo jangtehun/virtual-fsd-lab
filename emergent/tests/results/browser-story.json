@@ -1,26 +1,26 @@
 {
  "iphone13": {
   "cameraTriggered": true,
-  "waitedMs": 5079,
+  "waitedMs": 5087,
   "afterZoom": {
    "zoom": 3,
-   "selected": "안도윤 #41 먹이 탐색"
+   "selected": "안도윤 #41 추종 → 조예린"
   },
-  "storyCards": 1,
-  "tensionChips": 2,
+  "storyCards": 2,
+  "tensionChips": 5,
   "egoCanvas": true,
   "cardTapFocused": true,
   "errors": []
  },
  "desktop": {
   "cameraTriggered": true,
-  "waitedMs": 5090,
+  "waitedMs": 5170,
   "afterZoom": {
    "zoom": 3,
-   "selected": "안도윤 #41 먹이 탐색"
+   "selected": "안도윤 #41 추종 → 조예린"
   },
-  "storyCards": 1,
-  "tensionChips": 2,
+  "storyCards": 2,
+  "tensionChips": 5,
   "egoCanvas": true,
   "cardTapFocused": true,
   "errors": []
