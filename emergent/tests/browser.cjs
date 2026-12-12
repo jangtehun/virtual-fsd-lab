@@ -18,6 +18,7 @@ fs.mkdirSync(outDir, { recursive: true });
     const perf = await page.evaluate(() => new Promise(res => { const t0 = performance.now(), k0 = __emergent.sim.tick; let n = 0, worst = 0, last = t0;
       function f(t) { n++; worst = Math.max(worst, t - last); last = t; if (t - t0 < 5000) requestAnimationFrame(f); else res({ fps: n / ((t - t0) / 1000), worstFrameMs: worst, ticksPerSec: (__emergent.sim.tick - k0) / ((t - t0) / 1000) }); } requestAnimationFrame(f); }));
     r.perf20x = perf;
+    await page.click('#btnCam'); await page.evaluate(() => { __emergent.cam.active = false; __emergent.cam.settling = false; });
     // tap-select: tap on screen position of an agent
     const pos = await page.evaluate(() => { const s = __emergent.sim, a = s.agents[0], v = __emergent.view; __emergent.pause(true);
       const cv = document.getElementById('cv').getBoundingClientRect(); const sc = Math.min(v.cw, v.ch) / 64 * v.zoom;

@@ -64,6 +64,14 @@ class RNG {
   }
 }
 
+const SUR = ['김','이','박','최','정','강','조','윤','장','임','한','오','서','신','권','황','안','송','류','홍','전','고','문','양'];
+const GIV = ['민호','서연','지우','하준','수진','도윤','예린','시우','나연','준서','하은','건우','소율','태민','유나','재현','다온','현우','채원','은우','지안','동하','세아','주원','리아','승민','아린','도현','연우','성훈','보람','태양','가온','누리','다솜'];
+function nameOf(id) { const i = id - 1, k = Math.floor(i / 840); return SUR[i % 24] + GIV[i % 35] + (k ? ' ' + (k + 1) + '세' : ''); }
+function epithet(a) {
+  const d = [[a.C, '호기심 많은', '느긋한'], [a.F, '겁 많은', '대담한'], [a.A, '다혈질', '온순한'], [a.S, '사교적인', '외톨이']]
+    .map(([v, hi, lo]) => ({ m: Math.abs(v - 0.5), t: v >= 0.5 ? hi : lo })).filter(x => x.m >= 0.15).sort((x, y) => y.m - x.m).slice(0, 2);
+  return d.length ? d.map(x => x.t).join(' · ') : '평범한';
+}
 function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -129,6 +137,7 @@ function Sim(seed, cfgOverrides) {
   this.groups = [];
   this.nextGroupId = 1;
   this.log = [];
+  this.story = []; this.storyN = 0;
   this.fx = []; // transient visual effects (not saved, not part of state)
   this.hook = null;
   this.traceDecisions = false;
@@ -251,6 +260,15 @@ Sim.prototype.pushLog = function (type, text) {
   this.log.push({ t: this.tick, type, text });
   if (this.log.length > this.cfg.logCap) this.log.splice(0, this.log.length - this.cfg.logCap);
 };
+// Highlights: only emitted from conditions actually checked against state/memory at the moment of the event.
+Sim.prototype.highlight = function (kind, text, ids, x, y, score, key) {
+  const st = this.story;
+  if (key) for (let i = st.length - 1; i >= 0 && i >= st.length - 40; i--) if (st[i].key === key && this.tick - st[i].t < 3000) return;
+  st.push({ n: ++this.storyN, t: this.tick, kind, text, ids, x, y, score, key: key || '' });
+  if (st.length > 80) st.splice(0, st.length - 80);
+  this.pushLog('hl', text);
+  this.emit('highlight', st[st.length - 1]);
+};
 Sim.prototype.pushFx = function (type, x, y, x2, y2) {
   this.fx.push({ type, x, y, x2, y2, t: this.tick });
   if (this.fx.length > 80) this.fx.splice(0, this.fx.length - 80);
@@ -313,6 +331,13 @@ Sim.prototype.relOf = function (a, id) {
   return r;
 };
 function bondVal(r) { return 0.6 * r.friend + 0.4 * r.trust - r.rival - 0.8 * r.fear; }
+const POS_KO = { [M_GAVE]: '먹이를 나눔', [M_RECEIVED]: '먹이를 받음', [M_COOP]: '협력', [M_FOLLOWED]: '따라감', [M_LED]: '이끎', [M_KIN]: '혈연' };
+// strongest positive memory `owner` holds about `id` → [strength, label]
+function posMemory(owner, id, now) {
+  let sum = 0, bestE = 0, label = '';
+  for (const m of owner.memory) if (m.other === id && MEM_POS[m.type]) { const e = memEff(m, now); sum += e; if (e > bestE) { bestE = e; label = POS_KO[m.type]; } }
+  return [sum, label];
+}
 function relAdd(r, dt, df, dfe, dr, now) {
   r.trust = clamp01(r.trust + dt); r.friend = clamp01(r.friend + df);
   r.fear = clamp01(r.fear + dfe); r.rival = clamp01(r.rival + dr); r.t = now;
@@ -528,7 +553,7 @@ Sim.prototype.decide = function (a) {
       rr.friend = clamp01(rr.friend + 0.004 * a.S); rr.t = now;
       if (a.action === EAT && b.action === EAT && rr.friend > 0.2) {
         rr.friend = clamp01(rr.friend + 0.01);
-        this.remember(a, M_COOP, b.id, a.x, a.y, 0.3); this.stats.coops++;
+        this.remember(a, M_COOP, b.id, a.x, a.y, 0.3); this.stats.coops++; this.emit('bond', { a: a.id, b: b.id });
       }
     }
   }
@@ -695,7 +720,7 @@ Sim.prototype.act = function (a) {
         this.remember(b, M_LED, a.id, a.x, a.y, 0.3);
         const r = this.relOf(a, b.id); relAdd(r, 0.02, 0.01, 0, 0, now);
         const rb = this.relOf(b, a.id); relAdd(rb, 0.005, 0.02, 0, 0, now);
-        this.stats.followEpisodes++;
+        this.stats.followEpisodes++; this.emit('bond', { a: a.id, b: b.id });
       }
       break;
     }
@@ -710,7 +735,7 @@ Sim.prototype.act = function (a) {
       a.lastSocial = now; a.socialT++;
       if (a.socialT === 40) {
         this.remember(a, M_COOP, b.id, a.x, a.y, 0.5); this.remember(b, M_COOP, a.id, b.x, b.y, 0.4);
-        this.stats.coops++;
+        this.stats.coops++; this.emit('bond', { a: a.id, b: b.id });
       }
       break;
     }
@@ -778,6 +803,8 @@ Sim.prototype.act = function (a) {
 
 Sim.prototype.doShare = function (a, b) {
   const now = this.tick;
+  const hungerB = b.hunger; let owed = 0;
+  for (const m of a.memory) if (m.other === b.id && m.type === M_RECEIVED) owed += memEff(m, now);
   const amt = Math.min(a.carry, Math.max(0.05, b.hunger * 0.8));
   const rb = this.relOf(b, a.id), ra = this.relOf(a, b.id);
   const before = { trust: rb.trust, friend: rb.friend };
@@ -788,13 +815,20 @@ Sim.prototype.doShare = function (a, b) {
   this.remember(a, M_GAVE, b.id, a.x, a.y, 0.5 + amt);
   a.st.gave++; b.st.got++;
   this.stats.shares++; this.stats.shareAmount += amt;
-  this.pushLog('share', `#${a.id} → #${b.id} 먹이 공유 (${amt.toFixed(2)})`);
+  this.pushLog('share', `${nameOf(a.id)} → ${nameOf(b.id)} 먹이 공유 (${amt.toFixed(2)})${owed > 0.3 ? ' · 보답' : ''}`);
   this.pushFx('share', a.x, a.y, b.x, b.y);
+  if (owed > 0.3) this.highlight('repay', `보답: ${nameOf(a.id)} → ${nameOf(b.id)}, 예전에 받은 먹이를 갚음 (기억 강도 ${owed.toFixed(2)})`, [a.id, b.id], a.x, a.y, 2, 'rp' + a.id + '_' + b.id);
+  else if (hungerB > 0.8) this.highlight('rescue', `구조: ${nameOf(a.id)} → ${nameOf(b.id)}, 배고픔 ${hungerB.toFixed(2)}인 개체에게 먹이를 나눔`, [a.id, b.id], a.x, a.y, 2, 'rs' + a.id + '_' + b.id);
   this.emit('share', { giver: a.id, receiver: b.id, amt, before, after: { trust: rb.trust, friend: rb.friend } });
 };
 
 Sim.prototype.contest = function (a, b) {
   const rng = this.rng, now = this.tick;
+  const rba = b.rel.get(a.id), rab = a.rel.get(b.id);
+  const tB = rba ? rba.trust : this.cfg.trust0, fB = rba ? rba.friend : 0, fA = rab ? rab.friend : 0;
+  const [pmB, lbB] = b.memory.length ? posMemory(b, a.id, now) : [0, ''], [pmA, lbA] = a.memory.length ? posMemory(a, b.id, now) : [0, ''];
+  let grudge = 0;
+  for (const m of a.memory) if (m.other === b.id && (m.type === M_ATTACKED_BY || m.type === M_CONTEST_LOST)) grudge += memEff(m, now);
   const pa = (0.4 + a.A) * (0.3 + a.health) * (0.3 + a.energy) * (0.6 + 0.8 * rng.next()) * (this.isJuv(a) ? 0.4 : 1);
   const pb = (0.4 + b.A) * (0.3 + b.health) * (0.3 + b.energy) * (0.6 + 0.8 * rng.next()) * (this.isJuv(b) ? 0.4 : 1) * 1.1;
   const win = pa >= pb ? a : b, lose = win === a ? b : a;
@@ -829,8 +863,12 @@ Sim.prototype.contest = function (a, b) {
     this.remember(w, M_DANGER, win.id, win.x, win.y, 0.3 + 0.3 * fl);
   }
   this.stats.fights++;
-  this.pushLog('fight', `#${a.id}가 #${b.id}에게 먹이 경쟁 → #${win.id} 승리`);
+  this.pushLog('fight', `${nameOf(a.id)} ⚔ ${nameOf(b.id)} 먹이 경쟁 → 승자 ${nameOf(win.id)}`);
   this.pushFx('fight', lose.x, lose.y, win.x, win.y);
+  { const A = nameOf(a.id), B = nameOf(b.id), key = a.id + '_' + b.id;
+    if ((tB > 0.55 || fB > 0.35) && pmB > 0.3) this.highlight('betrayal', `배신: ${A} ⚔ ${B} (${B}의 ${A}에 대한 신뢰 ${tB.toFixed(2)}, 우정 ${fB.toFixed(2)}, 좋은 기억: ${lbB} ${pmB.toFixed(2)}) → 승자 ${nameOf(win.id)}`, [a.id, b.id], a.x, a.y, 3, 'bt' + key);
+    else if (fA > 0.35 && pmA > 0.3) this.highlight('betrayal', `배신: ${A} ⚔ ${B} (${A}의 ${B}에 대한 우정 ${fA.toFixed(2)}, 좋은 기억: ${lbA} ${pmA.toFixed(2)}) → 승자 ${nameOf(win.id)}`, [a.id, b.id], a.x, a.y, 3, 'bt' + key);
+    else if (grudge > 0.3 && win === a) this.highlight('revenge', `복수: ${A} ⚔ ${B}, 이전 패배·공격의 기억(강도 ${grudge.toFixed(2)})을 안고 대결 → 승리`, [a.id, b.id], a.x, a.y, 3, 'rv' + key); }
   this.emit('contest', { a: a.id, b: b.id, win: win.id, x: a.x, y: a.y });
 };
 
@@ -854,10 +892,11 @@ Sim.prototype.birth = function (a, b) {
   }
   this.remember(a, M_COOP, b.id, x, y, 0.6); this.remember(b, M_COOP, a.id, x, y, 0.6);
   relAdd(this.relOf(a, b.id), 0.05, 0.1, 0, 0, now); relAdd(this.relOf(b, a.id), 0.05, 0.1, 0, 0, now);
+  if (c.gen > this.stats.maxGen) this.highlight('gen', `새 세대: ${c.gen}세대 첫 출생 ${nameOf(c.id)} (부모 ${nameOf(a.id)}·${nameOf(b.id)})`, [c.id], x, y, 2, 'gen' + c.gen);
   this.pendingBirths.push(c);
   this.idMap.set(c.id, c);
   this.stats.births++;
-  this.pushLog('birth', `#${c.id} 출생 (부모 #${a.id}, #${b.id}, ${c.gen}세대)`);
+  this.pushLog('birth', `${nameOf(c.id)} 출생 (부모 ${nameOf(a.id)}·${nameOf(b.id)}, ${c.gen}세대)`);
   this.pushFx('birth', x, y, 0, 0);
   this.emit('birth', { id: c.id, p1: a.id, p2: b.id, gen: c.gen });
 };
@@ -926,9 +965,11 @@ Sim.prototype.detectGroups = function () {
       const cnt = new Map(); for (const a of c) if (a.group > 0) cnt.set(a.group, (cnt.get(a.group) || 0) + 1);
       let src = -1, sk = 0; for (const [k2, v] of cnt) if (v > sk || (v === sk && k2 < src)) { sk = v; src = k2; }
       if (src > 0 && sk >= 2 && oldUsed.has(src)) {
+        if (c.length >= 4) this.highlight('group', `무리 분열: G${gid} (${c.length}마리) ← G${src}`, [c[0].id], cx, cy, 1, 'gs' + gid);
         this.stats.groupSplit++; this.pushLog('group', `무리 G${gid}가 G${src}에서 분리 (${c.length}마리)`);
         this.emit('group', { kind: 'split', id: gid, from: src, size: c.length });
       } else {
+        if (c.length >= 4) this.highlight('group', `새 무리 G${gid} 결성 (${c.length}마리): ${c.slice(0, 3).map(x => nameOf(x.id)).join(', ')} 외`, [c[0].id], cx, cy, 1, 'gf' + gid);
         this.stats.groupFormed++; this.pushLog('group', `새 무리 G${gid} 형성 (${c.length}마리)`);
         this.emit('group', { kind: 'formed', id: gid, size: c.length });
       }
@@ -951,6 +992,7 @@ Sim.prototype.detectGroups = function () {
       this.stats.groupMerged++; this.pushLog('group', `무리 G${og.id}가 G${best}에 합류`);
       this.emit('group', { kind: 'merged', id: og.id, into: best });
     } else {
+      if (og.members.length >= 5) this.highlight('group', `무리 해체: G${og.id} (${og.members.length}마리, ${this.tick - og.born}틱 존속)`, [], og.cx, og.cy, 2, 'gd' + og.id);
       this.stats.groupDissolved++; this.pushLog('group', `무리 G${og.id} 해체 (${this.tick - og.born}틱 존속)`);
       this.emit('group', { kind: 'dissolved', id: og.id, age: this.tick - og.born });
     }
@@ -962,7 +1004,7 @@ Sim.prototype.detectGroups = function () {
     const ng = newOf.get(a.id) || -1;
     if (a.group > 0 && ng !== a.group && alive.has(a.group)) {
       this.stats.leaves++; this.emit('group', { kind: 'leave', agent: a.id, from: a.group, to: ng });
-      if (ng < 0) this.pushLog('leave', `#${a.id} 무리 G${a.group} 이탈`);
+      if (ng < 0) this.pushLog('leave', `${nameOf(a.id)} 무리 G${a.group} 이탈`);
     }
     if (ng > 0 && a.group !== ng) { this.stats.joins++; }
     a.group = ng;
@@ -986,7 +1028,7 @@ Sim.prototype.step = function () {
   // signals expire
   while (this.signals.length && this.tick - this.signals[0].t > cfg.sigTTL) this.signals.shift();
   // deaths
-  let removed = false;
+  let removed = false, lastFounder = null;
   for (let i = 0; i < ag.length; i++) {
     const a = ag[i];
     let cause = null;
@@ -996,12 +1038,16 @@ Sim.prototype.step = function () {
       a.alive = false; removed = true;
       this.idMap.delete(a.id);
       this.stats.deaths++; this.stats.deathsBy[cause]++;
-      this.pushLog('death', `#${a.id} 사망 (${{starvation:'굶주림',age:'노화',fight:'싸움',exhaustion:'탈진'}[cause]}, ${((this.tick - a.born) / 600).toFixed(1)}일, ${a.gen}세대)`);
+      this.pushLog('death', `${nameOf(a.id)} 사망 (${{starvation:'굶주림',age:'노화',fight:'싸움',exhaustion:'탈진'}[cause]}, ${((this.tick - a.born) / 600).toFixed(1)}일, ${a.gen}세대)`);
       this.pushFx('death', a.x, a.y, 0, 0);
+      { let bf = -1, bv = 0.5; for (const [id, r] of a.rel) if (r.friend > bv && this.idMap.has(id)) { bv = r.friend; bf = id; }
+        if (bf > 0) this.highlight('loss', `상실: ${nameOf(a.id)} 사망 (${{ starvation: '굶주림', age: '노화', fight: '싸움', exhaustion: '탈진' }[cause]}), 가장 가까웠던 ${nameOf(bf)} (우정 ${bv.toFixed(2)})`, [bf, a.id], a.x, a.y, 2, 'ls' + a.id);
+        if (a.gen === 0) lastFounder = a; }
       this.emit('death', { id: a.id, cause, gen: a.gen, age: this.tick - a.born });
     }
   }
   if (removed) this.agents = ag.filter(a => a.alive);
+  if (lastFounder && !this.agents.some(x => x.gen === 0)) this.highlight('era', `세대 교체: 최초 개체들 중 마지막 ${nameOf(lastFounder.id)} 사망 (${(this.tick / 600).toFixed(1)}일째)`, [], lastFounder.x, lastFounder.y, 3, 'era');
   if (this.pendingBirths.length) {
     for (const c of this.pendingBirths) this.addAgent(c);
     this.pendingBirths.length = 0;
@@ -1082,7 +1128,7 @@ Sim.prototype.serialize = function () {
     format: 'emergent-v1', seed: this.seed, cfg: this.cfgOverrides, tick: this.tick, rng: this.rng.s,
     nextId: this.nextId, nextGroupId: this.nextGroupId,
     food: f32ToB64(this.food), patches: this.patches, droughts: this.droughts, signals: this.signals,
-    groups: this.groups, log: this.log, stats: this.stats, agents,
+    groups: this.groups, log: this.log, story: this.story, storyN: this.storyN, stats: this.stats, agents,
   };
 };
 function deserialize(o) {
@@ -1091,7 +1137,7 @@ function deserialize(o) {
   sim.tick = o.tick; sim.rng.s = o.rng; sim.nextId = o.nextId; sim.nextGroupId = o.nextGroupId;
   sim.food = new Float32Array(b64ToU8(o.food).buffer);
   sim.patches = o.patches; sim.recomputeCap();
-  sim.droughts = o.droughts; sim.signals = o.signals; sim.groups = o.groups; sim.log = o.log; sim.stats = o.stats;
+  sim.droughts = o.droughts; sim.signals = o.signals; sim.groups = o.groups; sim.log = o.log; sim.stats = o.stats; sim.story = o.story || []; sim.storyN = o.storyN || 0;
   for (const s of o.agents) {
     const a = {};
     for (const k in s) if (!AGENT_SPECIAL[k]) a[k] = s[k];
@@ -1109,6 +1155,6 @@ root.Emergent = {
   W, H, NT, GRASS, FOREST, WATER, BARREN, TILE_NAMES, ACT_NAMES, MEM_NAMES, SIG_NAMES, SEASON_NAMES, MEM_TAU,
   EXPLORE, SEARCH, EAT, FOLLOW, SOCIAL, SHARE, ESCAPE, COMPETE, REST, REPRO, NACT,
   M_GAVE, M_RECEIVED, M_ATTACKED_BY, M_ATTACKED, M_CONTEST_LOST, M_CONTEST_WON, M_COOP, M_FOLLOWED, M_LED, M_DANGER, M_FOOD, M_KIN,
-  DEFAULT_CFG, RNG, Sim, createSim, deserialize, memEff, visitedCount, bondVal,
+  DEFAULT_CFG, nameOf, epithet, RNG, Sim, createSim, deserialize, memEff, visitedCount, bondVal,
 };
 })(typeof window !== 'undefined' ? window : globalThis);

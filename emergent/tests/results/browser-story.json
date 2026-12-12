@@ -1,0 +1,28 @@
+{
+ "iphone13": {
+  "cameraTriggered": true,
+  "waitedMs": 5079,
+  "afterZoom": {
+   "zoom": 3,
+   "selected": "안도윤 #41 먹이 탐색"
+  },
+  "storyCards": 1,
+  "tensionChips": 2,
+  "egoCanvas": true,
+  "cardTapFocused": true,
+  "errors": []
+ },
+ "desktop": {
+  "cameraTriggered": true,
+  "waitedMs": 5090,
+  "afterZoom": {
+   "zoom": 3,
+   "selected": "안도윤 #41 먹이 탐색"
+  },
+  "storyCards": 1,
+  "tensionChips": 2,
+  "egoCanvas": true,
+  "cardTapFocused": true,
+  "errors": []
+ }
+}

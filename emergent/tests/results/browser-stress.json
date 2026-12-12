@@ -1,16 +1,16 @@
 {
  "40 agents": {
   "pop": 46,
-  "fps": 60.3,
-  "worstFrameMs": 16.8,
-  "ticksPerSec": 200.3,
+  "fps": 55.1,
+  "worstFrameMs": 99.9,
+  "ticksPerSec": 199.5,
   "target": 200
  },
  "160 agents": {
   "pop": 160,
-  "fps": 55,
-  "worstFrameMs": 50,
-  "ticksPerSec": 200.6,
+  "fps": 44,
+  "worstFrameMs": 50.1,
+  "ticksPerSec": 199,
   "target": 200
  }
 }

@@ -8,6 +8,11 @@ const ACT_KO = ['탐험', '먹이 탐색', '섭식', '추종', '교류', '먹이
 const MEM_KO = ['먹이를 줌 →', '먹이를 받음 ←', '공격당함 ←', '공격함 →', '경쟁 패배 ←', '방어 성공 ←', '협력 ↔', '따라감 →', '추종받음 ←', '위험 목격', '먹이 장소', '혈연'];
 const TILE_RGB = [[78, 118, 62], [36, 78, 46], [34, 70, 112], [128, 112, 86]];
 const $ = (id) => document.getElementById(id);
+const nm = E.nameOf;
+const lk = (id) => sim.idMap.has(id) ? `<a class="nm" data-sel="${id}">${nm(id)}</a>` : `<s>${nm(id)}</s>`;
+const ICON = { betrayal: '🗡️', repay: '🤝', revenge: '⚔️', rescue: '🍎', loss: '🕯️', era: '🏛️', group: '👥', gen: '🧬' };
+const cam = { on: true, active: false, settling: false, follow: null, tx: 32, ty: 32, tz: 1, until: 0, wide: false, manualUntil: 0 };
+let lastApDyn = '', lastApHead = '', seenN = 0, lastStoryKey = '', lastTension = '', lastTensionT = 0;
 
 let sim = null, running = true, speed = 1, acc = 0, lastT = null, selected = -1, frameN = 0;
 let lastAutoSave = performance.now(), lastPanel = 0, lastStats = 0, lastChart = 0, lastLogKey = '';
@@ -22,7 +27,7 @@ function newWorld(seed) {
   sim = E.createSim(seed >>> 0);
   selected = -1; acc = 0;
   buildAgentPanel();
-  drawTerrain();
+  drawTerrain(); resetStory();
 }
 function trySave(key) {
   try {
@@ -39,7 +44,7 @@ function tryLoad(key) {
     if (!s) return false;
     sim = E.deserialize(JSON.parse(s));
     selected = -1; acc = 0;
-    buildAgentPanel(); drawTerrain();
+    buildAgentPanel(); drawTerrain(); resetStory();
     sim.pushLog('world', `${key === SAVE_KEY ? '저장본' : '자동 저장본'}에서 복원 (tick ${sim.tick})`);
     $('seedIn').value = sim.seed;
     $('saveInfo').textContent = `복원 완료: tick ${sim.tick}`;
@@ -47,7 +52,34 @@ function tryLoad(key) {
   } catch (e) { $('saveInfo').textContent = '불러오기 실패: ' + e.message; return false; }
 }
 
+function resetStory() { seenN = sim.story.length ? sim.story[sim.story.length - 1].n : 0; cam.active = false; cam.settling = false; cam.follow = null; lastStoryKey = ''; }
 // ---------------- camera / input ----------------
+function userCam() { cam.active = false; cam.settling = false; cam.follow = null; cam.manualUntil = performance.now() + 8000; }
+function focusOn(x, y, id, auto) {
+  const ok = id > 0 && sim.idMap.has(id);
+  cam.tx = x; cam.ty = y; cam.tz = Math.max(view.zoom, 3); cam.active = true; cam.settling = false; cam.follow = ok ? id : null;
+  cam.until = performance.now() + (auto ? 6000 : 9000); cam.wide = auto;
+  if (ok) { selected = id; buildAgentPanel(); }
+}
+function updateCamera(now, dt) {
+  if (cam.active) {
+    if (cam.follow !== null) { const a = sim.idMap.get(cam.follow); if (a) { cam.tx = a.x; cam.ty = a.y; } else cam.follow = null; }
+    if (now > cam.until) { cam.active = false; cam.follow = null; if (cam.wide) { cam.tx = 32; cam.ty = 32; cam.tz = 1; cam.settling = true; } }
+  }
+  if (cam.active || cam.settling) {
+    const k = 1 - Math.exp(-dt * 3);
+    view.zoom += (cam.tz - view.zoom) * k; view.cx += (cam.tx - view.cx) * k; view.cy += (cam.ty - view.cy) * k; clampView();
+    if (!cam.active && Math.abs(view.zoom - cam.tz) < 0.03) cam.settling = false;
+  }
+}
+function checkStoryCam(now) {
+  const L = sim.story; if (!L.length || L[L.length - 1].n <= seenN) return;
+  let best = null;
+  for (let i = L.length - 1; i >= 0 && L[i].n > seenN; i--) if (!best || L[i].score > best.score) best = L[i];
+  seenN = L[L.length - 1].n;
+  if (!cam.on || cam.active || now < cam.manualUntil || !running || best.score < 2) return;
+  focusOn(best.x, best.y, best.ids.length ? best.ids[0] : -1, true);
+}
 function resize() {
   const r = cv.getBoundingClientRect();
   view.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -71,7 +103,7 @@ function toWorld(sx, sy) {
 }
 const ptrs = new Map(); let gesture = null;
 cv.addEventListener('pointerdown', (e) => {
-  cv.setPointerCapture(e.pointerId);
+  cv.setPointerCapture(e.pointerId); userCam();
   ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY });
   if (ptrs.size === 1) gesture = { type: 'tap', moved: 0 };
   else if (ptrs.size === 2) {
@@ -112,7 +144,7 @@ function endPtr(e) {
 cv.addEventListener('pointerup', endPtr);
 cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', (e) => {
-  e.preventDefault();
+  e.preventDefault(); userCam();
   const before = toWorld(e.offsetX, e.offsetY);
   view.zoom *= Math.exp(-e.deltaY * 0.0015); clampView();
   const after = toWorld(e.offsetX, e.offsetY);
@@ -132,10 +164,17 @@ function selectAt(sx, sy) {
 }
 
 // ---------------- controls ----------------
-$('btnPlay').onclick = () => { running = !running; $('btnPlay').textContent = running ? '⏸ 정지' : '▶ 재개'; lastT = null; acc = 0; };
+$('btnPlay').onclick = () => { running = !running; $('btnPlay').textContent = running ? '⏸' : '▶'; lastT = null; acc = 0; };
 document.querySelectorAll('#speedSeg .btn').forEach(b => b.onclick = () => {
   speed = +b.dataset.speed;
   document.querySelectorAll('#speedSeg .btn').forEach(x => x.classList.toggle('on', x === b));
+});
+$('btnCam').onclick = () => { cam.on = !cam.on; $('btnCam').classList.toggle('on', cam.on); if (!cam.on) { cam.active = false; cam.follow = null; } };
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-sel]');
+  if (t) { const id = +t.dataset.sel, a = sim.idMap.get(id); if (a) focusOn(a.x, a.y, id, false); return; }
+  const f = e.target.closest('[data-focus]');
+  if (f) { const en = sim.story.find(x => x.n === +f.dataset.focus); if (en) focusOn(en.x, en.y, en.ids.find(i => sim.idMap.has(i)) || -1, false); }
 });
 $('btnMore').onclick = () => { $('menu').classList.toggle('hidden'); requestAnimationFrame(resize); };
 $('btnNew').onclick = () => { newWorld(+$('seedIn').value || 1); };
@@ -246,12 +285,39 @@ function render(alpha) {
     const p = P.get(sel.id);
     ctx.beginPath(); ctx.arc(p[0], p[1], 0.9, 0, 6.283); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * lw; ctx.stroke();
   }
+  const hl = sim.story.length ? sim.story[sim.story.length - 1] : null;
+  if (hl && sim.tick - hl.t < 250) {
+    const ag = (sim.tick - hl.t) / 250, pr = hl.ids.length ? P.get(hl.ids[0]) : null, hx = pr ? pr[0] : hl.x, hy = pr ? pr[1] : hl.y;
+    ctx.beginPath(); ctx.arc(hx, hy, 1.2 + ag * 2.5, 0, 6.283); ctx.strokeStyle = `rgba(255,213,79,${1 - ag})`; ctx.lineWidth = 2.5 * lw; ctx.stroke();
+  }
+  const fs = Math.max(0.8, 10 / s), showAll = view.zoom >= 2.5, named = new Set();
+  if (sel) { named.add(sel.id); for (const [id, r] of sel.rel) if (r.friend * 0.6 + r.trust * 0.4 > 0.45 || Math.max(r.fear, r.rival) > 0.4) named.add(id); }
+  if (hl && sim.tick - hl.t < 300) for (const id of hl.ids) named.add(id);
+  ctx.font = `${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.28; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  const hw = view.cw / 2 / s + 1, hh = view.ch / 2 / s + 1;
+  let vis = 0;
+  if (showAll) for (const a of sim.agents) { const p = P.get(a.id); if (Math.abs(p[0] - view.cx) < hw && Math.abs(p[1] - view.cy) < hh) vis++; }
+  const labelAll = showAll && vis <= 40;
+  for (const a of sim.agents) {
+    if (!labelAll && !named.has(a.id)) continue;
+    const p = P.get(a.id); if (Math.abs(p[0] - view.cx) > hw || Math.abs(p[1] - view.cy) > hh) continue;
+    const y = p[1] - (sim.tick - a.born < sim.cfg.adultAge ? 0.5 : 0.7);
+    ctx.strokeText(nm(a.id), p[0], y); ctx.fillStyle = a.id === selected ? '#fff176' : '#e8eef6'; ctx.fillText(nm(a.id), p[0], y);
+  }
+  if (sel) {
+    const p = P.get(sel.id), t = `${ACT_KO[sel.action]}${sel.target >= 0 ? ': ' + nm(sel.target) : ''}`;
+    const w = ctx.measureText(t).width + fs * 0.9, h = fs * 1.5, bx = p[0] - w / 2, by = p[1] - 0.7 - fs * 2.7;
+    ctx.fillStyle = 'rgba(14,17,22,0.85)'; ctx.fillRect(bx, by, w, h);
+    ctx.strokeStyle = ACT_COLORS[sel.action]; ctx.lineWidth = lw; ctx.strokeRect(bx, by, w, h);
+    ctx.fillStyle = '#fff'; ctx.fillText(t, p[0], by + h * 0.72);
+  }
+  ctx.textAlign = 'left';
   // fx
   for (const f of sim.fx) {
     const age = (sim.tick - f.t) / 30; if (age > 1 || age < 0) continue;
     const al = 1 - age;
     ctx.lineWidth = 2 * lw;
-    if (f.type === 'share') { ctx.strokeStyle = `rgba(0,230,118,${al})`; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
+    if (f.type === 'share') { ctx.strokeStyle = `rgba(0,230,118,${al})`; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); ctx.fillStyle = `rgba(0,230,118,${al})`; ctx.font = `${Math.max(1, 12 / s)}px sans-serif`; ctx.fillText('♥', (f.x + f.x2) / 2, (f.y + f.y2) / 2 - 0.4 - age); }
     else if (f.type === 'fight') { ctx.strokeStyle = `rgba(255,23,68,${al})`; const k = 0.6 + age; ctx.beginPath(); ctx.moveTo(f.x - k, f.y - k); ctx.lineTo(f.x + k, f.y + k); ctx.moveTo(f.x + k, f.y - k); ctx.lineTo(f.x - k, f.y + k); ctx.stroke(); }
     else if (f.type === 'birth') { ctx.strokeStyle = `rgba(255,128,171,${al})`; ctx.beginPath(); ctx.arc(f.x, f.y, 0.5 + age * 2, 0, 6.283); ctx.stroke(); }
     else if (f.type === 'death') { ctx.strokeStyle = `rgba(200,200,200,${al})`; ctx.beginPath(); ctx.moveTo(f.x - 0.4, f.y); ctx.lineTo(f.x + 0.4, f.y); ctx.moveTo(f.x, f.y - 0.6); ctx.lineTo(f.x, f.y + 0.6); ctx.stroke(); }
@@ -277,6 +343,7 @@ function bar(label, v, color, num) {
   return `<div>${label}</div><div class="bar"><b style="width:${Math.max(0, Math.min(1, v)) * 100}%;background:${color}"></b></div><div class="n">${num !== undefined ? num : v.toFixed(2)}</div>`;
 }
 function buildAgentPanel() {
+  lastApDyn = ''; lastApHead = '';
   const el = $('agentPanel');
   const a = selected >= 0 && sim ? sim.idMap.get(selected) : null;
   if (!a) { el.innerHTML = '<div class="hint">개체를 탭/클릭하면 성격·욕구·행동·기억·관계를 볼 수 있습니다. 드래그로 이동, 핀치/휠로 확대.</div>'; return; }
@@ -284,11 +351,12 @@ function buildAgentPanel() {
   el.innerHTML = `<div class="ap"><div id="apHead"></div>
     <div class="sec">성격 (슬라이더로 수정 가능)</div>
     <div class="bars">${tr.map(([k, n]) => `<div>${n.split(' ')[0]}</div><input type="range" min="0" max="1" step="0.01" data-tr="${k}" value="${a[k]}"><div class="n" id="trv${k}">${a[k].toFixed(2)}</div>`).join('')}</div>
-    <div id="apDyn"></div></div>`;
+    <div id="apDyn"></div>
+    <div class="sec">관계망 (초록=호의 · 빨강=적대)</div><canvas id="ego"></canvas></div>`;
   el.querySelectorAll('input[data-tr]').forEach(inp => inp.addEventListener('input', () => {
     const b = sim.idMap.get(selected); if (!b) return;
     b[inp.dataset.tr] = +inp.value; $('trv' + inp.dataset.tr).textContent = (+inp.value).toFixed(2);
-    sim.pushLog('world', `#${b.id} ${inp.dataset.tr} → ${(+inp.value).toFixed(2)} (사용자 수정)`);
+    sim.pushLog('world', `${nm(b.id)} ${inp.dataset.tr} → ${(+inp.value).toFixed(2)} (사용자 수정)`);
   }));
   updateAgentPanel();
 }
@@ -296,9 +364,11 @@ function updateAgentPanel() {
   const a = selected >= 0 ? sim.idMap.get(selected) : null;
   if (!a) { if (selected >= 0) { selected = -1; buildAgentPanel(); } return; }
   const now = sim.tick;
-  const tgt = a.target >= 0 ? ` → #${a.target}` : '';
-  $('apHead').innerHTML = `<h3>#${a.id} <span class="tag" style="background:${ACT_COLORS[a.action]}">${ACT_KO[a.action]} ${E.ACT_NAMES[a.action]}${tgt}</span></h3>
-    <div class="sub">세대 ${a.gen} · 나이 ${((now - a.born) / 600).toFixed(1)}일${now - a.born < sim.cfg.adultAge ? ' (유년)' : ''} · ${a.group > 0 ? '무리 G' + a.group : '무리 없음'} · 부모 ${a.p1 ? '#' + a.p1 + ', #' + a.p2 : '최초 개체'} · 추종자 ${a.followers}</div>`;
+  const tgt = a.target >= 0 ? ` → ${nm(a.target)}` : '';
+  const headHtml = `<h3>${nm(a.id)} <span class="small">#${a.id}</span> <span class="tag" style="background:${ACT_COLORS[a.action]}">${ACT_KO[a.action]}${tgt}</span></h3>
+    <div class="sub"><b style="color:#ffd54f">${E.epithet(a)}</b></div><div class="thought">💭 ${thought(a)}</div>
+    <div class="sub">세대 ${a.gen} · 나이 ${((now - a.born) / 600).toFixed(1)}일${now - a.born < sim.cfg.adultAge ? ' (유년)' : ''} · ${a.group > 0 ? '무리 G' + a.group : '무리 없음'} · 부모 ${a.p1 ? lk(a.p1) + ', ' + lk(a.p2) : '최초 개체'} · 추종자 ${a.followers}</div>`;
+  if (headHtml !== lastApHead) { lastApHead = headHtml; $('apHead').innerHTML = headHtml; }
   let h = '<div class="sec">욕구 · 상태</div><div class="bars">' +
     bar('배고픔', a.hunger, '#ffb74d') + bar('에너지', a.energy, '#4fc3f7') + bar('건강', a.health, '#81c784') +
     bar('휴대 먹이', a.carry / sim.cfg.carryCap, '#dce775', a.carry.toFixed(2)) + bar('경계(공포)', a.alarm, '#ff8a65') + '</div>';
@@ -308,16 +378,85 @@ function updateAgentPanel() {
   h += '</div>';
   const mems = a.memory.map(m => [m, E.memEff(m, now)]).sort((p, q) => q[1] - p[1]).slice(0, 7);
   h += '<div class="sec">주요 기억 (' + a.memory.length + '/' + sim.cfg.memCap + ')</div><div class="lst">' +
-    (mems.length ? mems.map(([m, e]) => `<div>${MEM_KO[m.type]} ${m.other > 0 ? '#' + m.other : `(${m.x.toFixed(0)},${m.y.toFixed(0)})`} · 강도 ${e.toFixed(2)} · ${((now - m.t) / 600).toFixed(1)}일 전${m.n > 1 ? ' ×' + m.n : ''}</div>`).join('') : '<div class="small">없음</div>') + '</div>';
+    (mems.length ? mems.map(([m, e]) => `<div>${MEM_KO[m.type]} ${m.other > 0 ? lk(m.other) : `(${m.x.toFixed(0)},${m.y.toFixed(0)})`} · 강도 ${e.toFixed(2)} · ${((now - m.t) / 600).toFixed(1)}일 전${m.n > 1 ? ' ×' + m.n : ''}</div>`).join('') : '<div class="small">없음</div>') + '</div>';
   const rels = [...a.rel].map(([id, r]) => [id, r, r.friend + Math.abs(r.trust - sim.cfg.trust0) + r.fear + r.rival]).sort((p, q) => q[2] - p[2]).slice(0, 8);
   h += '<div class="sec">관계 (' + a.rel.size + '/' + sim.cfg.relCap + ') 신뢰/우정/공포/경쟁</div><div class="lst">' +
-    (rels.length ? rels.map(([id, r]) => `<div>${sim.idMap.has(id) ? '#' + id : '<s>#' + id + '</s>'} · <span style="color:#8fd3ff">${r.trust.toFixed(2)}</span> / <span style="color:#69f0ae">${r.friend.toFixed(2)}</span> / <span style="color:#ff8a65">${r.fear.toFixed(2)}</span> / <span style="color:#ff5252">${r.rival.toFixed(2)}</span></div>`).join('') : '<div class="small">없음</div>') + '</div>';
+    (rels.length ? rels.map(([id, r]) => `<div>${lk(id)} · <span style="color:#8fd3ff">${r.trust.toFixed(2)}</span> / <span style="color:#69f0ae">${r.friend.toFixed(2)}</span> / <span style="color:#ff8a65">${r.fear.toFixed(2)}</span> / <span style="color:#ff5252">${r.rival.toFixed(2)}</span></div>`).join('') : '<div class="small">없음</div>') + '</div>';
   h += `<div class="sec">개체 통계</div><div class="small">공유 ${a.st.gave}회 / 받음 ${a.st.got}회 · 경쟁 승 ${a.st.won} / 패 ${a.st.lost} · 자녀 ${a.kids} · 탐험 구역 ${E.visitedCount(a)}/256 · 이동 ${a.st.dist.toFixed(0)}</div>`;
-  $('apDyn').innerHTML = h;
+  const kids = sim.agents.filter(x => x.p1 === a.id || x.p2 === a.id);
+  h += `<div class="sec">가계</div><div class="small">자녀 ${a.kids}명 (생존 ${kids.length}): ${kids.length ? kids.map(k => lk(k.id)).join(', ') : '없음'}</div>`;
+  if (h !== lastApDyn) { lastApDyn = h; $('apDyn').innerHTML = h; }
+  drawEgo(a);
   for (const k of ['C', 'F', 'A', 'S']) {
     const inp = document.querySelector(`input[data-tr="${k}"]`);
     if (inp && document.activeElement !== inp && Math.abs(+inp.value - a[k]) > 0.005) { inp.value = a[k]; $('trv' + k).textContent = a[k].toFixed(2); }
   }
+}
+function thought(a) {
+  const r = a.target >= 0 ? a.rel.get(a.target) : null, T = a.target >= 0 ? nm(a.target) : '';
+  const f = (v) => v.toFixed(2), rs = r ? `신뢰 ${f(r.trust)}, 우정 ${f(r.friend)}` : '아직 잘 모름';
+  switch (a.action) {
+    case E.FOLLOW: return `따라가는 중: ${T} (${rs})`;
+    case E.SOCIAL: return `함께 있는 중: ${T} (${rs})`;
+    case E.SHARE: { const b = sim.idMap.get(a.target); return `먹이를 나눠 주려는 중: ${T}${b ? ' (배고픔 ' + f(b.hunger) + ')' : ''} · ${rs}`; }
+    case E.ESCAPE: { if (a.threatId >= 0) { const q = a.rel.get(a.threatId); return `도망 중: ${nm(a.threatId)}${q ? ' (공포 ' + f(q.fear) + ', 경쟁 ' + f(q.rival) + ')' : ''}`; } return `경보를 듣고 도망 중 (경계 ${f(a.alarm)})`; }
+    case E.COMPETE: return `먹이를 두고 대결: ${T}${r ? ' (경쟁심 ' + f(r.rival) + ')' : ''} · 공격성 ${f(a.A)}, 배고픔 ${f(a.hunger)}`;
+    case E.EAT: return `먹는 중 (배고픔 ${f(a.hunger)})`;
+    case E.SEARCH: return `먹이를 찾는 중 (배고픔 ${f(a.hunger)})`;
+    case E.EXPLORE: return `탐험 중 (호기심 ${f(a.C)}, 에너지 ${f(a.energy)})`;
+    case E.REST: return `쉬는 중 (에너지 ${f(a.energy)})`;
+    case E.REPRO: return `짝짓기: ${T} (${rs})`;
+  }
+  return '';
+}
+function drawEgo(a) {
+  const c = $('ego'); if (!c) return;
+  const w = c.clientWidth || 300, h = 200, d = view.dpr;
+  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const rels = [...a.rel].filter(([id]) => sim.idMap.has(id)).map(([id, r]) => [id, r, Math.max(r.friend * 0.6 + r.trust * 0.4, r.fear, r.rival)]).sort((p, q) => q[2] - p[2]).slice(0, 8);
+  const cx = w / 2, cy = h / 2, R = Math.min(w / 2 - 38, h / 2 - 20);
+  g.font = '10px sans-serif'; g.textAlign = 'center';
+  rels.forEach(([id, r], i) => {
+    const ang = i / rels.length * 6.283 - 1.57, x = cx + Math.cos(ang) * R, y = cy + Math.sin(ang) * R * 0.9;
+    const pos = r.friend * 0.6 + r.trust * 0.4, neg = Math.max(r.fear, r.rival), hostile = neg > pos * 0.8;
+    g.strokeStyle = hostile ? 'rgba(255,82,82,.8)' : 'rgba(105,240,174,.8)'; g.lineWidth = 1 + 3 * Math.max(pos, neg);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke();
+    const b = sim.idMap.get(id); g.fillStyle = b.group > 0 ? `hsl(${(b.group * 137.508) % 360},75%,60%)` : '#cfd8e3';
+    g.beginPath(); g.arc(x, y, 6, 0, 6.283); g.fill();
+    g.fillStyle = '#d7dde6'; g.fillText(nm(id), x, y + (y < cy ? -9 : 17));
+  });
+  g.fillStyle = '#fff176'; g.beginPath(); g.arc(cx, cy, 9, 0, 6.283); g.fill();
+  g.fillStyle = '#fff176'; g.fillText(nm(a.id), cx, cy + 22);
+  if (!rels.length) { g.fillStyle = '#7d8a9b'; g.fillText('아직 뚜렷한 관계가 없습니다', cx, cy + 30); }
+}
+function updateStory() {
+  const L = sim.story, key = L.length ? L[L.length - 1].n + ':' + L.length : '';
+  if (key === lastStoryKey) return; lastStoryKey = key;
+  if (!L.length) return;
+  $('story').innerHTML = L.slice(-12).reverse().map(e => `<div class="ev k${e.score}" data-focus="${e.n}">${ICON[e.kind] || '•'} <span class="t">${fmtTime(e.t)}</span>${e.text.replace(/</g, '&lt;')}</div>`).join('');
+}
+function updateTension() {
+  const chips = [], s = sim.season(), left = (sim.cfg.seasonLen - sim.tick % sim.cfg.seasonLen) / 600, n = sim.agents.length;
+  if (s === 2) chips.push(['warn', `❄ 겨울까지 ${left.toFixed(1)}일`]);
+  else if (s === 3) chips.push(['bad', `❄ 겨울 · 먹이 재생 ↓ · ${left.toFixed(1)}일 남음`]);
+  else chips.push(['ok', `${['봄', '여름'][s]} · 다음 계절까지 ${left.toFixed(1)}일`]);
+  let hungry = 0, weak = null, fsum = 0;
+  for (const a of sim.agents) { if (a.hunger > 0.75) hungry++; if (a.health < 0.3 && (!weak || a.health < weak.health)) weak = a; }
+  for (let i = 0; i < E.NT; i++) fsum += sim.food[i];
+  const fpc = fsum / Math.max(1, n);
+  chips.push([fpc < 4 ? 'bad' : fpc < 8 ? 'warn' : 'ok', `1마리당 먹이 ${fpc.toFixed(1)}`]);
+  if (hungry) chips.push([hungry >= 5 ? 'bad' : 'warn', `굶주림 위기 ${hungry}마리`]);
+  let fights = 0, alarms = 0;
+  for (const f of sim.fx) if (f.type === 'fight' && sim.tick - f.t < 100) fights++;
+  for (const g of sim.signals) if (g.type === 1) alarms++;
+  if (fights) chips.push(['bad', `⚔ 충돌 ${fights}건`]);
+  if (alarms) chips.push(['warn', `❗ 경보 ${alarms}건`]);
+  if (weak) chips.push(['bad', `위독: <a class="nm" data-sel="${weak.id}">${nm(weak.id)}</a> (건강 ${weak.health.toFixed(2)})`]);
+  if (n <= 12) chips.push(['bad', `개체 ${n}마리 · 멸종 위기`]);
+  if (sim.droughts.length) chips.push(['bad', '🔥 가뭄']);
+  const html = chips.map(([c, t]) => `<span class="chip ${c}">${t}</span>`).join('');
+  if (html !== lastTension) { lastTension = html; $('tension').innerHTML = html; }
 }
 function updateLog() {
   const L = sim.log; const key = L.length + ':' + (L.length ? L[L.length - 1].t + L[L.length - 1].text : '');
@@ -365,10 +504,11 @@ function frame(now) {
   }
   if (now - tpsT > 1000) { ticksPerSec = tickCount * 1000 / (now - tpsT); tickCount = 0; tpsT = now; }
   frameN++;
+  checkStoryCam(now); updateCamera(now, dt);
   if (frameN % 6 === 0) drawTerrain();
   render(alpha);
-  if (now - lastStats > 250) { lastStats = now; updateStats(); updateLog(); }
-  if (now - lastPanel > 300) { lastPanel = now; updateAgentPanel(); }
+  if (now - lastStats > 250) { lastStats = now; updateStats(); updateLog(); updateStory(); if (now - lastTensionT > 600) { lastTensionT = now; updateTension(); } }
+  if (now - lastPanel > (speed > 1 ? 800 : 300)) { lastPanel = now; updateAgentPanel(); }
   if (now - lastChart > 1000) { lastChart = now; drawChart(); }
   if ($('autoSave').checked && now - lastAutoSave > 30000) { lastAutoSave = now; trySave(AUTO_KEY); }
 }
@@ -379,6 +519,6 @@ if (params.has('seed')) newWorld(+params.get('seed'));
 else if (!tryLoad(AUTO_KEY)) newWorld(+$('seedIn').value);
 resize();
 updateStats();
-window.__emergent = { get sim() { return sim; }, setSpeed: (s) => { speed = s; }, pause: (p) => { running = !p; }, view, selectId: (id) => { selected = id; buildAgentPanel(); }, trySave, tryLoad, SAVE_KEY, AUTO_KEY };
+window.__emergent = { cam, focusOn, get sim() { return sim; }, setSpeed: (s) => { speed = s; }, pause: (p) => { running = !p; }, view, selectId: (id) => { selected = id; buildAgentPanel(); }, trySave, tryLoad, SAVE_KEY, AUTO_KEY };
 requestAnimationFrame(frame);
 })();
